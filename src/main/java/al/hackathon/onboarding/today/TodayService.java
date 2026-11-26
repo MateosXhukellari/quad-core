@@ -111,7 +111,7 @@ public class TodayService {
         }
         if (!a.conflicts().isEmpty()) {
             return Optional.of(make.apply(Today.Why.NO_DECISION_AND_MISMATCH)
-                    .apply("Conflicting claims: AI suggests " + ai.label() + ", tracker says " + a.employee().trackerStatus())
+                    .apply(conflictHeadline(a.conflicts().getFirst()))
                     .apply(null));
         }
         if (tracker != null && tracker != ai) {
@@ -120,6 +120,17 @@ public class TodayService {
                     .apply(null));
         }
         return Optional.empty();
+    }
+
+    /** "Conflicting claims: Line Manager says Final Ready, Technical Lead says Ready with Support". */
+    static String conflictHeadline(al.hackathon.onboarding.domain.Conflict c) {
+        String winning = c.winning() == null ? null : c.winning().source().label() + " says " + c.winning().level().label();
+        String rejected = c.rejected().isEmpty() ? null
+                : c.rejected().getFirst().source().label() + " says " + c.rejected().getFirst().level().label();
+        if (winning == null || rejected == null) {
+            return "Conflicting claims on " + c.subject().toLowerCase();
+        }
+        return "Conflicting claims: " + rejected + ", " + winning;
     }
 
     /** What counts as new evidence after a decision: TL validations, notes, role inputs, completed follow-ups. */
