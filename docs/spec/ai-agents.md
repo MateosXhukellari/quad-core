@@ -16,9 +16,21 @@
 
 ## AI mode (`ai.AiModeService`, #12)
 
-- `LIVE` when `ANTHROPIC_API_KEY` is set (and `app.ai.mode` is not `offline`), otherwise `OFFLINE`.
-- Model: `app.ai.model` (default `claude-sonnet-5-5`), temperature 0, max 2048 tokens, timeout 60 s, via Spring AI `ChatClient`.
-- The key is read only from the environment, never logged, never shown. The badge shows `AI: LIVE (model)` / `AI: OFFLINE (fixtures)`.
+- Provider: `app.ai.provider` (`APP_AI_PROVIDER`): `anthropic` (default), `openai` (also any OpenAI-compatible API via
+  `OPENAI_BASE_URL`), `google-genai`, `mistral`, `ollama`. `spring.ai.model.chat` follows it, so Spring AI auto-configures
+  exactly one `ChatModel`; `SpringAiLlmGateway` talks to it through `ChatClient`. An unknown value fails at start-up with
+  the list of valid ones (`ai.AiProvider`).
+- `LIVE` when the selected provider's key is set (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`/`GOOGLE_API_KEY`,
+  `MISTRAL_API_KEY`, or the generic `APP_AI_API_KEY`; Ollama needs none) and `app.ai.mode` is not `offline`; otherwise
+  `OFFLINE`. Another provider's key does not count. A key variable that is set but empty counts as missing
+  (`ai.BlankAiKeyGuard`).
+- Model: `app.ai.model` (`APP_AI_MODEL`, default per provider), temperature `APP_AI_TEMPERATURE` (0), max 2048 tokens.
+- The key is read only from the environment, never logged, never shown. The badge shows
+  `AI: LIVE (provider · model)` / `AI: OFFLINE (fixtures)`; `/api/ai/status` also returns `provider`.
+- Prompts, JSON schema, verbatim-quote check, retry-then-fallback and traces are provider-independent.
+  `MultiProviderGatewayTest` boots the app once per provider against a local fake server speaking that provider's
+  wire format (Anthropic Messages, OpenAI Chat Completions, Mistral, Ollama) and checks one real gateway call each;
+  Gemini is checked for start-up and bean selection.
 - OFFLINE is a first-class mode: the whole demo works without network access (fixtures + deterministic templates).
 - Endpoints: `GET /api/ai/status`, `GET /api/ai/traces/{caseId}`. Thymeleaf: `fragments/ai :: badge`, `fragments/ai :: trace(traces)`.
 

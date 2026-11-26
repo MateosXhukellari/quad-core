@@ -90,8 +90,12 @@ public class OnboardingPipeline {
         this.config = config;
     }
 
-    /** Pre-computes every case on virtual threads so the dashboard opens instantly (also in AI mode). */
-    @EventListener(ApplicationReadyEvent.class)
+    /**
+     * Pre-computes every case on virtual threads so the dashboard opens instantly (also in AI mode).
+     * {@code app.warm-up=false} skips it (tests that must not call a provider in the background).
+     */
+    @EventListener(value = ApplicationReadyEvent.class,
+            condition = "@environment.getProperty('app.warm-up', 'true') == 'true'")
     public void warmUp() {
         Thread.ofVirtual().name("pipeline-warmup").start(() -> {
             long t = System.currentTimeMillis();

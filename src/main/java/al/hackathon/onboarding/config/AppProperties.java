@@ -19,13 +19,15 @@ public record AppProperties(
         @DefaultValue Ai ai) {
 
     /**
-     * @param mode  auto (online if ANTHROPIC_API_KEY is set) | offline | online
-     * @param model Anthropic model id
+     * @param mode     auto (online if the provider's API key is set) | offline | online
+     * @param provider anthropic | openai | google-genai | mistral | ollama (see {@code AiProvider})
+     * @param model    model id; blank = the provider's default
      */
-    public record Ai(@DefaultValue("auto") String mode, @DefaultValue("claude-sonnet-5-5") String model) {
+    public record Ai(@DefaultValue("auto") String mode, @DefaultValue("anthropic") String provider,
+                     @DefaultValue("") String model) {
     }
 
     public static AppProperties defaults() {
-        return new AppProperties(LocalDate.of(2026, 10, 14), 7, 3, new Ai("offline", "claude-sonnet-5-5"));
+        return new AppProperties(LocalDate.of(2026, 10, 14), 7, 3, new Ai("offline", "anthropic", ""));
     }
 }

@@ -42,8 +42,8 @@ class AiEvaluationTest {
 
     @Test
     void recognisesRateLimitErrors() {
-        assertThat(AnthropicLlmGateway.isRateLimit(new RuntimeException("wrapped", new RuntimeException("429 Too Many Requests")))).isTrue();
-        assertThat(AnthropicLlmGateway.isRateLimit(new RuntimeException("rate_limit_error: slow down"))).isTrue();
-        assertThat(AnthropicLlmGateway.isRateLimit(new RuntimeException("500 overloaded"))).isFalse();
+        assertThat(SpringAiLlmGateway.isRateLimit(new RuntimeException("wrapped", new RuntimeException("429 Too Many Requests")))).isTrue();
+        assertThat(SpringAiLlmGateway.isRateLimit(new RuntimeException("rate_limit_error: slow down"))).isTrue();
+        assertThat(SpringAiLlmGateway.isRateLimit(new RuntimeException("500 overloaded"))).isFalse();
     }
 }

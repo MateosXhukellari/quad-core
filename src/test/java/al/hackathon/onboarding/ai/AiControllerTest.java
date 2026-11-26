@@ -28,6 +28,7 @@ class AiControllerTest {
                 .perform(get("/api/ai/status"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mode").value("OFFLINE"))
+                .andExpect(jsonPath("$.provider").value("anthropic"))
                 .andExpect(jsonPath("$.badge").value("AI: OFFLINE (fixtures)"));
     }
 
