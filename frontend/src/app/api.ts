@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, forkJoin, map } from 'rxjs';
 
 /** Shapes returned by the Spring Boot API (al.hackathon.onboarding.web). Enum values are their Java names. */
 
@@ -45,6 +45,8 @@ export interface CaseSummary {
   startDate: string;
   trackerLevel: string | null;
   mismatch: boolean;
+  /** Set by the coordinator's latest decision; null until a human has decided. */
+  officialLevel: string | null;
 }
 
 /** GET /api/data-quality (ingestion problems, issue #32). */
@@ -217,6 +219,52 @@ export interface EvidenceView {
   after: string;
 }
 
+export type DecisionType = 'ACCEPT' | 'OVERRIDE' | 'REQUEST_INFO';
+
+export interface DecisionRequest {
+  type: DecisionType;
+  overrideLevel: string | null;
+  reason: string;
+  decidedBy: string;
+}
+
+export interface CoordinatorDecision {
+  id: number;
+  caseId: string;
+  decisionType: DecisionType;
+  decidedLevel: string | null;
+  reason: string;
+  decidedBy: string;
+  decidedAt: string;
+  aiSuggestedLevel: string;
+  aiConfidence: Confidence;
+  aiSnapshot: string;
+  trackerStatusAtDecision: string;
+}
+
+export interface AuditEvent {
+  id: number;
+  at: string;
+  actor: string;
+  caseId: string | null;
+  eventType: string;
+  details: string;
+}
+
+/** Decisions (GET /api/cases/{id}/decisions) and audit entries (GET /api/cases/{id}/audit) for one case. */
+export interface ReviewState {
+  official: CoordinatorDecision | null;
+  history: CoordinatorDecision[];
+  audit: AuditEvent[];
+}
+
+export interface ActionGroup {
+  ownerRole: string;
+  ownerLabel: string;
+  high: number;
+  actions: { action: NextAction; caseRisk: Severity; project: string | null }[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class Api {
   private readonly http = inject(HttpClient);
@@ -243,6 +291,27 @@ export class Api {
       `/api/cases/${encodeURIComponent(caseId)}/evidence/${encodeURIComponent(evidenceId)}`,
       { params },
     );
+  }
+
+  review(caseId: string): Observable<ReviewState> {
+    const id = encodeURIComponent(caseId);
+    return forkJoin({
+      decisions: this.http.get<{ official: CoordinatorDecision | null; history: CoordinatorDecision[] }>(`/api/cases/${id}/decisions`),
+      audit: this.http.get<AuditEvent[]>(`/api/cases/${id}/audit`),
+    }).pipe(map(({ decisions, audit }) => ({ ...decisions, audit })));
+  }
+
+  /** Errors with status 400 and a problem body { detail } when a review rule is broken. */
+  decide(caseId: string, request: DecisionRequest): Observable<CoordinatorDecision> {
+    return this.http.post<CoordinatorDecision>(`/api/cases/${encodeURIComponent(caseId)}/decisions`, request);
+  }
+
+  actions(): Observable<ActionGroup[]> {
+    return this.http.get<ActionGroup[]>('/api/actions');
+  }
+
+  audit(): Observable<AuditEvent[]> {
+    return this.http.get<AuditEvent[]>('/api/audit');
   }
 }
 

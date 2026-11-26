@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, Signal, computed, effect, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
@@ -8,6 +8,7 @@ import { AccessRecord, AccessState, Api, CaseAnalysis, CaseSummary, NextAction, 
 import { MetaStore } from '../meta.store';
 import { CitePipe, firstQuote } from './cite.pipe';
 import { EvidencePanel, EvidenceRequest } from './evidence-panel';
+import { ReviewPanel } from './review-panel';
 
 /** What the page renders: the full analysis plus the case's dashboard row (labels, mismatch, checklist counts). */
 type CaseDetail = CaseAnalysis & { summary: CaseSummary };
@@ -34,7 +35,7 @@ const GAP_LABEL: Record<AccessRecord['gap'], string> = {
  */
 @Component({
   selector: 'app-case-page',
-  imports: [RouterLink, CitePipe, EvidencePanel],
+  imports: [RouterLink, CitePipe, EvidencePanel, ReviewPanel],
   templateUrl: './case-page.html',
 })
 export class CasePage {
@@ -53,9 +54,12 @@ export class CasePage {
   protected readonly gapLabel = GAP_LABEL;
   protected readonly firstQuote = firstQuote;
 
-  protected readonly load = toSignal(
-    toObservable(this.id).pipe(
-      switchMap((id) =>
+  /** Bumped after a coordinator decision so the official status in the header is re-read. */
+  private readonly reload = signal(0);
+
+  protected readonly load: Signal<Load> = toSignal(
+    toObservable(computed(() => ({ id: this.id(), n: this.reload() }))).pipe(
+      switchMap(({ id, n }) =>
         // The summary row comes from the (cached) case list, which also resolves a first name to a case id.
         this.api.cases().pipe(
           switchMap((rows) => {
@@ -66,7 +70,8 @@ export class CasePage {
             return this.api.case(summary.caseId).pipe(map((analysis): Load => ({ state: 'ok', detail: { ...analysis, summary } })));
           }),
           catchError((e: HttpErrorResponse) => of<Load>({ state: e.status === 404 ? 'missing' : 'error' })),
-          startWith<Load>({ state: 'loading' }),
+          // Keep the page on screen while refreshing after a decision; show "loading" only on first load.
+          startWith<Load>(n === 0 ? { state: 'loading' } : this.load()),
         ),
       ),
     ),
@@ -99,6 +104,10 @@ export class CasePage {
         this.router.navigate(['/cases', d.summary.caseId], { replaceUrl: true, queryParamsHandling: 'preserve' });
       }
     });
+  }
+
+  protected refresh(): void {
+    this.reload.update((n) => n + 1);
   }
 
   protected open(evidenceId: string, quote?: string | null): void {

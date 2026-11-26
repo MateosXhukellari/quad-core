@@ -218,3 +218,31 @@ q + .sub, q + .ev-chip, .refs .sub + .ev-chip { margin-left: .4rem; }
 .dq-ok { background: var(--low-bg); color: #0d4320; border-color: #6cc48a; }
 .dq-warn { background: var(--medium-bg); color: #5c3200; border-color: #ffc861; }
 .dq-banner a { margin-left: .6rem; font-weight: 600; }
+
+/* ---- decision panel ---- */
+.compare-official { border-color: var(--ink); background: #fff; }
+.review { border: 3px solid var(--ink); border-radius: 12px; padding: .2rem 1.2rem 1rem; margin: 2rem 0; }
+.review h2 { border: 0; }
+.official { display: flex; flex-direction: column; margin-bottom: 1rem; }
+.decision-form fieldset { border: 0; padding: 0; margin: 0 0 .8rem; display: flex; gap: 1.5rem; flex-wrap: wrap; }
+.decision-form legend { font-weight: 700; margin-bottom: .4rem; }
+.choice { font-weight: 600; display: flex; align-items: center; gap: .4rem; cursor: pointer; }
+.choice input { width: 1.2rem; height: 1.2rem; }
+.field { display: flex; flex-direction: column; gap: .25rem; font-weight: 600; margin: .6rem 0; max-width: 46rem; }
+.form-error { color: var(--high); background: var(--high-bg); border: 2px solid var(--high); border-radius: 6px;
+              padding: .5rem .8rem; font-weight: 700; max-width: 46rem; }
+.form-error::before { content: "⚠ "; }
+.form-ok { color: var(--low); font-weight: 700; }
+.form-ok::before { content: "✔ "; }
+.history { font-size: .9rem; }
+.audit-list { font-size: .9rem; }
+
+/* ---- actions board & audit ---- */
+.owner-group h2 .sub { font-weight: 400; margin-left: .5rem; }
+.actions-table td, .audit-table td { font-size: .95rem; }
+.actions-table { table-layout: fixed; }
+.actions-table th:nth-child(1) { width: 8rem; }
+.actions-table th:nth-child(2) { width: 7.5rem; }
+.actions-table th:nth-child(3) { width: 11rem; }
+.actions-table th:nth-child(5) { width: 8.5rem; }
+.actions-table th:nth-child(6) { width: 6.5rem; }
