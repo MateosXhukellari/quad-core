@@ -4,12 +4,18 @@
       "label": "UI pages",
       "description": "Angular screens: dashboard, case page, actions board, audit log",
       "paths": ["frontend/src/app/dashboard", "frontend/src/app/case-page", "frontend/src/app/actions", "frontend/src/app/audit"],
+      "uses": ["ui", "ui-data"]
+    },
+    "ui": {
+      "label": "Shared UI",
+      "description": "Building blocks every role dashboard reuses: input dialog, access stepper, Needs-you-now strip, live badge",
+      "paths": ["frontend/src/app/ui"],
       "uses": ["ui-data"]
     },
     "ui-data": {
       "label": "UI data",
-      "description": "Typed REST client and client-side stores",
-      "paths": ["frontend/src/app/api.ts", "frontend/src/app/meta.store.ts"],
+      "description": "Typed REST client, client-side stores, signed-in user and live events",
+      "paths": ["frontend/src/app/api.ts", "frontend/src/app/meta.store.ts", "frontend/src/app/session.ts"],
       "uses": []
     },
     "web": {

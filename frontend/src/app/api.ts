@@ -59,7 +59,7 @@ export interface DataQuality {
 }
 
 /** Where a piece of AI-assisted output came from (domain FactOrigin). */
-export type Origin = 'LLM' | 'FIXTURE' | 'FALLBACK' | 'TRACKER' | 'RULE';
+export type Origin = 'LLM' | 'FIXTURE' | 'FALLBACK' | 'TRACKER' | 'RULE' | 'HUMAN_INPUT';
 
 export interface Finding {
   id: string;
@@ -279,6 +279,63 @@ export interface ActionGroup {
   actions: { action: NextAction; caseRisk: Severity; project: string | null }[];
 }
 
+/* ---------- role inputs (#60): what a stakeholder tells the PMO from their dashboard ---------- */
+
+/** The user's role from the token claims (#58, #59). */
+export type UserRole = 'PMO_COORDINATOR' | 'EMPLOYEE' | 'LINE_MANAGER' | 'TECHNICAL_LEAD' | 'HR' | 'MANAGEMENT';
+
+/** GET /api/me (#59): who is signed in. caseId is set for an employee, managerName for a line manager. */
+export interface Me {
+  name: string;
+  roles: UserRole[];
+  caseId?: string | null;
+  managerName?: string | null;
+}
+
+/** Payload per input type (#60). The server checks that the caller's role may send the type and answers 400 otherwise. */
+export interface RoleInputPayloads {
+  ACCESS_CONFIRMED: { system: string };
+  QUESTION: { text: string };
+  BLOCKER_RESOLVED: { findingId: string };
+  ROLE_CONFIRMED: { project: string; role: string };
+  READINESS_VALIDATED: { level: string };
+  KT_PLAN: { topics: string[] };
+  START_CONFIRMED: { startDate: string; movement: string };
+  INFO_MISSING: { field: string };
+}
+export type RoleInputType = keyof RoleInputPayloads;
+
+/** Which role may send which input type: the same table the server enforces (#60). */
+export const INPUT_TYPES_BY_ROLE: Record<UserRole, readonly RoleInputType[]> = {
+  EMPLOYEE: ['ACCESS_CONFIRMED', 'QUESTION'],
+  LINE_MANAGER: ['BLOCKER_RESOLVED', 'ROLE_CONFIRMED'],
+  TECHNICAL_LEAD: ['READINESS_VALIDATED', 'KT_PLAN'],
+  HR: ['START_CONFIRMED', 'INFO_MISSING'],
+  PMO_COORDINATOR: [],
+  MANAGEMENT: [],
+};
+
+/** POST /api/cases/{id}/inputs body. */
+export interface RoleInputRequest<T extends RoleInputType = RoleInputType> {
+  type: T;
+  payload: RoleInputPayloads[T];
+  note: string | null;
+}
+
+/** A stored input (role_input row). It also becomes evidence `EV-IN-<id>` on the case, re-analysed without the LLM. */
+export interface RoleInput {
+  id: number;
+  caseId: string;
+  role: UserRole;
+  authorName: string;
+  type: RoleInputType;
+  payload: RoleInputPayloads[RoleInputType];
+  note: string | null;
+  createdAt: string;
+  acknowledgedAt: string | null;
+  acknowledgedBy: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class Api {
   private readonly http = inject(HttpClient);
@@ -332,15 +389,26 @@ export class Api {
   audit(): Observable<AuditEvent[]> {
     return this.http.get<AuditEvent[]>('/api/audit');
   }
+
+  /** GET /api/me (#59). */
+  me(): Observable<Me> {
+    return this.http.get<Me>('/api/me');
+  }
+
+  /** A stakeholder's input (#60): becomes cited evidence and re-analyses the case. 400 + { detail } if the role may not send it. */
+  submitInput<T extends RoleInputType>(caseId: string, request: RoleInputRequest<T>): Observable<RoleInput> {
+    return this.http.post<RoleInput>(`/api/cases/${encodeURIComponent(caseId)}/inputs`, request);
+  }
 }
 
 /** Badge for who produced a piece of text or data: shown next to every AI-assisted output (AI transparency). */
-export const ORIGIN_BADGE: Record<Origin, { label: string; tone: 'ai' | 'rule'; title: string }> = {
+export const ORIGIN_BADGE: Record<Origin, { label: string; tone: 'ai' | 'rule' | 'human'; title: string }> = {
   LLM: { label: 'AI-drafted', tone: 'ai', title: 'Written by the language model and checked by code (citations, length, no credentials) before it is shown' },
   FIXTURE: { label: 'AI-extracted (offline fixture)', tone: 'ai', title: 'Pre-computed AI output that passed the same validator as live output' },
   FALLBACK: { label: 'Rule-based fallback', tone: 'rule', title: 'The AI output failed validation twice, so a deterministic template was used' },
   TRACKER: { label: 'From the tracker', tone: 'rule', title: 'Parsed by code from the PMO tracker row' },
   RULE: { label: 'Rule-based', tone: 'rule', title: 'Produced by deterministic rules and templates, no AI involved' },
+  HUMAN_INPUT: { label: 'Stakeholder input', tone: 'human', title: 'Entered by a stakeholder in their dashboard (#60) and stored as evidence; no AI involved' },
 };
 
 /** Sentence-case wording for severity, risk and confidence values. */
