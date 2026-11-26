@@ -135,6 +135,7 @@ const THEME_KEY = 'copilot.theme';
               <a class="popover-item" routerLink="/dashboard/coordinator" fragment="inbox" (click)="closeAttention()">See all {{ inbox.list().length }} in the inbox</a>
             }
           }
+          @if (decide.enabled()) {
           <p class="popover-title">Needs your decision</p>
           @for (d of decide.list(); track d.c.caseId) {
             <a class="popover-item" [routerLink]="['/cases', d.c.caseId]" fragment="decision" (click)="closeAttention()">
@@ -143,6 +144,9 @@ const THEME_KEY = 'copilot.theme';
             </a>
           } @empty {
             <p class="meta">Nothing to decide. AI and tracker agree everywhere.</p>
+          }
+          } @else if (!inbox.enabled()) {
+            <p class="meta popover-empty">Nothing needs you right now.</p>
           }
         </div>
       </header>

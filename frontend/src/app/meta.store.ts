@@ -187,6 +187,7 @@ export class DecideStore {
     },
   });
   readonly list = computed(() => {
+    if (!this.enabled()) return [];
     const officials = this.officials.value() ?? {};
     const audit = this.audit.value() ?? [];
     return this.cases.list().flatMap((c) => {
