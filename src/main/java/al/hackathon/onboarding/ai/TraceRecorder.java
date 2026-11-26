@@ -37,6 +37,11 @@ public class TraceRecorder {
         return new ArrayList<>(traces.getOrDefault(caseId, List.of()));
     }
 
+    /** Every trace of every case, for the evaluation summary (#31). */
+    public List<LlmTrace> all() {
+        return traces.values().stream().flatMap(List::stream).toList();
+    }
+
     public void clear(String caseId) {
         traces.remove(caseId);
     }

@@ -15,15 +15,28 @@ public class AiController {
 
     private final AiModeService mode;
     private final TraceRecorder traces;
+    private final AiEvaluation evaluation;
 
-    public AiController(AiModeService mode, TraceRecorder traces) {
+    public AiController(AiModeService mode, TraceRecorder traces, AiEvaluation evaluation) {
         this.mode = mode;
         this.traces = traces;
+        this.evaluation = evaluation;
     }
 
     @GetMapping("/status")
     public Map<String, String> status() {
         return Map.of("mode", mode.mode().name(), "model", mode.model(), "reason", mode.reason(), "badge", mode.badge());
+    }
+
+    /** Per-agent pass / retry / fallback / rate-limit counts, latency and tokens (#31). */
+    @GetMapping("/evaluation")
+    public AiEvaluation.Summary evaluation() {
+        return evaluation.summary();
+    }
+
+    @GetMapping(value = "/evaluation.md", produces = "text/markdown")
+    public String evaluationMarkdown() {
+        return evaluation.markdown();
     }
 
     @GetMapping("/traces/{caseId}")
