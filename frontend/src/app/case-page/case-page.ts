@@ -1,13 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Component, computed, effect, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { Observable, catchError, of, switchMap, throwError } from 'rxjs';
-import { AccessRecord, AccessState, Api, CaseAnalysis, CaseSummary, NextAction, ORIGIN_LABEL, Origin } from '../api';
+import { AccessRecord, AccessState, Api, CaseAnalysis, CaseSummary, ChecklistResult, LEVEL_WORD, NextAction, ORIGIN_LABEL, Origin } from '../api';
 import { MetaStore, ToastStore } from '../meta.store';
-import { CitePipe, firstQuote } from './cite.pipe';
-import { EvidencePanel, EvidenceRequest } from './evidence-panel';
+import { firstQuote } from './cite.pipe';
+import { ConflictCard } from './conflict-card';
+import { EvidencePanel } from './evidence-panel';
+import { CitedText, EvChip, EvidenceRail } from './evidence-rail';
+import { ReadinessLadder } from './readiness-ladder';
 import { ReviewPanel } from './review-panel';
 
 const ACCESS_STEPS: AccessState[] = ['REQUESTED', 'APPROVED', 'PROVISIONED', 'USABLE'];
@@ -24,9 +28,16 @@ const GAP_LABEL: Record<AccessRecord['gap'], string> = {
  * Everything the coordinator needs for one employee: what is wrong, conflicts with the winning source, the readiness
  * suggestion with its evidence, access, checklist and next actions. Every citation opens the evidence side panel.
  */
+const CHECKLIST_WORD: Record<ChecklistResult['status'], string> = { CONFIRMED: 'Confirmed', MISSING: 'Missing', UNKNOWN: 'Unknown' };
+
+/**
+ * Everything the coordinator needs for one employee: the readiness ladder, what is wrong, conflicts with the winning
+ * source, next actions, the decision, access, evidence and checklist. Every citation opens the evidence rail.
+ */
 @Component({
   selector: 'app-case-page',
-  imports: [RouterLink, CitePipe, EvidencePanel, ReviewPanel],
+  imports: [RouterLink, DatePipe, EvidencePanel, ReviewPanel, ReadinessLadder, ConflictCard, CitedText, EvChip],
+  providers: [EvidenceRail],
   templateUrl: './case-page.html',
 })
 export class CasePage {
@@ -35,15 +46,18 @@ export class CasePage {
   private readonly title = inject(Title);
   protected readonly store = inject(MetaStore);
   private readonly toasts = inject(ToastStore);
+  protected readonly rail = inject(EvidenceRail);
 
   /** Route parameter: a case id, or a first name ("leo") which is redirected to the case id. */
   readonly id = input.required<string>();
-  /** Optional query parameters that open the evidence panel directly (linkable from the demo script). */
+  /** Optional query parameters that open the evidence rail directly (linkable from the demo script). */
   readonly ev = input<string>();
   readonly quote = input<string>();
 
   protected readonly accessSteps = ACCESS_STEPS;
   protected readonly gapLabel = GAP_LABEL;
+  protected readonly word = LEVEL_WORD;
+  protected readonly checklistWord = CHECKLIST_WORD;
   protected readonly firstQuote = firstQuote;
 
   /** One request for the case; a first name ("leo") 404s and is then resolved once via the case list. */
@@ -64,15 +78,24 @@ export class CasePage {
   protected readonly detail = computed(() => (this.analysis.hasValue() ? this.analysis.value() : null));
   protected readonly checklistDone = computed(() => this.detail()?.checklist.filter((c) => c.status === 'CONFIRMED').length ?? 0);
   protected readonly official = computed(() => (this.review.hasValue() ? this.review.value().official : null));
+  protected readonly firstName = computed(() => this.detail()?.employee?.name.split(' ')[0] ?? '');
 
-  /** Evidence shown in the side panel; null when closed. */
-  protected readonly selected = signal<EvidenceRequest | null>(null);
+  /** "Today", "1 day ago", "14 days ago", counted from the dataset's as-of date (not the wall clock). */
+  protected readonly lastUpdateText = computed(() => {
+    const last = this.detail()?.employee?.lastUpdate;
+    const asOf = this.store.meta()?.referenceDate;
+    if (!last || !asOf) {
+      return last ?? '';
+    }
+    const days = Math.round((Date.parse(asOf) - Date.parse(last)) / 86_400_000);
+    return days <= 0 ? 'Today' : days === 1 ? '1 day ago' : `${days} days ago`;
+  });
 
   constructor() {
     effect(() => {
       const ev = this.ev();
       if (ev) {
-        this.selected.set({ evidenceId: ev, quote: this.quote() });
+        this.rail.open(ev, this.quote());
       }
     });
     effect(() => {
@@ -87,10 +110,6 @@ export class CasePage {
     });
   }
 
-  protected open(evidenceId: string, quote?: string | null): void {
-    this.selected.set({ evidenceId, quote });
-  }
-
   protected origin(o: Origin | null | undefined): string {
     return o ? ORIGIN_LABEL[o] : '';
   }
@@ -103,7 +122,7 @@ export class CasePage {
   }
 
   protected findingTitle(d: CaseAnalysis, findingId: string): string {
-    return d.findings.find((f) => f.id === findingId)?.title ?? findingId;
+    return d.findings.find((f) => f.id === findingId)?.title ?? d.conflicts.find((c) => c.id === findingId)?.subject ?? findingId;
   }
 
   protected copy(action: NextAction): void {

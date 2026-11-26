@@ -323,3 +323,6 @@ export const ORIGIN_LABEL: Record<Origin, string> = {
   TRACKER: 'tracker',
   RULE: 'rule',
 };
+
+/** Sentence-case wording for severity, risk and confidence values. */
+export const LEVEL_WORD: Record<Severity, string> = { HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' };

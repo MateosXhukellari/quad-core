@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, ElementRef, computed, inject, input, viewChild } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { Api, CaseSummary } from '../api';
+import { Api, CaseSummary, LEVEL_WORD } from '../api';
 import { MetaStore } from '../meta.store';
 
 type Flag = 'high' | 'blocked' | 'stale' | 'missing' | 'undecided' | 'conflict' | 'mismatch';
@@ -64,6 +64,7 @@ export class Dashboard {
   readonly flag = input<string>();
 
   protected readonly kpis = KPIS;
+  protected readonly word = LEVEL_WORD;
   protected readonly chips = CHIPS;
   protected readonly skeletonRows = [1, 2, 3, 4, 5, 6];
 

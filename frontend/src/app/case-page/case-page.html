@@ -1,310 +1,251 @@
-<p class="crumbs"><a routerLink="/">← All cases</a></p>
+<a class="back-link" routerLink="/">
+  <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  All cases
+</a>
 
 @if (analysis.error()) {
-  <p class="status error" role="alert">Can't reach the server on :8080. Is the backend running?
-    <button type="button" (click)="analysis.reload()">Retry</button></p>
+  <div class="state state-error" role="alert">
+    <h1 class="state-title">Can't load this case</h1>
+    <p>Can't reach the server on :8080. Is the backend running? Start it with <code>./mvnw spring-boot:run</code>, then retry.</p>
+    <button type="button" class="btn" (click)="analysis.reload()">Retry</button>
+  </div>
 } @else if (analysis.isLoading()) {
-  <p class="status">Analysing case…</p>
+  <div class="case-skeleton" aria-busy="true" aria-label="Loading case">
+    <span class="skeleton skeleton-line" style="width: 40%; height: 36px"></span>
+    <span class="skeleton skeleton-line" style="width: 70%"></span>
+    <span class="skeleton skeleton-block"></span>
+    <span class="skeleton skeleton-block" style="height: 220px"></span>
+  </div>
 } @else if (!detail()?.employee) {
-  <p class="status error" role="alert">No case “{{ id() }}”. Check the link, or pick the case from the dashboard.</p>
+  <div class="state">
+    <h1 class="state-title">No case “{{ id() }}”</h1>
+    <p>There is no case with this id or first name. Pick the person from the dashboard.</p>
+    <a class="btn btn-secondary" routerLink="/">Go to all cases</a>
+  </div>
 }
 
 @if (detail(); as d) {
-  @if (d.employee; as s) {
-  <div class="case-layout" [class.with-panel]="selected()">
+  @if (d.employee; as e) {
+  <div class="case-layout" [class.rail-open]="rail.selected()">
     <div class="case-main">
 
-      <!-- ===== header ===== -->
-      <section class="case-head">
-        <div>
-          <h1>{{ s.name }} <span class="badge" [class]="'sev-' + d.risk">{{ d.risk }} risk</span></h1>
-          <p class="sub case-facts">
-            <span>{{ s.caseId }}</span>
-            <span>{{ store.movement(s.movement) }}</span>
-            <span>start {{ s.startDate }}</span>
-            <span>project @if (s.project) { <strong>{{ s.project }}</strong> } @else { <span class="missing">missing</span> }</span>
-            <span>manager @if (s.manager) { <strong>{{ s.manager }}</strong> } @else { <span class="missing">missing</span> }</span>
-          </p>
+      <header class="case-head">
+        <div class="case-title">
+          <h1>{{ e.name }}</h1>
+          <span class="badge" [class]="'sev-' + d.risk">{{ word[d.risk] }} risk</span>
         </div>
-        <div class="compare">
-          <div class="compare-box">
-            <span class="compare-label">Tracker says</span>
-            <span class="compare-value">{{ s.trackerStatus }}</span>
-            <span class="sub">updated {{ s.lastUpdate }} @if (d.stale) { <span class="chip chip-stale">stale</span> }</span>
-          </div>
-          <div class="compare-box compare-ai">
-            <span class="compare-label">AI suggests</span>
-            <span class="compare-value">{{ store.level(d.readiness.suggestedLevel) }}</span>
-            <span class="sub">confidence {{ d.readiness.confidence }}</span>
-          </div>
-          <div class="compare-box compare-official">
-            <span class="compare-label">Official (human)</span>
-            <span class="compare-value">{{ official()?.decidedLevel ? store.level(official()?.decidedLevel) : 'Not decided' }}</span>
-            <a class="sub" [routerLink]="[]" fragment="decision">decide below</a>
-          </div>
-        </div>
-      </section>
+        <dl class="facts">
+          <div><dt>Case</dt><dd class="mono" translate="no">{{ e.caseId }}</dd></div>
+          <div><dt>Movement</dt><dd>{{ store.movement(e.movement) }}</dd></div>
+          <div><dt>Project</dt><dd>@if (e.project) {{{ e.project }}} @else {<span class="missing">Not recorded</span>}</dd></div>
+          <div><dt>Manager</dt><dd>@if (e.manager) {{{ e.manager }}} @else {<span class="missing">Not recorded</span>}</dd></div>
+          <div><dt>Start</dt><dd><time [attr.datetime]="e.startDate">{{ e.startDate | date: 'd MMM y' }}</time></dd></div>
+          <div><dt>Last update</dt>
+            <dd><time [attr.datetime]="e.lastUpdate">{{ lastUpdateText() }}</time>
+              @if (d.stale) { <span class="tag tag-warn">Stale</span> }</dd></div>
+        </dl>
+      </header>
 
-      <nav class="jump" aria-label="Sections">
-        <a [routerLink]="[]" fragment="wrong">What's wrong ({{ d.findings.length }})</a>
-        <a [routerLink]="[]" fragment="conflicts">Conflicts ({{ d.conflicts.length }})</a>
+      <div class="verdicts">
+        <div class="verdict">
+          <span class="label-sm">Tracker says</span>
+          <strong class="verdict-value">{{ e.trackerStatus }}</strong>
+          <span class="meta">From the PMO tracker row</span>
+        </div>
+        <div class="verdict verdict-ai">
+          <span class="label-sm">AI suggests</span>
+          <strong class="verdict-value">{{ store.level(d.readiness.suggestedLevel) }}</strong>
+          <span class="meta">{{ word[d.readiness.confidence] }} confidence, from the evidence</span>
+        </div>
+        <div class="verdict verdict-you">
+          <span class="label-sm">Your decision</span>
+          @if (official()?.decidedLevel; as lvl) {
+            <strong class="verdict-value">{{ store.level(lvl) }}</strong>
+            <a class="meta" [routerLink]="[]" fragment="decision">See the decision record</a>
+          } @else {
+            <strong class="verdict-value">Not decided</strong>
+            <a class="btn btn-sm" [routerLink]="[]" fragment="decision">Review and decide</a>
+          }
+        </div>
+      </div>
+
+      <nav class="jump" aria-label="On this page">
         <a [routerLink]="[]" fragment="readiness">Readiness</a>
+        <a [routerLink]="[]" fragment="wrong">What's wrong <span class="chip-count">{{ d.findings.length }}</span></a>
+        @if (d.conflicts.length) { <a [routerLink]="[]" fragment="conflicts">Conflicts <span class="chip-count">{{ d.conflicts.length }}</span></a> }
+        <a [routerLink]="[]" fragment="actions">Next actions <span class="chip-count">{{ d.actions.length }}</span></a>
         <a [routerLink]="[]" fragment="decision">Decision</a>
-        <a [routerLink]="[]" fragment="access">Access ({{ d.access.length }})</a>
-        <a [routerLink]="[]" fragment="actions">Next actions ({{ d.actions.length }})</a>
-        <a [routerLink]="[]" fragment="checklist">Checklist ({{ checklistDone() }}/{{ d.checklist.length }})</a>
-        <a [routerLink]="[]" fragment="evidence">Evidence ({{ d.evidence.length }})</a>
+        <a [routerLink]="[]" fragment="access">Access <span class="chip-count">{{ d.access.length }}</span></a>
+        <a [routerLink]="[]" fragment="evidence">Evidence <span class="chip-count">{{ d.evidence.length }}</span></a>
+        <a [routerLink]="[]" fragment="checklist">Checklist <span class="chip-count">{{ checklistDone() }}/{{ d.checklist.length }}</span></a>
       </nav>
 
-      <!-- ===== what's wrong or missing ===== -->
-      <section id="wrong">
-        <h2>What's wrong or missing</h2>
-        @for (f of d.findings; track f.id) {
-          <article class="finding" [attr.data-finding]="f.type">
-            <span class="badge" [class]="'sev-' + f.severity">{{ f.severity }}</span>
-            <div>
-              <h3>{{ f.title }}</h3>
-              <p class="sub">{{ store.findingType(f.type) }}</p>
-              <p>{{ f.detail }}</p>
-              <p class="cites">Evidence:
-                @for (e of f.evidenceIds; track e) {
-                  <button type="button" class="ev-chip" (click)="open(e, firstQuote(f.detail))">{{ e }}</button>
-                }
-              </p>
-            </div>
-          </article>
-        } @empty {
-          <p class="ok">No gaps found by the rules.</p>
-        }
-      </section>
-
-      <!-- ===== conflicts ===== -->
-      <section id="conflicts">
-        <h2>Conflicting updates</h2>
-        @for (c of d.conflicts; track c.id) {
-          <article class="conflict" [attr.data-conflict]="c.id">
-            <p class="conflict-head">
-              <span class="badge" [class]="'sev-' + c.severity">{{ c.severity }}</span>
-              <strong>{{ c.subject }}</strong>: resolved to <strong>{{ store.level(c.resolvedLevel) }}</strong>
-              @if (c.requiresHuman) { <span class="chip chip-stale">needs a human decision</span> }
-            </p>
-            <div class="claims">
-              <div class="claim claim-win" data-testid="winning-claim">
-                <span class="claim-tag">✔ Wins</span>
-                <p class="claim-who">{{ store.role(c.winning.source) }} <span class="sub">weight {{ c.winning.weight }} · {{ c.winning.date }}</span></p>
-                <p class="claim-level">{{ store.level(c.winning.level) }}</p>
-                <q>{{ c.winning.quote }}</q>
-                <button type="button" class="ev-chip" (click)="open(c.winning.evidenceId, c.winning.quote)">{{ c.winning.evidenceId }}</button>
-                @for (sp of c.supporting; track sp.evidenceId) {
-                  <p class="sub supporting">Agrees: {{ store.role(sp.source) }} (weight {{ sp.weight }})
-                    <button type="button" class="ev-chip" (click)="open(sp.evidenceId, sp.quote)">{{ sp.evidenceId }}</button></p>
-                }
-              </div>
-              @for (r of c.rejected; track r.evidenceId) {
-                <div class="claim claim-lose" data-testid="rejected-claim">
-                  <span class="claim-tag">✘ Rejected</span>
-                  <p class="claim-who">{{ store.role(r.source) }} <span class="sub">weight {{ r.weight }} · {{ r.date }}</span></p>
-                  <p class="claim-level">{{ store.level(r.level) }}</p>
-                  <q>{{ r.quote }}</q>
-                  <button type="button" class="ev-chip" (click)="open(r.evidenceId, r.quote)">{{ r.evidenceId }}</button>
-                </div>
-              }
-            </div>
-            <p class="rule"><strong>Rule:</strong> {{ c.ruleApplied }}</p>
-            @if (c.note) {
-              <p class="conflict-note" role="note">
-                @for (seg of c.note | cite; track $index) {
-                  @if (seg.ref) { <button type="button" class="ev-chip" (click)="open(seg.ref)">{{ seg.ref }}</button> } @else { {{ seg.text }} }
-                }
-              </p>
-            }
-            @if (c.explanation) {
-              <p class="explanation">
-                @for (seg of c.explanation | cite; track $index) {
-                  @if (seg.ref) { <button type="button" class="ev-chip" (click)="open(seg.ref)">{{ seg.ref }}</button> } @else { {{ seg.text }} }
-                }
-                <span class="origin">{{ origin(c.explanationOrigin) }}</span>
-              </p>
-            }
-          </article>
-        } @empty {
-          <p class="ok">No conflicting updates.</p>
-        }
-      </section>
-
-      <!-- ===== readiness ===== -->
-      <section id="readiness">
-        <h2>Readiness suggestion</h2>
-        <p class="readiness-level">
-          <strong>{{ store.level(d.readiness.suggestedLevel) }}</strong>
-          <span class="sub">confidence {{ d.readiness.confidence }}</span>
-        </p>
-        <p>
-          @for (seg of d.readiness.basis | cite; track $index) {
-            @if (seg.ref) { <button type="button" class="ev-chip" (click)="open(seg.ref)">{{ seg.ref }}</button> } @else { {{ seg.text }} }
-          }
-        </p>
+      <section id="readiness" class="section card" aria-labelledby="readiness-h">
+        <h2 id="readiness-h">Readiness</h2>
+        <app-readiness-ladder [readiness]="d.readiness" [findings]="d.findings" [decided]="official()?.decidedLevel" />
         @if (d.readiness.rationale) {
-          <p class="explanation">
-            @for (seg of d.readiness.rationale | cite; track $index) {
-              @if (seg.ref) { <button type="button" class="ev-chip" (click)="open(seg.ref)">{{ seg.ref }}</button> } @else { {{ seg.text }} }
-            }
-            <span class="origin">{{ origin(d.readiness.rationaleOrigin) }}</span>
-          </p>
+          <p class="explanation"><app-cited [text]="d.readiness.rationale" />
+            <span class="origin origin-rule">{{ origin(d.readiness.rationaleOrigin) }}</span></p>
         }
-        <div class="cols">
-          <div>
-            <h3>Supporting evidence</h3>
-            <ul class="refs">
-              @for (r of d.readiness.supportingEvidence; track $index) {
-                <li><q>{{ r.quote }}</q> <span class="sub">{{ r.source }}</span>
-                  <button type="button" class="ev-chip" (click)="open(r.evidenceId, r.quote)">{{ r.evidenceId }}</button></li>
-              } @empty { <li class="sub">None</li> }
-            </ul>
-            @if (d.readiness.contradictingEvidence.length) {
-              <h3>Contradicting evidence</h3>
-              <ul class="refs">
-                @for (r of d.readiness.contradictingEvidence; track $index) {
-                  <li><q>{{ r.quote }}</q> <span class="sub">{{ r.source }}</span>
-                    <button type="button" class="ev-chip" (click)="open(r.evidenceId, r.quote)">{{ r.evidenceId }}</button></li>
-                }
-              </ul>
-            }
-          </div>
-          <div>
-            <h3>Missing evidence</h3>
-            <ul>
-              @for (m of d.readiness.missingEvidence; track $index) { <li>{{ m }}</li> } @empty { <li class="sub">None</li> }
-            </ul>
-            <h3>Rules applied</h3>
-            <ul class="sub">
-              @for (r of d.readiness.rulesApplied; track $index) { <li>{{ r }}</li> }
-            </ul>
-          </div>
-        </div>
       </section>
 
-      <app-review-panel [caseId]="s.caseId" [suggestedLevel]="d.readiness.suggestedLevel" [state]="review.value()" (decided)="review.reload()" />
-
-      <!-- ===== access ===== -->
-      <section id="access">
-        <h2>Access</h2>
-        @if (d.access.length) {
-          <table class="access">
-            <thead>
-              <tr>
-                <th scope="col">System</th>
-                <th scope="col">Requested</th>
-                <th scope="col">Approved</th>
-                <th scope="col">Provisioned</th>
-                <th scope="col">Usable</th>
-                <th scope="col">Latest update</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (a of d.access; track a.system) {
-                <tr [attr.data-system]="a.system">
-                  <th scope="row">{{ a.system }}
-                    <div class="sub">{{ gapLabel[a.gap] }}@if (a.selfReportedOnly) { · self-reported only }</div>
-                  </th>
-                  @for (step of accessSteps; track step) {
-                    <td class="step" [class.step-yes]="reached(a, step)" [class.step-no]="!reached(a, step)">
-                      @if (reached(a, step)) { ✔ <span class="sr">yes</span> } @else { ✘ <span class="sr">no</span> }
-                      @if (step === 'REQUESTED' && a.requestedOn) { <div class="sub">{{ a.requestedOn }}</div> }
-                    </td>
-                  }
-                  <td>
-                    <q>{{ a.latestQuote }}</q>
-                    <div class="sub">{{ store.role(a.latestSource) }} · {{ a.latestDate }}
-                      @for (e of a.evidenceIds; track e) {
-                        <button type="button" class="ev-chip" (click)="open(e, a.latestQuote)">{{ e }}</button>
-                      }
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+      <section id="wrong" class="section" aria-labelledby="wrong-h">
+        <h2 id="wrong-h">What's wrong or missing</h2>
+        @if (d.findings.length) {
+          <ul class="findings card">
+            @for (f of d.findings; track f.id) {
+              <li class="finding" [attr.data-finding]="f.type">
+                <span class="badge" [class]="'sev-' + f.severity">{{ word[f.severity] }}</span>
+                <div>
+                  <h3>{{ f.title }}</h3>
+                  <p class="meta">{{ store.findingType(f.type) }}</p>
+                  <p class="finding-detail">{{ f.detail }}</p>
+                  <p class="cites">Evidence
+                    @for (ev of f.evidenceIds; track ev) { <app-ev [id]="ev" [quote]="firstQuote(f.detail)" /> }
+                  </p>
+                </div>
+              </li>
+            }
+          </ul>
         } @else {
-          <p class="sub">No access requests in the evidence.</p>
+          <p class="ok">The rules found no gaps for {{ firstName() }}.</p>
         }
       </section>
+
+      @if (d.conflicts.length) {
+        <section id="conflicts" class="section" aria-labelledby="conflicts-h">
+          <h2 id="conflicts-h">Conflicting updates</h2>
+          @for (c of d.conflicts; track c.id) {
+            <app-conflict-card [conflict]="c">
+              <span slot="origin" class="origin origin-rule">{{ origin(c.explanationOrigin) }}</span>
+            </app-conflict-card>
+          }
+        </section>
+      }
 
       <!-- ===== next actions ===== -->
-      <section id="actions">
-        <h2>Next actions</h2>
+      <section id="actions" class="section" aria-labelledby="actions-h">
+        <h2 id="actions-h">Next actions</h2>
         @for (x of d.actions; track x.id) {
-          <article class="action" [attr.data-owner]="x.ownerRole">
+          <article class="action card" [attr.data-owner]="x.ownerRole">
             <div class="action-head">
-              <span class="badge" [class]="'sev-' + x.priority">{{ x.priority }}</span>
+              <span class="badge" [class]="'sev-' + x.priority">{{ word[x.priority] }}</span>
               <div>
                 <h3>{{ x.action }}</h3>
-                <p class="sub">
+                <p class="meta">
                   Owner: <strong>{{ x.ownerLabel }}</strong>
-                  @if (x.ownerName) { — {{ x.ownerName }} } @else { <span class="missing">(owner name unknown)</span> }
-                  · due <strong>{{ x.dueDate }}</strong>
+                  @if (x.ownerName) { ({{ x.ownerName }}) } @else { <span class="missing">(owner name unknown)</span> }
+                  , due <strong>{{ x.dueDate }}</strong>
                 </p>
-                <p class="sub">Because: @for (fid of x.linkedFindingIds; track fid) { <span class="because">{{ findingTitle(d, fid) }}</span> }</p>
+                <p class="meta">Because: @for (fid of x.linkedFindingIds; track fid) { <span class="because">{{ findingTitle(d, fid) }}</span> }</p>
               </div>
             </div>
-            <label class="draft-label" [for]="'draft-' + x.id">Draft message <span class="origin">{{ origin(x.draftOrigin) }} · never sent automatically</span></label>
+            <label class="draft-label" [for]="'draft-' + x.id">Draft message <span class="origin origin-rule">{{ origin(x.draftOrigin) }}, never sent automatically</span></label>
             <textarea class="draft" [id]="'draft-' + x.id" readonly rows="8" tabindex="0">{{ x.draftMessage }}</textarea>
-            <button type="button" (click)="copy(x)">Copy draft</button>
+            <button type="button" class="btn btn-secondary" (click)="copy(x)">Copy draft</button>
           </article>
         } @empty {
           <p class="ok">No follow-up needed.</p>
         }
       </section>
 
-      <!-- ===== checklist ===== -->
-      <section id="checklist">
-        <h2>Onboarding checklist <span class="sub">{{ checklistDone() }} of {{ d.checklist.length }} confirmed</span></h2>
-        <table class="checklist">
-          <tbody>
-            @for (c of d.checklist; track c.itemId) {
-              <tr>
-                <td class="nowrap"><span class="status-tag" [class]="'st-' + c.status">{{ c.status }}</span></td>
-                <td>{{ c.label }} @if (c.note) { <div class="sub">{{ c.note }}</div> }</td>
-                <td class="nowrap">
-                  @for (e of c.evidenceIds; track e) {
-                    <button type="button" class="ev-chip" (click)="open(e)">{{ e }}</button>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+      <app-review-panel [caseId]="e.caseId" [suggestedLevel]="d.readiness.suggestedLevel" [state]="review.value()" (decided)="review.reload()" />
+
+      <!-- ===== access ===== -->
+      <section id="access" class="section" aria-labelledby="access-h">
+        <h2 id="access-h">Access</h2>
+        @if (d.access.length) {
+          <div class="table-wrap">
+            <table class="access">
+              <thead>
+                <tr>
+                  <th scope="col">System</th>
+                  <th scope="col">Requested</th>
+                  <th scope="col">Approved</th>
+                  <th scope="col">Provisioned</th>
+                  <th scope="col">Usable</th>
+                  <th scope="col">Latest update</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (a of d.access; track a.system) {
+                  <tr [attr.data-system]="a.system">
+                    <th scope="row">{{ a.system }}
+                      <span class="meta block">{{ gapLabel[a.gap] }}@if (a.selfReportedOnly) {, self-reported only}</span>
+                    </th>
+                    @for (step of accessSteps; track step) {
+                      <td class="step" [class.step-yes]="reached(a, step)" [class.step-no]="!reached(a, step)">
+                        @if (reached(a, step)) { <span aria-hidden="true">✓</span> <span class="sr-only">yes</span> } @else { <span aria-hidden="true">✗</span> <span class="sr-only">no</span> }
+                        @if (step === 'REQUESTED' && a.requestedOn) { <span class="meta block">{{ a.requestedOn }}</span> }
+                      </td>
+                    }
+                    <td>
+                      <q>{{ a.latestQuote }}</q>
+                      <span class="meta block">{{ store.role(a.latestSource) }}, {{ a.latestDate }}
+                        @for (ev of a.evidenceIds; track ev) { <app-ev [id]="ev" [quote]="a.latestQuote" /> }
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="meta">No access requests in the evidence.</p>
+        }
       </section>
 
       <!-- ===== evidence ===== -->
-      <section id="evidence">
-        <h2>Evidence</h2>
+      <section id="evidence" class="section" aria-labelledby="evidence-h">
+        <h2 id="evidence-h">Evidence</h2>
         <ul class="evidence-list">
-          @for (e of d.evidence; track e.id) {
+          @for (ev of d.evidence; track ev.id) {
             <li>
-              <button type="button" class="ev-chip" (click)="open(e.id)">{{ e.id }}</button>
-              {{ e.date }} · {{ e.title }}
-              <span class="sub">{{ store.role(e.fromRole) }}@if (e.toRole && e.toRole !== 'UNKNOWN') { → {{ store.role(e.toRole) }} }</span>
+              <app-ev [id]="ev.id" />
+              {{ ev.date }}: {{ ev.title }}
+              <span class="meta">{{ store.role(ev.fromRole) }}@if (ev.toRole && ev.toRole !== 'UNKNOWN') { → {{ store.role(ev.toRole) }} }</span>
             </li>
           }
         </ul>
         <details class="trace">
-          <summary>AI trace ({{ d.traces.length }} calls · mode {{ d.aiMode }} · analysed {{ d.analyzedAt }})</summary>
-          <table>
-            <thead><tr><th>Agent</th><th>Model</th><th>Prompt</th><th>Outcome</th><th class="num">ms</th><th>Detail</th></tr></thead>
+          <summary>AI trace ({{ d.traces.length }} calls, mode {{ d.aiMode }}, analysed {{ d.analyzedAt }})</summary>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Agent</th><th>Model</th><th>Prompt</th><th>Outcome</th><th class="num">ms</th><th>Detail</th></tr></thead>
+              <tbody>
+                @for (t of d.traces; track $index) {
+                  <tr><td>{{ t.agent }}</td><td>{{ t.model }}</td><td>{{ t.promptVersion }}</td><td>{{ t.outcome }}</td>
+                    <td class="num">{{ t.latencyMs }}</td><td>{{ t.detail }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <!-- ===== checklist ===== -->
+      <section id="checklist" class="section" aria-labelledby="checklist-h">
+        <h2 id="checklist-h">Onboarding checklist <span class="meta">{{ checklistDone() }} of {{ d.checklist.length }} confirmed</span></h2>
+        <div class="table-wrap">
+          <table class="checklist">
             <tbody>
-              @for (t of d.traces; track $index) {
-                <tr><td>{{ t.agent }}</td><td>{{ t.model }}</td><td>{{ t.promptVersion }}</td><td>{{ t.outcome }}</td>
-                  <td class="num">{{ t.latencyMs }}</td><td>{{ t.detail }}</td></tr>
+              @for (c of d.checklist; track c.itemId) {
+                <tr>
+                  <td class="nowrap"><span class="tag" [class.tag-ok]="c.status === 'CONFIRMED'" [class.tag-bad]="c.status === 'MISSING'" [class.tag-warn]="c.status === 'UNKNOWN'">{{ checklistWord[c.status] }}</span></td>
+                  <td>{{ c.label }} @if (c.note) { <span class="meta block">{{ c.note }}</span> }</td>
+                  <td class="nowrap">
+                    @for (ev of c.evidenceIds; track ev) { <app-ev [id]="ev" /> }
+                  </td>
+                </tr>
               }
             </tbody>
           </table>
-        </details>
+        </div>
       </section>
     </div>
 
-    @if (selected(); as sel) {
-      <app-evidence-panel [caseId]="s.caseId" [request]="sel" (closed)="selected.set(null)" />
+    @if (rail.selected(); as sel) {
+      <app-evidence-panel [caseId]="e.caseId" [request]="sel" (closed)="rail.close()" />
     }
   </div>
   }

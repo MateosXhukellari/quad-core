@@ -79,7 +79,7 @@
         @for (r of rows(); track r.c.caseId) {
           @let c = r.c;
           <tr class="case-row" [attr.data-case]="c.caseId">
-            <td><span class="badge" [class]="'sev-' + c.risk">{{ c.risk === 'HIGH' ? 'High' : c.risk === 'MEDIUM' ? 'Medium' : 'Low' }}</span></td>
+            <td><span class="badge" [class]="'sev-' + c.risk">{{ word[c.risk] }}</span></td>
             <td class="who">
               <a class="row-link" [routerLink]="['/cases', c.caseId]">{{ c.employee }}</a>
               <span class="meta"><span class="mono" translate="no">{{ c.caseId }}</span> {{ c.movement }}</span>
@@ -97,7 +97,7 @@
             </td>
             <td>
               <span class="level">{{ c.suggestedLevelLabel }}</span>
-              <span class="meta block">{{ c.confidence === 'HIGH' ? 'High' : c.confidence === 'MEDIUM' ? 'Medium' : 'Low' }} confidence</span>
+              <span class="meta block">{{ word[c.confidence] }} confidence</span>
             </td>
             <td>
               @if (r.official) { <span class="tag tag-ok">{{ r.official }}</span> } @else { <span class="meta">Not decided</span> }

@@ -2,11 +2,7 @@ import { Component, HostListener, computed, inject, input, output } from '@angul
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { Api, EvidenceView } from '../api';
-
-export interface EvidenceRequest {
-  evidenceId: string;
-  quote?: string | null;
-}
+import { EvidenceRequest } from './evidence-rail';
 
 type Load = { state: 'loading' } | { state: 'error' } | { state: 'ok'; view: EvidenceView };
 
