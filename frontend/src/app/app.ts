@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { LucideBell, LucideCircleQuestionMark, LucideHistory, LucideLayoutDashboard, LucideListTodo, LucideMenu, LucideMoon, LucidePresentation, LucideSearch, LucideSun, LucideX } from '@lucide/angular';
 import { filter } from 'rxjs';
+import { Api } from './api';
 import { CaseStore, MetaStore, ToastStore } from './meta.store';
 import { InboxStore } from './role-dashboards/coordinator/inbox-store';
 import { LiveBadge } from './role-dashboards/live-badge';
@@ -34,9 +35,9 @@ const THEME_KEY = 'copilot.theme';
             <p class="profile-role"><span class="role-badge" data-testid="role-badge">{{ me.roleLabel }}</span></p>
             <p class="profile-note"><span class="auth-badge" [class.fallback]="me.authMode !== 'Keycloak'"
                data-testid="auth-mode">Auth: {{ me.authMode }}</span></p>
-            <form method="post" action="/logout" class="logout-form">
-              <input type="hidden" name="_csrf" [value]="csrfToken()">
-              <button type="submit" class="btn btn-sm logout-btn" data-testid="logout">Log out</button>
+            <form #logoutForm method="post" action="/logout" class="logout-form" (submit)="logout($event, logoutForm)">
+              <input type="hidden" name="_csrf">
+              <button type="submit" class="btn btn-sm logout-btn" data-testid="logout" [disabled]="loggingOut()">Log out</button>
             </form>
           }
         </div>
@@ -192,6 +193,7 @@ const THEME_KEY = 'copilot.theme';
 export class App {
   protected readonly store = inject(MetaStore);
   protected readonly toasts = inject(ToastStore);
+  private readonly api = inject(Api);
 
   /** #93: public pages (the landing page) render without the app shell and need no login. */
   protected readonly publicPage = signal(window.location.pathname.startsWith('/welcome'));
@@ -216,10 +218,29 @@ export class App {
       .toUpperCase(),
   );
 
-  /** Logout is a form POST (Spring Security + CSRF), so it can redirect through Keycloak's logout. */
-  protected csrfToken(): string {
-    const m = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
-    return m ? decodeURIComponent(m[1]) : '';
+  protected readonly loggingOut = signal(false);
+
+  /**
+   * Logout is a form POST (Spring Security + CSRF), so the browser can follow the redirect through Keycloak's logout.
+   * A form can only send `_csrf` as a parameter, which must be the masked token from /api/csrf, not the raw cookie (#95).
+   */
+  protected logout(event: Event, form: HTMLFormElement): void {
+    event.preventDefault();
+    if (this.loggingOut()) return;
+    this.loggingOut.set(true);
+    this.api.csrf().subscribe({
+      next: ({ parameterName, token }) => {
+        const input = form.querySelector<HTMLInputElement>('input[type=hidden]')!;
+        input.name = parameterName;
+        input.value = token;
+        form.submit();
+      },
+      // no session any more (401 is handled globally) or server down: say so instead of failing silently
+      error: (e: { status?: number }) => {
+        this.loggingOut.set(false);
+        if (e.status !== 401) this.toasts.show("Can't log out: the server did not answer. Is the backend running?", 'error');
+      },
+    });
   }
   private readonly router = inject(Router);
   private readonly shortcuts = viewChild.required<ElementRef<HTMLDialogElement>>('shortcuts');
