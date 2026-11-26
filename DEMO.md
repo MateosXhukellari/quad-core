@@ -26,6 +26,18 @@ APP_AI_MODE=offline java -jar target/onboarding-readiness-copilot-0.1.0-SNAPSHOT
 - Slides open in a second window (PDF or Marp preview), on slide 1.
 - Check: dashboard shows **10 of 10 cases**, the header shows **AI OFFLINE** and **Input data: OK**.
 
+## Login (#24)
+
+- Before the demo: `docker compose up -d keycloak`, then start the app with `.env` loaded, and open
+  http://localhost:8080.
+- **Log in as `coordinator`** for the Leo / Eva flow. Only the PMO Coordinator sees the decision panel.
+- Optional, 30 seconds each:
+  - `leo.marin` sees **only his own case**: the list has one row, and opening ONB-005 returns 403.
+  - `techlead` has **no decision panel**. Instead, record a **Technical validation** on Eva; her conflict now cites
+    `TV-1`, and the official status still waits for the coordinator.
+- **If Keycloak is down:** `APP_AUTH_MODE=local DEMO_PASSWORD=... ./mvnw spring-boot:run` uses the same users. The
+  badge says "Auth: Local fallback".
+
 ## Running order
 
 | Time | Who | Screen | What to show and say |
