@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fact.schema.json",
+  "title": "Evidence Extractor output",
+  "type": "object",
+  "required": ["facts"],
+  "additionalProperties": false,
+  "properties": {
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["employeeCase", "factType", "subject", "value", "sourceRole", "date", "quote", "evidenceId", "confidence"],
+        "properties": {
+          "employeeCase": { "type": "string", "pattern": "^ONB-[0-9]{3}$" },
+          "factType": { "enum": ["ACCESS_STATE", "READINESS_CLAIM", "MISSING_INFO", "REQUEST", "DOC_LOCATION", "BLOCKER"] },
+          "subject": { "type": "string", "minLength": 1, "description": "System name, 'Technical readiness', 'Readiness date', document name, ..." },
+          "value": { "type": "string", "minLength": 1, "description": "ACCESS_STATE: REQUESTED|PENDING|AWAITING_APPROVAL|APPROVED|NOT_PROVISIONED|PROVISIONED|ACTIVE|USABLE. READINESS_CLAIM: NOT_STARTED|PRE_ONBOARDING|SHADOWING|SUPPORTED_EXECUTION|PARTIALLY_READY|READY_WITH_SUPPORT|FINAL_READY. Other types: short free text." },
+          "sourceRole": { "enum": ["PROJECT_MANAGER", "ACCESS_SUPPORT", "APPLICATION_OWNER", "TECHNICAL_LEAD", "TECHNICAL_MANAGER", "KT_OWNER", "LINE_MANAGER", "PMO_COORDINATOR", "PMO_TRACKER", "EMPLOYEE", "HR", "UNKNOWN"] },
+          "date": { "type": "string", "format": "date" },
+          "quote": { "type": "string", "minLength": 1, "description": "Verbatim substring of the evidence body, at most 25 words." },
+          "evidenceId": { "type": "string" },
+          "confidence": { "enum": ["LOW", "MEDIUM", "HIGH"] }
+        }
+      }
+    }
+  }
+}
