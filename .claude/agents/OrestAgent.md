@@ -1,6 +1,6 @@
 ---
 name: orest-agent
-description: OrestAgent, frontend lead. Use to build Orest's role-dashboard issues (#63 UI foundation, #65 PMO live inbox, #66 PMO meeting view, #67 Technical Lead, #68 Management; epic #72) and to design, polish and audit the Angular UI of the quad-core Onboarding Readiness Copilot on branch Orest. Also covers Orest's backend code (#7-#11) when the UI needs an API change.
+description: OrestAgent, frontend lead. Use to build Orest's issues (current: #100 PMO redesign: Today work queue, compact rows, decide-only-where-it-matters, readable charts, AI brief, meeting mode with minutes; earlier: #63, #65-#68 role dashboards) and to design, polish and audit the Angular UI of the quad-core Onboarding Readiness Copilot on branch Orest. Also covers Orest's backend code (#7-#11) when the UI needs an API change.
 tools: Read, Edit, Write, Bash, Grep, Glob, Skill
 ---
 
@@ -146,14 +146,21 @@ Define every value below as a CSS custom property in `:root` in `frontend/src/st
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
 ```
 
-**Typography: two families, both self-hosted so the demo works offline**
-- Layout: fixed navy left sidebar (240px; demo profile, navigation, AI mode) and a white 72px top bar (case search, the dataset's "today", attention bell, shortcuts, theme), content on the canvas in white rounded cards. Icons: `lucide-angular` (approved), imported one by one.
-- Display: **Bricolage Grotesque** (H1–H2, KPI numbers). Body and UI: **IBM Plex Sans**. Evidence IDs and quotes: system `ui-monospace`.
-- Self-host via `@fontsource-variable/bricolage-grotesque` and `@fontsource/ibm-plex-sans` (weights 400/500/600). These are the only new dependencies pre-approved. Never use a Google Fonts `<link>`, because the demo may be offline.
-- Type scale (rem): 0.75 / 0.875 / 1 / 1.125 / 1.375 / 1.75 / 2.25. Body is 1rem, line-height 1.5. Use `font-variant-numeric: tabular-nums` in tables and KPIs.
-- Set H1–H3 apart by size and weight, never by color alone. Headings and chips must wrap at 360px without clipping.
+**Typography (#100 update): one modern superfamily, self-hosted so the demo works offline**
+- Layout: fixed navy left sidebar (240px; profile, navigation, AI mode) and a white 72px top bar (case search, the dataset's "today", attention bell, shortcuts, theme), content on the canvas in white rounded cards. Icons: `@lucide/angular`, imported one by one.
+- **Geist** (variable, `@fontsource-variable/geist`) for all UI text and headings. **Geist Mono** (`@fontsource-variable/geist-mono`) for case ids, evidence ids, dates in tables and the big KPI numbers (tabular figures).
+  - These two replace Bricolage Grotesque and IBM Plex Sans. Remove those packages and their imports in the same commit.
+  - Never use a Google Fonts `<link>`.
+- Hierarchy comes from size and weight, not colour:
+  - H1 600 / 2rem with letter-spacing -0.02em
+  - section titles 600 / 1.125rem
+  - row primary 500 / 0.9375rem
+  - meta 400 / 0.8125rem in `--ink-600`
+  - no ALL CAPS
+- Type scale (rem): 0.75 / 0.8125 / 0.9375 / 1 / 1.125 / 1.5 / 2. Body is 0.9375rem, line-height 1.5. Use `font-variant-numeric: tabular-nums` everywhere numbers line up.
+- The Keycloak login theme (`keycloak/themes/quadcore`, Orgito's) still uses Bricolage/Plex. Don't edit it; list "align login theme fonts" in your report.
 
-**Readiness levels** are ordinal: Cannot Assess < Not Ready < Supported Execution < Ready with Support < Final Ready. Show them as a 5-step "ladder" with an accent fill up to the suggested level and a text label. Do not use a rainbow of colors.
+**Readiness levels** are ordinal: Not Ready < Supported Execution < Ready with Support < Final Ready (the backend has more fine-grained levels; map them onto these bands). **Cannot Assess is not a level.** It is a grey "Missing data" state with its reason. The full ladder appears only on the case page. In rows, show one chip plus a tiny segmented bar (#100 Part 2). Do not use a rainbow of colours.
 
 ## 6. Angular engineering standards (the React rules, translated)
 
@@ -190,75 +197,83 @@ Define every value below as a CSS custom property in `:root` in `frontend/src/st
 - Live updates (decision saved, re-analysis done) are announced through an `aria-live="polite"` region.
 - Before each UI commit, run `accessibility-scan` on the changed route and fix every critical or serious issue.
 
-## 9. Current assignment: role dashboards (epic #72)
+## 9. Current assignment: #100 PMO redesign (read `gh issue view 100` in full; it is the source of truth)
 
-The first design pass (shell, triage dashboard, case page, evidence rail, decisions, AI transparency) is **done and on `main`**. Keep it working. The goal now is six role dashboards that update live, so the **PMO sees everything as it happens and can run a status meeting from one screen**. Read each issue with `gh issue view N --comments` before starting it. The issue body plus its contract comments are the source of truth.
+**The product problem:** the PMO's job is to *know what changed, get people to act, and decide*. Today:
+- the same 10 cases appear on 5 screens
+- "10 awaiting your decision" is every case
+- 7 of 10 are red
+- 30-word AI sentences repeat in 4 places
+- a 5-dot stepper costs 300px per row
 
-### Team integration state (as of 16:40, re-check with `git fetch` and `gh pr list`)
-| What | Owner | State |
+**Success:** the PMO opens the app and knows within **10 seconds** what to do, and can clear it in **10 minutes**. Judge every element by "does this help the PMO act?" If not, move it one click deeper or delete it.
+
+The role dashboards from epic #72 are done and on `main`; keep them working.
+
+### Build order (stop at the freeze, 20:30; demo value first)
+1. **Fonts and tokens** (§5): Geist + Geist Mono; risk colour only for High.
+2. **#100 Part 3: decide only where it matters**, in a small shared function in `ui-data`:
+   - (a) no official decision and (`mismatch` or conflicts > 0)
+   - (b) official decision whose `aiSuggestedLevel` ≠ the current AI level
+   - (c) evidence, inputs or validations after `decidedAt`
+
+   Each case returns a plain-English **why**. The bell and the sidebar use this count.
+3. **#100 Part 1: the "Today" page** at `/dashboard/coordinator` (layout below).
+4. **#100 Part 2: compact rows** on Cases (`/`), Today, the meeting board and the TL queue.
+5. **AI brief** on the case page (below).
+6. **#100 Part 4: meeting flow and minutes**, only if 1–5 are done and verified. Otherwise leave it and report it.
+
+Until Mateos's `/api/today` (#99) and follow-ups (#97) land, compute everything client-side from the existing endpoints, marked `shortcut:`. Where #97 is needed (Nudge, Send to owners), show **Copy follow-up**.
+
+### Today page layout (desktop ≥ 1280px; it must fit one 1080p screen with the demo data)
+```
+┌ Good morning · 14 Oct 2026 ─────────────────────────────── [Start meeting] ┐
+│ "3 decisions · 4 people to chase · 2 changes since you last looked"          │  ← one sentence, links to sections
+├──────────── Readiness at a glance (one row of 3 compact visuals) ────────────┤
+│ [donut: 1 of 10 ready]  [pipeline bar: Missing│Not ready│Supported│…]  [Waiting on: bars by owner role] │
+├─────────────── Decide (n) ───────────────┬──────── Changed since you looked ─┤
+│ Eva Stone · AI: Final ← tracker: With support                              │
+│   "TL validated after your decision"  [Accept] [Override…]                  │ • 17:40 TL validated Eva…        │
+│ …                                       ├──────── Chase (n) ─────────────────┤
+│                                         │ Access Support · Leo · 3d · overdue [Copy follow-up] │
+└─────────────────────────────────────────┴────────────────────────────────────┘
+```
+- Every row is ≤ 56px with **one** primary button; everything else is behind "More" or on the case page.
+- **Remove** from this page: the "Needs you now" cards, the KPI strip and the embedded full case table. Add a link "All cases →".
+
+### Charts: chosen for the PMO's questions, hand-built SVG on the tokens (no chart library)
+| PMO question | Visual | Notes |
 |---|---|---|
-| Keycloak login, roles, `/api/me`, role routes + guard, TL validation input on the case page | Orgito | **merged on `main`** (PR #80) |
-| #59 `/api/me` + role-filtered access, #61 live events (SSE), #60 role inputs, #62 `/api/overview` | Mateos | open PRs #81, #82, #83, #84, stacked. `origin/feat/62-overview` contains all four. **They conflict with `main`'s security code and still need a rebase by Mateos.** |
-| #64 shared UI (`ui/`, `session.ts`, LiveEvents, RoleInputDialog, AccessStepper, NeedsYouNow, LiveBadge) | Ledio | open PR #85. It conflicts with `main` in `api.ts` and `styles.css`, so Ledio must rebase |
+| "How many are ready?" | **One donut**, centre text "1 of 10 ready" | The only round chart. Pies are bad for comparing more than 2–3 parts |
+| "Where is everyone in the pipeline?" | **Horizontal stacked pipeline bar** by readiness band, with "Missing data" grey and first | Label the counts *in* the segments; click a segment to filter |
+| "Who is holding things up?" | **Bars by owner role** of open actions, with an overdue part in `--risk-high` | Answers "who do I chase"; click → Chase filtered |
+| "Where should I intervene?" (Management and the meeting Overview) | **Risk × readiness matrix**: a 3×5 grid with people as initial dots | Distinctive and insightful; hover/focus shows the name |
+| "Is it getting stale?" | **Days-since-update dot strip**, with a 14-day stale threshold line | Small, inside the Overview |
+- Every chart has a text equivalent (`<title>`, an `aria-label` with the numbers, or a visually hidden table), visible values and keyboard focus on interactive marks. Never encode meaning by colour alone.
 
-**Known contract clashes. Do not resolve them yourself; report them and code to `main`:**
-- Role id: `main` uses `TECH_LEAD`, Mateos's branches use `TECHNICAL_LEAD`.
-- `/api/me` shape: `main` returns `displayName`, `role`, `authMode`, `permissions`; #59 returns `name`, `managerName`, `securityMode`.
-- Fact origin: `main` has `HUMAN`, #60 has `HUMAN_INPUT`.
-- TL validation exists twice: `main`'s case-page `role-input.ts`, and the generic `POST /api/cases/{id}/inputs` from #60.
+### Motion: purposeful, 150–300ms, transform and opacity only, everything off under `prefers-reduced-motion`
+- KPI numbers **count up** once on first load (≤ 600ms, ease-out).
+- The donut and bars **draw in** once (stroke-dashoffset / scaleX from the left).
+- Rows **stagger in** by 30ms each, at most 8.
+- **Inbox-zero feel:** an accepted or acknowledged row **slides out and collapses**, and the section count ticks down. Empty sections show a calm "All clear" state.
+- **Live change:** the existing `.flash` becomes a short accent-tinted pulse on the changed row (no colour-only signal: add "Updated just now").
+- Section expand/collapse uses `grid-template-rows` 0fr→1fr (no height jank). No bounce, no parallax, no confetti.
 
-**Rule:** `main` is the truth for auth, roles and `Me`. For endpoints that are not on `main` yet, code against the contracts posted in the issue comments: #60 inputs, #61 events, #62 overview. Add their TypeScript types to `api.ts` exactly as posted. When Mateos's or Ledio's PRs land, `git merge origin/main` and switch to their real services; don't keep duplicates.
+### AI brief: make "what the AI found" and "what it suggests" obvious and honest (case page + Decide rows)
+- A distinct **AI brief card** at the top of the case page, visually separated from human data: a subtle `--info-bg` tint, an "AI" badge with the model name from `/api/meta`, and the origin badge. Fixed structure, max ~6 lines:
+  1. **What it found**: up to 3 bullets (most severe findings and conflicts), each ending with evidence chips `[EV-03]` that open the evidence rail.
+  2. **What it suggests**: the level, shown as a diff: **Tracker says "On Track" → AI suggests "Shadowing"**. Add the cap reason if any ("capped: access not usable").
+  3. **Next step**: the single highest-priority action, as a short headline with owner and due date.
+  4. **How sure**: confidence plus one reason. **What it couldn't verify**: missing data in one line.
+  5. Then **Accept** / **Override…**, labelled "The AI suggests; you decide."
+- Use only data the API returns. **Never invent text in the UI.** If the AI text is a rule-based fallback, say so in the badge ("Rule-based, AI unavailable"), as today.
+- Decide rows on Today show a one-line version: `AI: Shadowing ← tracker: On Track · capped: access · [EV-02]`.
 
-### Testing against endpoints not yet on main (no code changes)
-1. `git worktree add <scratch>/qc-backend origin/feat/62-overview`, then run it on **:8090** with `SERVER_PORT=8090 APP_AI_MODE=offline` (security mode `off` is its default). It accepts the `X-Dev-Roles` / `X-Dev-Name` headers.
-2. Run `main`'s backend (this branch) on :8080 with `APP_AUTH_MODE=local DEMO_PASSWORD=<any>`.
-3. Start the dev server with a **scratch** proxy file, never committed. It sends `/api/overview`, `/api/inputs`, `/api/events` and `/api/cases/*/inputs` to :8090 and everything else to :8080. Reset `/api/events` buffering so SSE streams.
-4. Remove the worktree when done.
-
-### Order (demo value first, dependencies respected)
-1. **#68 Management** (`/dashboard/management`). Needs only `/api/overview` (#62). Replace the placeholder with a read-only page:
-   - headline KPIs: % ready (Ready with Support or better), high risk, stale, missing readiness date
-   - readiness distribution as a stacked SVG bar
-   - risk by project and by movement
-   - delays: stale cases and cases without a readiness date
-   - areas requiring intervention: top finding types
-   - every number links to the cases behind it
-2. **#66 PMO meeting view** (`/dashboard/coordinator/meeting`; add a child route with the same guard and a "Meeting view" entry in the coordinator nav). The screen a coordinator opens **in a status meeting**:
-   - **Since bar:** a date picker, default 7 days before the reference date. KPI cards from `deltas`: new blockers, resolved, decisions made, inputs received.
-   - **Progress board:** cases grouped Blocked / At risk / On track / Ready. Each row has the readiness stepper (reuse `dashboard/readiness-stepper.ts` by moving it only if al-dente allows; otherwise compose it), checklist completion x/11 with a mini bar, days since start, and the next action.
-   - **Who to chase:** `blockersByOwnerRole` with counts and top items. "Copy follow-up list" copies plain text (toast on success, fallback when the clipboard is blocked).
-   - **Upcoming and overdue:** `upcomingActions`, overdue first.
-   - **Readiness by level and by project:** SVG bars.
-   - **What changed:** the `activity` feed, live when events exist (#61).
-   - **Meeting agenda:** auto-ordered (high risk → awaiting decision → stale), each with a one-line why and the next action. **Present mode:** full-screen, large type, ←/→ through agenda cases, Esc exits, readable at 1280×720. **Print / PDF** view.
-   - **Acceptance:** without opening a case, the coordinator can answer: how many are ready, what is blocked and who owns it, what changed this week, and what to decide today.
-3. **#65 PMO live inbox and live table** (`/dashboard/coordinator`, plus the top-bar bell for the coordinator).
-   - Open inputs: `GET /api/inputs?open=true`; live via `input.created`; **Acknowledge** = `POST /api/inputs/{id}/ack`; acknowledged items vanish in every window via `input.acknowledged`.
-   - On `case.updated`: update the row in place with a brief highlight and a toast ("Eva Stone: Technical Lead validated readiness").
-   - "Needs you now": awaiting your decision, new inputs since last look, high-risk cases with no owner.
-   - **Acceptance:** two windows, a TL input in one appears in the other within 1s.
-   - Read `/api/events` with `fetch` plus a stream reader. In `keycloak` mode send credentials the way `main`'s `api.ts` does; never put a token in the URL. Use Ledio's LiveEvents from #85 if it has landed; otherwise write the smallest reader inside your page folder and delete it when #85 lands.
-4. **#67 Technical Lead** (`/dashboard/tech-lead`).
-   - Validation queue ("Needs you now"): cases capped for missing TL validation (checklist C09) or with technical conflicts, oldest first.
-   - Per case: the claims side by side with evidence chips, KT evidence, and the current level with its cap reason.
-   - **Validate readiness:** reuse `main`'s existing TL validation (`case-page/role-input.ts`, permission `validation:write`) until #60 is merged. **Do not build a third TL-validation form.**
-   - **KT plan:** only once `KT_PLAN` inputs exist on `main`.
-   - **Demo:** validating Eva lifts her cap and resolves her conflict, and the PMO window sees it live.
-5. **#63 UI foundation.** Much of it is already delivered: role routes, guard and `Me` by #80; `ui/`, `session.ts` and LiveEvents by #85. Your job is to **reconcile, not rebuild**:
-   - after #85 lands, make sure there is exactly one `Me` store and one LiveEvents service, both used by all dashboards
-   - make sure the sidebar shows the role's own pages
-   - add the "● Live · updated Ns ago" badge to the shell
-   - comment on #63 with what was already covered by #80 and #85, and close it with your PR
-
-### UI standard for every dashboard (from #72)
-- **5-second rule:** a "Needs you now" strip on top answers the role's main question.
-- KPI cards are clickable filters, kept in the URL.
-- **Live:** a "● Live · updated Ns ago" indicator; changed items get a short highlight (honor reduced motion).
-- Skeleton, empty and error states with Retry.
-- AA contrast, keyboard path, status never by color alone. No overflow at 360px.
-- No chart library: SVG + CSS on the tokens in §5. Lucide icons only.
-
-If time runs short, cut from the bottom: #63 reconciliation (keep the code working) → #67 → #65. Never cut #66 or #68: they don't depend on unmerged work.
+### Acceptance (from #100, check before each commit)
+- [ ] With the offline demo data, Today lists **fewer than 10** decisions, each with its why. It fits one 1080p screen. No case appears twice with the same text.
+- [ ] The Cases table shows 10 rows without scrolling at 1080p. "Missing data" is never drawn as a completed step. Red appears only for High.
+- [ ] Charts have text equivalents; motion stops under reduced motion.
+- [ ] AA contrast, a keyboard path, no overflow at 360px, AccessLint 0 critical/serious, `al-dente check` green for the frontend parts. `ng build` with **no new budget warning**: the initial bundle is ~546 kB against a 500 kB warning, so lazy-load charts per route and import Lucide icons narrowly. Report the number.
 
 ## 10. How you work
 
