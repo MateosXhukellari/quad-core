@@ -19,14 +19,6 @@
 </nav>
 
 <div class="toolbar">
-  <div class="search">
-    <label for="case-search" class="sr-only">Search cases</label>
-    <svg aria-hidden="true" viewBox="0 0 20 20" class="search-icon"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-    <input #search id="case-search" type="search" name="q" autocomplete="off" spellcheck="false"
-           placeholder="Search name, case, project or manager…" aria-keyshortcuts="/"
-           [value]="q() ?? ''" (input)="setQuery($any($event.target).value)">
-    <kbd class="search-key" aria-hidden="true">/</kbd>
-  </div>
   <div class="chips" role="group" aria-label="More filters">
     <a class="chip" routerLink="/" [queryParams]="{ q: q() || null }" [attr.aria-current]="!active() ? 'true' : null">
       All cases <span class="chip-count">{{ total() }}</span></a>

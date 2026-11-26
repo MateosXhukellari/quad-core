@@ -1,6 +1,6 @@
-import { Injectable, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { Api, DataQuality, Meta } from './api';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
+import { Api, CaseSummary, DataQuality, Meta } from './api';
 
 /** Loaded once: AI mode, as-of date, data-quality report and the server's display labels for enum values. */
 @Injectable({ providedIn: 'root' })
@@ -94,4 +94,31 @@ export class ToastStore {
       return false;
     }
   }
+}
+
+/**
+ * The case list, shared by the dashboard and the header's attention bell (one request, not two). Reload it after
+ * anything that changes a row: a decision or a re-analysis.
+ */
+@Injectable({ providedIn: 'root' })
+export class CaseStore {
+  private readonly api = inject(Api);
+  readonly cases = rxResource({ stream: () => this.api.cases() });
+  readonly list = computed<CaseSummary[]>(() => (this.cases.hasValue() ? this.cases.value() : []));
+  /** High-risk cases still waiting for the coordinator's decision: what the bell counts. */
+  readonly attention = computed(() =>
+    this.list()
+      .filter((c) => c.risk === 'HIGH' && !c.officialLevel)
+      .map((c) => ({ ...c, initials: initials(c.employee) })),
+  );
+}
+
+/** "Leo Marin" → "LM": the initials avatar (the demo has no photos). */
+export function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('');
 }

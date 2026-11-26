@@ -2,76 +2,136 @@ import { DatePipe } from '@angular/common';
 import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { LucideBell, LucideCircleQuestionMark, LucideHistory, LucideLayoutDashboard, LucideListTodo, LucideMenu, LucideMoon, LucideSearch, LucideSun, LucideX } from '@lucide/angular';
 import { filter } from 'rxjs';
-import { MetaStore, ToastStore } from './meta.store';
+import { CaseStore, MetaStore, ToastStore } from './meta.store';
 
 const THEME_KEY = 'copilot.theme';
 
-/** Page chrome: skip link, dark header with navigation, as-of date and AI mode, the toast live region and the footer. */
+/**
+ * Page chrome: a navy sidebar (demo profile, navigation, AI mode), a white top bar (case search, the dataset's
+ * "today", attention bell, shortcuts, theme), the toast live region and the footer. There is no login: the profile is
+ * a fixed, display-only demo persona.
+ */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, LucideBell, LucideCircleQuestionMark, LucideHistory, LucideLayoutDashboard, LucideListTodo, LucideMenu, LucideMoon, LucideSearch, LucideSun, LucideX],
   host: { '(document:keydown)': 'onKey($event)' },
   template: `
     <a class="skip-link" href="#main" (click)="skip($event)">Skip to main content</a>
-    <header class="app-header">
-      <a class="brand" routerLink="/">
-        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="2" y="15" width="5" height="6" rx="1" fill="currentColor" opacity=".45" />
-          <rect x="9.5" y="9" width="5" height="12" rx="1" fill="currentColor" opacity=".7" />
-          <rect x="17" y="3" width="5" height="18" rx="1" fill="currentColor" />
-        </svg>
-        Readiness Copilot
-      </a>
-      <nav class="app-nav" aria-label="Main">
-        <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page"
-           [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }">Dashboard</a>
-        <a routerLink="/actions" routerLinkActive="active" ariaCurrentWhenActive="page">Next actions</a>
-        <a routerLink="/audit" routerLinkActive="active" ariaCurrentWhenActive="page">Audit log</a>
+
+    <aside id="sidebar" class="sidebar" [class.open]="navOpen()" aria-label="Navigation">
+      <div class="profile">
+        <span class="avatar avatar-lg" aria-hidden="true">MH</span>
+        <div class="profile-text">
+          <p class="profile-name">Mira Hale</p>
+          <p class="profile-role">PMO Coordinator</p>
+          <p class="profile-note">Demo profile · no login</p>
+        </div>
+        <button type="button" class="icon-btn side-close" (click)="navOpen.set(false)" aria-label="Close navigation">
+          <svg lucideX [size]="18"></svg>
+        </button>
+      </div>
+      <nav class="side-nav" aria-label="Main">
+        <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="navOpen.set(false)" [routerLinkActiveOptions]="exact">
+          <svg lucideLayoutDashboard [size]="20"></svg><span>Cases</span><span class="nav-dot" aria-hidden="true"></span></a>
+        <a routerLink="/actions" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="navOpen.set(false)">
+          <svg lucideListTodo [size]="20"></svg><span>Next actions</span><span class="nav-dot" aria-hidden="true"></span></a>
+        <a routerLink="/audit" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="navOpen.set(false)">
+          <svg lucideHistory [size]="20"></svg><span>Audit log</span><span class="nav-dot" aria-hidden="true"></span></a>
       </nav>
-      @if (store.meta(); as m) {
-        <div class="header-meta">
-          <span>As of <strong><time [attr.datetime]="m.referenceDate">{{ m.referenceDate | date: 'd MMM y' }}</time></strong></span>
-          @if (store.dataQuality()?.clean) { <span>Input data <strong>OK</strong></span> }
+      <div class="sidebar-foot">
+        <a class="brand" routerLink="/" (click)="navOpen.set(false)">
+          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="15" width="5" height="6" rx="1" fill="currentColor" opacity=".45" />
+            <rect x="9.5" y="9" width="5" height="12" rx="1" fill="currentColor" opacity=".7" />
+            <rect x="17" y="3" width="5" height="18" rx="1" fill="currentColor" />
+          </svg>
+          Readiness Copilot
+        </a>
+        @if (store.meta(); as m) {
           <span class="mode-badge" [class.live]="m.aiOnline" [title]="m.aiReason" data-testid="ai-mode">
             <span class="mode-dot" aria-hidden="true"></span>
             <span class="sr-only">AI mode:</span>
             {{ m.aiOnline ? 'Live · ' + m.aiModel : 'Offline · fixtures' }}
           </span>
-        </div>
-      }
-      <div class="header-tools">
-        <button type="button" class="icon-btn" (click)="toggleTheme()" [attr.aria-pressed]="dark()" aria-label="Dark theme">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.2A7 7 0 0 1 7.8 3.5a7 7 0 1 0 8.7 8.7Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-        </button>
-        <button type="button" class="icon-btn" (click)="openShortcuts()" aria-haspopup="dialog" aria-label="Keyboard shortcuts" aria-keyshortcuts="?">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="5" width="16" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.5h1M8 8.5h1M11 8.5h1M14 8.5h1M6 11.5h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        </button>
+        }
       </div>
-    </header>
-    @if (store.dataQuality(); as dq) {
-      @if (!dq.clean) {
-        <div class="dq-banner" role="status">
-          <strong>Input data: {{ dq.problemCount }} problem(s).</strong>
-          <span>{{ dq.casesLoaded }} tracker rows and {{ dq.evidenceLoaded }} evidence items loaded; some rows may be incomplete.</span>
-          <a href="/data-quality">See the problems</a>
+    </aside>
+    @if (navOpen()) { <div class="scrim" (click)="navOpen.set(false)" aria-hidden="true"></div> }
+
+    <div class="shell">
+      <header class="topbar">
+        <button type="button" class="icon-btn menu-btn" (click)="openNav()" aria-label="Open navigation"
+                aria-controls="sidebar" [attr.aria-expanded]="navOpen()">
+          <svg lucideMenu [size]="20"></svg>
+        </button>
+        <form class="top-search" role="search" (submit)="$event.preventDefault()">
+          <label for="case-search" class="sr-only">Search employees or case IDs</label>
+          <span class="search-field">
+            <span class="top-search-icon" aria-hidden="true"><svg lucideSearch [size]="18"></svg></span>
+            <input #search id="case-search" type="search" name="q" autocomplete="off" spellcheck="false"
+                   placeholder="Search employees or case IDs…" aria-keyshortcuts="/" [value]="query()" (input)="setQuery($any($event.target).value)">
+            <kbd class="search-key" aria-hidden="true">/</kbd>
+          </span>
+        </form>
+        @if (store.meta(); as m) {
+          <p class="top-date"><span class="top-date-label">Today</span>
+            <time [attr.datetime]="m.referenceDate">{{ m.referenceDate | date: 'd MMM y' }}</time></p>
+        }
+        <div class="top-tools">
+          <button type="button" class="icon-btn" popovertarget="attention" data-tip="Needs your decision"
+                  [attr.aria-label]="'Cases needing your decision: ' + cases.attention().length">
+            <svg lucideBell [size]="20"></svg>
+            @if (cases.attention().length; as n) { <span class="count-badge" aria-hidden="true">{{ n }}</span> }
+          </button>
+          <button type="button" class="icon-btn" (click)="openShortcuts()" aria-haspopup="dialog" aria-label="Keyboard shortcuts"
+                  aria-keyshortcuts="?" data-tip="Shortcuts (?)">
+            <svg lucideCircleQuestionMark [size]="20"></svg>
+          </button>
+          <button type="button" class="icon-btn" (click)="toggleTheme()" [attr.aria-pressed]="dark()" aria-label="Dark theme"
+                  [attr.data-tip]="dark() ? 'Light theme' : 'Dark theme'">
+            @if (dark()) {<svg lucideSun [size]="20"></svg>} @else {<svg lucideMoon [size]="20"></svg>}
+          </button>
         </div>
+        <div id="attention" class="popover" popover aria-label="High-risk cases awaiting your decision">
+          <p class="popover-title">Needs your decision</p>
+          @for (c of cases.attention(); track c.caseId) {
+            <a class="popover-item" [routerLink]="['/cases', c.caseId]" fragment="decision" (click)="closeAttention()">
+              <span class="avatar avatar-sm" aria-hidden="true">{{ c.initials }}</span>
+              <span><strong>{{ c.employee }}</strong><span class="meta block">High risk, AI suggests {{ c.suggestedLevelLabel }}</span></span>
+            </a>
+          } @empty {
+            <p class="meta">Nothing waiting: every high-risk case has a decision.</p>
+          }
+        </div>
+      </header>
+
+      @if (store.dataQuality(); as dq) {
+        @if (!dq.clean) {
+          <div class="dq-banner" role="status">
+            <strong>Input data: {{ dq.problemCount }} problem(s).</strong>
+            <span>{{ dq.casesLoaded }} tracker rows and {{ dq.evidenceLoaded }} evidence items loaded; some rows may be incomplete.</span>
+            <a href="/data-quality">See the problems</a>
+          </div>
+        }
       }
-    }
-    <main id="main" class="page" tabindex="-1">
-      <router-outlet />
-    </main>
-    <footer class="app-footer">
-      The AI suggests; you decide. The official readiness status changes only through your decision, and the tracker is
-      never changed automatically. Every claim cites its evidence.
-    </footer>
+      <main id="main" class="page" tabindex="-1">
+        <router-outlet />
+      </main>
+      <footer class="app-footer">
+        The AI suggests; you decide. The official readiness status changes only through your decision, and the tracker is
+        never changed automatically. Every claim cites its evidence.
+      </footer>
+    </div>
+
     <dialog #shortcuts class="dialog" aria-labelledby="shortcuts-h">
       <form method="dialog">
         <h2 id="shortcuts-h">Keyboard shortcuts</h2>
         <dl class="shortcuts">
-          <dt><kbd class="key">/</kbd></dt><dd>Search cases on the dashboard</dd>
+          <dt><kbd class="key">/</kbd></dt><dd>Search employees or case IDs</dd>
           <dt><kbd class="key">?</kbd></dt><dd>Show this list</dd>
-          <dt><kbd class="key">Esc</kbd></dt><dd>Close the evidence panel or a dialog; focus returns where you were</dd>
+          <dt><kbd class="key">Esc</kbd></dt><dd>Close the evidence panel, a dialog or the menu; focus returns where you were</dd>
           <dt><kbd class="key">Tab</kbd></dt><dd>Move through cases, citations and actions; <kbd class="key">Enter</kbd> opens the focused one</dd>
           <dt><kbd class="key">Tab</kbd></dt><dd>On any page, the first Tab offers “Skip to main content”</dd>
         </dl>
@@ -82,7 +142,9 @@ const THEME_KEY = 'copilot.theme';
       @for (t of toasts.toasts(); track t.id) {
         <p class="toast" [class.toast-error]="t.tone === 'error'">
           <span>{{ t.text }}</span>
-          <button type="button" class="toast-close" (click)="toasts.dismiss(t.id)" aria-label="Dismiss message">✕</button>
+          <button type="button" class="toast-close" (click)="toasts.dismiss(t.id)" aria-label="Dismiss message">
+            <svg lucideX [size]="16"></svg>
+          </button>
         </p>
       }
     </div>
@@ -91,24 +153,41 @@ const THEME_KEY = 'copilot.theme';
 export class App {
   protected readonly store = inject(MetaStore);
   protected readonly toasts = inject(ToastStore);
+  protected readonly cases = inject(CaseStore);
+  private readonly router = inject(Router);
   private readonly shortcuts = viewChild.required<ElementRef<HTMLDialogElement>>('shortcuts');
-  constructor() {
-    // A new page (not a filter or #fragment change): move focus to <main> so keyboard and screen-reader users start
-    // at the content instead of on <body> where the clicked link used to be.
-    let lastPath: string | null = null;
-    inject(Router)
-      .events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), takeUntilDestroyed())
-      .subscribe((e) => {
-        const path = e.urlAfterRedirects.split(/[?#]/)[0];
-        if (lastPath !== null && path !== lastPath) {
-          document.getElementById('main')?.focus({ preventScroll: true });
-        }
-        lastPath = path;
-      });
-  }
+  private readonly search = viewChild.required<ElementRef<HTMLInputElement>>('search');
+
+  protected readonly exact = { paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' } as const;
 
   /** Opt-in dark theme; index.html applies the saved choice before first paint. */
   protected readonly dark = signal(document.documentElement.dataset['theme'] === 'dark');
+  /** The mobile navigation drawer (below 900px). */
+  protected readonly navOpen = signal(false);
+  /** The case search text, mirrored from the dashboard's ?q= so a reload or link keeps it. */
+  protected readonly query = signal('');
+
+  constructor() {
+    // A new page (not a filter or #fragment change): move focus to <main> so keyboard and screen-reader users start
+    // at the content instead of on <body> where the clicked link used to be. Typing in search keeps its focus.
+    let lastPath: string | null = null;
+    this.router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe((e) => {
+      const tree = this.router.parseUrl(e.urlAfterRedirects);
+      const path = e.urlAfterRedirects.split(/[?#]/)[0];
+      this.query.set(path === '/' ? (tree.queryParams['q'] ?? '') : this.query());
+      if (lastPath !== null && path !== lastPath && document.activeElement !== this.search().nativeElement) {
+        document.getElementById('main')?.focus({ preventScroll: true });
+      }
+      lastPath = path;
+    });
+  }
+
+  /** Search always lists matching cases on the dashboard (the filter lives in ?q=). */
+  protected setQuery(value: string): void {
+    this.query.set(value);
+    const onDashboard = this.router.url.split(/[?#]/)[0] === '/';
+    this.router.navigate(['/'], { queryParams: { q: value || null }, queryParamsHandling: onDashboard ? 'merge' : '', replaceUrl: onDashboard });
+  }
 
   protected toggleTheme(): void {
     const dark = !this.dark();
@@ -124,10 +203,25 @@ export class App {
     }
   }
 
-  /** "?" opens the shortcut list, unless the user is typing. */
+  protected openNav(): void {
+    this.navOpen.set(true);
+    setTimeout(() => document.querySelector<HTMLElement>('.side-nav a')?.focus());
+  }
+
+  protected closeAttention(): void {
+    document.getElementById('attention')?.hidePopover();
+  }
+
+  /** "/" focuses search and "?" opens the shortcut list (unless typing); Esc closes the mobile menu. */
   protected onKey(e: KeyboardEvent): void {
-    const t = e.target as HTMLElement;
-    if (e.key === '?' && !e.ctrlKey && !e.metaKey && !t.closest('input, textarea, select, [contenteditable]')) {
+    const typing = !!(e.target as HTMLElement).closest('input, textarea, select, [contenteditable]');
+    if (e.key === 'Escape' && this.navOpen()) {
+      this.navOpen.set(false);
+      document.querySelector<HTMLElement>('.menu-btn')?.focus();
+    } else if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      this.search().nativeElement.focus();
+    } else if (e.key === '?' && !typing && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
       this.openShortcuts();
     }

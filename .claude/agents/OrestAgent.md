@@ -106,17 +106,18 @@ Define every value below as a CSS custom property in `:root` in `frontend/src/st
   /* Neutrals (slate) */
   --ink-900: #0F172A;   /* primary text: 17.9:1 on surface */
   --ink-600: #475467;   /* secondary text: 7.7:1 */
-  --ink-500: #667085;   /* tertiary / meta text: 5.0:1 (smallest allowed for text) */
+  --ink-500: #5D6B82;   /* tertiary / meta text: 4.9:1 on canvas, 5.4:1 on white (#667085 fails on the canvas) */
   --surface: #FFFFFF;   /* cards, panels */
-  --canvas:  #F5F7FA;   /* page background */
+  --canvas:  #EEF4FB;   /* page background (light blue-grey); secondary text on it uses ink-600 (6.9:1) */
   --line:    #E4E7EC;   /* decorative dividers only */
-  --line-strong: #8A94A6; /* input and control borders: 3.1:1 */
-  --nav-bg:  #0B1220;   /* app header / sidebar; text #E4E7EC (15:1), muted #98A2B3 (7.3:1) */
+  --line-strong: #8A94A6; /* input and control borders, stepper 'todo' outlines: 3.06:1 on white (#98A2B3 fails); put controls on white surfaces */
+  --nav-bg:  #24304F;   /* left sidebar; text #FFFFFF (13:1), muted #B4BFD6 (7.1:1) */
+  --nav-active: #34426A; /* active nav pill; white text 9.8:1 */
 
   /* One accent: trust blue */
-  --accent:     #1D4ED8; /* primary buttons (white text 6.7:1), links, focus ring */
-  --accent-700: #1E40AF; /* hover / pressed */
-  --accent-50:  #EEF2FF; /* selected row, active chip (text accent-700, 7.8:1) */
+  --accent:     #1570EF; /* fills: primary buttons (white text 4.57:1), stepper, focus ring (4.1:1 on canvas). Never text on the canvas */
+  --accent-700: #175CD3; /* links and accent text (5.4:1 on canvas, 6.0:1 on white), hover / pressed fills */
+  --accent-50:  #EFF8FF; /* selected row, active chip (text accent-700, 5.6:1) */
 
   /* Status: always paired with a text label or icon, never color alone */
   --risk-high:   #B42318; --risk-high-bg:   #FEF3F2; /* 6.1:1 */
@@ -139,6 +140,7 @@ Define every value below as a CSS custom property in `:root` in `frontend/src/st
 ```
 
 **Typography: two families, both self-hosted so the demo works offline**
+- Layout: fixed navy left sidebar (240px; demo profile, navigation, AI mode) and a white 72px top bar (case search, the dataset's "today", attention bell, shortcuts, theme), content on the canvas in white rounded cards. Icons: `lucide-angular` (approved), imported one by one.
 - Display: **Bricolage Grotesque** (H1–H2, KPI numbers). Body and UI: **IBM Plex Sans**. Evidence IDs and quotes: system `ui-monospace`.
 - Self-host via `@fontsource-variable/bricolage-grotesque` and `@fontsource/ibm-plex-sans` (weights 400/500/600). These are the only new dependencies pre-approved. Never use a Google Fonts `<link>`, because the demo may be offline.
 - Type scale (rem): 0.75 / 0.875 / 1 / 1.125 / 1.375 / 1.75 / 2.25. Body is 1rem, line-height 1.5. Use `font-variant-numeric: tabular-nums` in tables and KPIs.

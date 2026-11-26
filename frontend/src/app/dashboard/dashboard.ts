@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
-import { Component, ElementRef, computed, inject, input, viewChild } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { Api, CaseSummary, LEVEL_WORD } from '../api';
 import { MetaStore } from '../meta.store';
 
@@ -52,12 +52,9 @@ function reasons(c: CaseSummary): { text: string; tone: 'bad' | 'warn' }[] {
   selector: 'app-dashboard',
   imports: [RouterLink, DatePipe],
   templateUrl: './dashboard.html',
-  host: { '(document:keydown)': 'onKey($event)' },
 })
 export class Dashboard {
-  private readonly router = inject(Router);
   protected readonly store = inject(MetaStore);
-  private readonly search = viewChild<ElementRef<HTMLInputElement>>('search');
 
   /** Bound from the query string (withComponentInputBinding). */
   readonly q = input<string>();
@@ -94,18 +91,6 @@ export class Dashboard {
     return [...KPIS, ...CHIPS].find((k) => k.flag === f)?.label ?? null;
   });
 
-  protected setQuery(value: string): void {
-    this.router.navigate([], { queryParams: { q: value || null }, queryParamsHandling: 'merge', replaceUrl: true });
-  }
-
-  /** "/" jumps to search, like most triage tools; typing in a field is left alone. */
-  protected onKey(e: KeyboardEvent): void {
-    const t = e.target as HTMLElement;
-    if (e.key === '/' && !e.metaKey && !e.ctrlKey && !t.closest('input, textarea, select, [contenteditable]')) {
-      e.preventDefault();
-      this.search()?.nativeElement.focus();
-    }
-  }
 }
 
 function matches(c: CaseSummary, q: string): boolean {

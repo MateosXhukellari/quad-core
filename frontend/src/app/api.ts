@@ -315,6 +315,11 @@ export class Api {
     }).pipe(map(({ decisions, audit }) => ({ ...decisions, audit })));
   }
 
+  /** Re-runs the pipeline for one case (audited as REANALYZED); returns the fresh analysis. */
+  analyze(caseId: string): Observable<CaseAnalysis> {
+    return this.http.post<CaseAnalysis>(`/api/cases/${encodeURIComponent(caseId)}/analyze`, null);
+  }
+
   /** Errors with status 400 and a problem body { detail } when a review rule is broken. */
   decide(caseId: string, request: DecisionRequest): Observable<CoordinatorDecision> {
     return this.http.post<CoordinatorDecision>(`/api/cases/${encodeURIComponent(caseId)}/decisions`, request);

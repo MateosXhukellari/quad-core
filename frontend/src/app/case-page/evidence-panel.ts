@@ -99,9 +99,9 @@ export class EvidencePanel {
     });
   }
 
-  /** Esc closes the rail, unless a dialog is open (the dialog handles its own Esc). */
+  /** Esc closes the rail, unless a dialog or popover is open (they handle their own Esc). */
   protected onEscape(): void {
-    if (!document.querySelector('dialog[open]')) {
+    if (!document.querySelector('dialog[open], :popover-open')) {
       this.rail.close();
     }
   }
