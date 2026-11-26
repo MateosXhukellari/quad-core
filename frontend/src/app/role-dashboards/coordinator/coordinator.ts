@@ -136,6 +136,8 @@ export class Coordinator {
         this.leaving.update((s) => new Set(s).add(c.caseId));
         this.toasts.show(`Accepted ${c.suggestedLevelLabel} for ${c.employee}. It is now the official readiness.`);
         setTimeout(() => this.decide.reload(), 300); // let the row slide out first
+        // forget it once the reload has removed the row, so a later reason to decide shows the case again
+        setTimeout(() => this.leaving.update((s) => { const n = new Set(s); n.delete(c.caseId); return n; }), 3000);
       },
       error: (e: HttpErrorResponse) => {
         this.busy.set(null);
