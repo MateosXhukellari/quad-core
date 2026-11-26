@@ -33,7 +33,9 @@ public class CaseController {
 
     @GetMapping
     public List<CaseSummary> cases() {
-        return pipeline.analyzeAll().stream().map(CaseSummary::of).toList();
+        return pipeline.analyzeAll().stream()
+                .map(a -> CaseSummary.of(a, review.officialDecision(a.caseId()).orElse(null)))
+                .toList();
     }
 
     @GetMapping("/{id}")

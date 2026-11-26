@@ -11,6 +11,8 @@ import { MetaStore } from './meta.store';
       <a class="brand" routerLink="/">Onboarding Readiness Copilot</a>
       <nav class="nav">
         <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }">Dashboard</a>
+        <a routerLink="/actions" routerLinkActive="active">Next actions</a>
+        <a routerLink="/audit" routerLinkActive="active">Audit log</a>
       </nav>
       @if (store.meta(); as m) {
         <div class="topbar-meta">
