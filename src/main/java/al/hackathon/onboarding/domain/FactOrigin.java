@@ -11,5 +11,7 @@ public enum FactOrigin {
     /** Derived deterministically from the tracker row. */
     TRACKER,
     /** Deterministic rule / template. */
-    RULE
+    RULE,
+    /** Structured input a stakeholder entered in their role dashboard (#60); no LLM involved. */
+    HUMAN_INPUT
 }

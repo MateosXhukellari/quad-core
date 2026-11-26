@@ -1,0 +1,114 @@
+package al.hackathon.onboarding.inputs;
+
+import al.hackathon.onboarding.config.Json;
+import al.hackathon.onboarding.domain.CaseAnalysis;
+import al.hackathon.onboarding.domain.EmployeeCase;
+import al.hackathon.onboarding.live.LiveEvents;
+import al.hackathon.onboarding.pipeline.OnboardingPipeline;
+import al.hackathon.onboarding.review.ReviewService;
+import al.hackathon.onboarding.security.CaseAccess;
+import al.hackathon.onboarding.security.CurrentUser;
+import al.hackathon.onboarding.security.ForbiddenException;
+import al.hackathon.onboarding.security.Role;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * #60: a stakeholder acts in their dashboard → stored input → cited evidence + structured fact → the case is re-analysed →
+ * {@code input.created} and {@code case.updated} reach the dashboards (#61). The tracker is never changed; only a
+ * coordinator decision sets the official status.
+ */
+@Service
+public class RoleInputService {
+
+    private final RoleInputRepository repository;
+    private final RoleInputStore store;
+    private final OnboardingPipeline pipeline;
+    private final CaseAccess access;
+    private final LiveEvents events;
+    private final ReviewService review;
+    private final Clock clock;
+
+    public RoleInputService(RoleInputRepository repository, RoleInputStore store, OnboardingPipeline pipeline, CaseAccess access,
+                            LiveEvents events, ReviewService review) {
+        this.repository = repository;
+        this.store = store;
+        this.pipeline = pipeline;
+        this.access = access;
+        this.events = events;
+        this.review = review;
+        this.clock = Clock.systemUTC();
+    }
+
+    public record NewInput(String type, Map<String, Object> payload, String note) {
+    }
+
+    public RoleInput create(CurrentUser user, String caseId, NewInput in) {
+        EmployeeCase c = access.requireCase(user, caseId);
+        RoleInputType type = RoleInputType.parse(in.type());
+        if (!user.has(type.role())) {
+            throw new InvalidInputException(type + " can only be sent by " + type.role() + " (you are " + user.roles() + ")");
+        }
+        Map<String, Object> payload = new LinkedHashMap<>(in.payload() == null ? Map.of() : in.payload());
+        type.validate(payload);
+        String note = in.note() == null || in.note().isBlank() ? null : in.note().trim();
+        if (note != null && note.length() > 1000) {
+            throw new InvalidInputException("note is longer than 1000 characters");
+        }
+        RoleInputEntity saved = repository.save(new RoleInputEntity(c.caseId(), type.role().name(),
+                user.username() == null ? user.name() : user.username(), user.name(), type.name(),
+                Json.MAPPER.writeValueAsString(payload), note, Instant.now(clock)));
+        RoleInput view = view(saved);
+        review.log(user.name(), c.caseId(), "INPUT_" + type.name(), view.evidenceId() + " " + payload + (note == null ? "" : " note=" + note));
+
+        Map<String, Object> created = new LinkedHashMap<>();
+        created.put("inputId", saved.getId());
+        created.put("role", saved.getRole());
+        created.put("type", saved.getType());
+        created.put("authorName", saved.getAuthorName());
+        events.publish(LiveEvents.INPUT_CREATED, c.caseId(), created);
+
+        CaseAnalysis a = pipeline.refresh(c.caseId(), user.name());
+        events.publish(LiveEvents.CASE_UPDATED, c.caseId(), Map.of("risk", a.risk().name(),
+                "suggestedLevel", a.readiness().suggestedLevel().name(), "reason", "input"));
+        return view;
+    }
+
+    public List<RoleInput> forCase(CurrentUser user, String caseId) {
+        access.requireCase(user, caseId);
+        return repository.findByCaseIdOrderByCreatedAtAscIdAsc(caseId).reversed().stream().map(RoleInputService::view).toList();
+    }
+
+    public List<RoleInput> inbox(CurrentUser user, boolean openOnly) {
+        var rows = openOnly ? repository.findByAcknowledgedAtIsNullOrderByCreatedAtDescIdDesc()
+                : repository.findAllByOrderByCreatedAtDescIdDesc();
+        return rows.stream().filter(r -> access.canSee(user, r.getCaseId())).map(RoleInputService::view).toList();
+    }
+
+    @Transactional
+    public RoleInput acknowledge(CurrentUser user, long id) {
+        access.requireRole(user, Role.PMO_COORDINATOR);
+        RoleInputEntity e = repository.findById(id).orElseThrow(() -> new NoSuchElementException("Unknown input " + id));
+        if (!access.canSee(user, e.getCaseId())) {
+            throw new ForbiddenException("You may not see case " + e.getCaseId());
+        }
+        if (e.getAcknowledgedAt() == null) {
+            e.acknowledge(user.name(), Instant.now(clock));
+            repository.save(e);
+            review.log(user.name(), e.getCaseId(), "INPUT_ACKNOWLEDGED", RoleInput.evidenceId(id));
+            events.publish(LiveEvents.INPUT_ACKNOWLEDGED, e.getCaseId(), Map.of("inputId", id, "acknowledgedBy", user.name()));
+        }
+        return view(e);
+    }
+
+    static RoleInput view(RoleInputEntity e) {
+        return new RoleInput(e.getId(), e.getCaseId(), e.getRole(), e.getAuthorName(), e.getType(), RoleInputStore.payload(e),
+                e.getNote(), RoleInput.evidenceId(e.getId()), e.getCreatedAt(), e.getAcknowledgedAt(), e.getAcknowledgedBy());
+    }
+}

@@ -31,7 +31,14 @@ public final class AccessLedger {
                 .forEach(f -> bySystem.computeIfAbsent(f.subject().trim().toLowerCase(Locale.ROOT), k -> new ArrayList<>()).add(f));
 
         List<AccessRecord> records = new ArrayList<>();
-        for (List<Fact> group : bySystem.values()) {
+        for (List<Fact> all : bySystem.values()) {
+            // #60: an employee's own "it works" is the lowest authority. It completes access only once an official source
+            // has reached at least PROVISIONED; before that (e.g. still awaiting approval) the official facts decide.
+            List<Fact> official = all.stream().filter(f -> f.sourceRole() != SourceRole.EMPLOYEE).toList();
+            boolean officialProvisioned = official.stream()
+                    .map(f -> AccessSignal.parse(f.value()).orElseThrow().reached())
+                    .anyMatch(s -> s.compareTo(AccessState.PROVISIONED) >= 0);
+            List<Fact> group = new ArrayList<>(official.isEmpty() || officialProvisioned ? all : official);
             group.sort(Comparator.comparing(Fact::date)
                     .thenComparing(f -> config.weight(OnboardingConfig.ACCESS_STATE, f.sourceRole())));
             Fact latest = group.getLast();
@@ -43,10 +50,10 @@ public final class AccessLedger {
             LocalDate requestedOn = group.stream()
                     .filter(f -> AccessSignal.parse(f.value()).orElseThrow() == AccessSignal.REQUESTED)
                     .map(Fact::date).min(Comparator.naturalOrder()).orElse(null);
-            boolean selfOnly = group.stream().allMatch(f -> f.sourceRole() == SourceRole.EMPLOYEE);
+            boolean selfOnly = all.stream().allMatch(f -> f.sourceRole() == SourceRole.EMPLOYEE);
             records.add(new AccessRecord(latest.subject(), requestedOn, reached, latestSignal, latestSignal.gap(),
                     latest.sourceRole(), latest.date(), latest.quote(), selfOnly,
-                    group.stream().map(Fact::evidenceId).distinct().toList()));
+                    all.stream().map(Fact::evidenceId).distinct().toList()));
         }
         return List.copyOf(records);
     }
