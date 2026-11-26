@@ -253,6 +253,12 @@ Decisions and the audit log are stored in PostgreSQL (volume `pgdata`) and survi
 versioned Flyway migrations (`src/main/resources/db/migration`); Hibernate only validates it. To use your own
 PostgreSQL without Compose: `SPRING_PROFILES_ACTIVE=postgres DB_URL=jdbc:postgresql://host:5432/copilot DB_USER=... DB_PASSWORD=... ./mvnw spring-boot:run`.
 
+**More cases to test with (fictional):**
+
+```bash
+APP_DATA_INCLUDE_MOCK=true ./mvnw spring-boot:run   # adds ONB-011..ONB-020, each exercising one rule path
+```
+
 **Run the tests:**
 
 ```bash
@@ -282,6 +288,7 @@ cd frontend && npm install && npm start             # UI on http://localhost:420
 | `DB_URL` / `DB_USER` / `DB_PASSWORD` | `jdbc:postgresql://localhost:5432/copilot` / `copilot` / (required) | PostgreSQL connection, `postgres` profile only. Never commit the password. |
 | `APP_SECURITY_MODE` (`app.security.mode`) | `off` | `off`: no login, every request is a dev PMO coordinator (or the role in the `X-Dev-Roles` / `X-Dev-Name` / `X-Dev-Case-Id` / `X-Dev-Manager-Name` headers). `keycloak`: `/api/**` needs a Keycloak JWT and each role only sees its cases (#59) |
 | `KEYCLOAK_ISSUER_URI` | `http://localhost:8180/realms/quadcore` | Keycloak realm that issues the tokens (`keycloak` mode only) |
+| `APP_DATA_INCLUDE_MOCK` (`app.data.include-mock`) | `false` | Also load 10 fictional test cases, ONB-011..ONB-020 ([`data/mock`](src/main/resources/data/mock/README.md)), shown with a **mock** chip |
 | `app.reference-date` | `2026-10-14` | The "as-of" date of the dataset (the last day of the evidence) |
 | `app.stale-days` | `7` | A tracker row older than this is stale |
 | `app.unanswered-business-days` | `3` | A request with no reply after this many business days is unanswered |

@@ -20,13 +20,20 @@ public class FixtureEvidenceExtractor implements EvidenceExtractor {
     record FixtureFile(String promptVersion, List<Fact> facts) {
     }
 
+    static final String MOCK_FIXTURES = "data/mock/fixtures/extractions.json";
+
     private final Map<String, List<Fact>> byEvidence;
 
     public FixtureEvidenceExtractor(IngestionAgent ingestion, FactValidator validator) {
-        FixtureFile file = Json.readClasspath("data/fixtures/extractions.json", FixtureFile.class);
+        List<Fact> facts = new java.util.ArrayList<>(
+                Json.readClasspath("data/fixtures/extractions.json", FixtureFile.class).facts());
+        if (!ingestion.mockCaseIds().isEmpty()) {
+            // #54: offline extractions for the fictional test cases, under the same validation
+            facts.addAll(Json.readClasspath(MOCK_FIXTURES, FixtureFile.class).facts());
+        }
         Map<String, EvidenceItem> items = ingestion.allEvidence().stream()
                 .collect(Collectors.toMap(EvidenceItem::id, e -> e));
-        for (Fact f : file.facts()) {
+        for (Fact f : facts) {
             EvidenceItem item = items.get(f.evidenceId());
             if (item == null) {
                 throw new IllegalStateException("Fixture references unknown evidence " + f.evidenceId());
@@ -36,7 +43,7 @@ public class FixtureEvidenceExtractor implements EvidenceExtractor {
                 throw new IllegalStateException("Invalid fixture fact: " + errors);
             }
         }
-        this.byEvidence = file.facts().stream()
+        this.byEvidence = facts.stream()
                 .map(f -> f.withOrigin(FactOrigin.FIXTURE))
                 .collect(Collectors.groupingBy(Fact::evidenceId));
     }

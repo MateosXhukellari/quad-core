@@ -7,6 +7,7 @@ import java.util.List;
 import al.hackathon.onboarding.security.CaseAccess;
 import al.hackathon.onboarding.security.CurrentUserResolver;
 import al.hackathon.onboarding.security.Role;
+import al.hackathon.onboarding.ingestion.IngestionAgent;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,12 +31,15 @@ public class CaseController {
     private final ReviewService review;
     private final CurrentUserResolver users;
     private final CaseAccess access;
+    private final IngestionAgent ingestion;
 
-    public CaseController(OnboardingPipeline pipeline, ReviewService review, CurrentUserResolver users, CaseAccess access) {
+    public CaseController(OnboardingPipeline pipeline, ReviewService review, CurrentUserResolver users, CaseAccess access,
+                          IngestionAgent ingestion) {
         this.pipeline = pipeline;
         this.review = review;
         this.users = users;
         this.access = access;
+        this.ingestion = ingestion;
     }
 
     @GetMapping
@@ -43,7 +47,8 @@ public class CaseController {
         var user = users.current();
         return pipeline.analyzeAll().stream()
                 .filter(a -> access.canSee(user, a.employee()))
-                .map(a -> CaseSummary.of(a, review.officialDecision(a.caseId()).orElse(null)))
+                .map(a -> CaseSummary.of(a, review.officialDecision(a.caseId()).orElse(null),
+                        ingestion.mockCaseIds().contains(a.caseId())))
                 .toList();
     }
 
