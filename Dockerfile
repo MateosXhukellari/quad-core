@@ -10,6 +10,7 @@ COPY .mvn .mvn
 COPY mvnw pom.xml ./
 RUN ./mvnw -B -ntp -q dependency:go-offline
 COPY src src
+COPY frontend frontend
 RUN ./mvnw -B -ntp -q package -DskipTests
 
 FROM eclipse-temurin:25-jre

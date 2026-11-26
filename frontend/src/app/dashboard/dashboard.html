@@ -1,0 +1,110 @@
+<h1>Onboarding cases</h1>
+
+<section class="tiles" aria-label="Summary">
+  <a class="tile tile-high" routerLink="/" [queryParams]="{ risk: 'HIGH' }">
+    <span class="tile-num">{{ tiles().high }}</span><span class="tile-label">high risk</span>
+  </a>
+  <a class="tile" routerLink="/" [queryParams]="{ flag: 'blocked' }">
+    <span class="tile-num">{{ tiles().blocked }}</span><span class="tile-label">blocked / access not usable</span>
+  </a>
+  <a class="tile" routerLink="/" [queryParams]="{ flag: 'conflict' }">
+    <span class="tile-num">{{ tiles().conflict }}</span><span class="tile-label">conflicting updates</span>
+  </a>
+  <a class="tile" routerLink="/" [queryParams]="{ flag: 'stale' }">
+    <span class="tile-num">{{ tiles().stale }}</span><span class="tile-label">stale tracker rows</span>
+  </a>
+  <a class="tile" routerLink="/" [queryParams]="{ flag: 'mismatch' }">
+    <span class="tile-num">{{ tiles().mismatch }}</span><span class="tile-label">tracker ≠ AI suggestion</span>
+  </a>
+</section>
+
+<form class="filters" (submit)="$event.preventDefault()">
+  <label>Search
+    <input type="search" placeholder="name, case, project, manager…" [value]="q() ?? ''"
+           (input)="setFilter('q', $any($event.target).value)">
+  </label>
+  <label>Risk
+    <select [value]="risk() ?? ''" (change)="setFilter('risk', $any($event.target).value)">
+      <option value="">All</option>
+      <option value="HIGH">High</option>
+      <option value="MEDIUM">Medium</option>
+      <option value="LOW">Low</option>
+    </select>
+  </label>
+  <label>Show only
+    <select [value]="flag() ?? ''" (change)="setFilter('flag', $any($event.target).value)">
+      <option value="">All cases</option>
+      <option value="blocked">Blocked / access not usable</option>
+      <option value="conflict">Conflicting updates</option>
+      <option value="stale">Stale tracker row</option>
+      <option value="missing">Missing information</option>
+      <option value="mismatch">Tracker ≠ AI suggestion</option>
+    </select>
+  </label>
+  <a class="reset" routerLink="/">Reset</a>
+</form>
+
+@switch (load().state) {
+  @case ('loading') {
+    <p class="status">Analysing cases…</p>
+  }
+  @case ('error') {
+    <p class="status error" role="alert">Could not load the cases. Is the server running?</p>
+  }
+  @default {
+    <p class="count"><strong>{{ rows().length }}</strong> of {{ all().length }} cases, highest risk first</p>
+    <table class="cases">
+      <thead>
+        <tr>
+          <th scope="col">Risk</th>
+          <th scope="col">Employee</th>
+          <th scope="col">Project</th>
+          <th scope="col">Tracker status</th>
+          <th scope="col">AI-suggested readiness</th>
+          <th scope="col" class="num">Gaps</th>
+          <th scope="col" class="num">Conflicts</th>
+          <th scope="col" class="num">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of rows(); track c.caseId) {
+          <tr class="case-row" [attr.data-case]="c.caseId">
+            <td><span class="badge" [class]="'sev-' + c.risk">{{ c.risk }}</span></td>
+            <td>
+              <a class="case-link" [routerLink]="['/cases', c.caseId]">{{ c.employee }}</a>
+              <div class="sub">
+                {{ c.caseId }} · {{ c.movement }} ·
+                <span class="nowrap">start {{ c.startDate }}</span>
+              </div>
+            </td>
+            <td>
+              @if (c.project) { {{ c.project }} } @else { <span class="missing">missing</span> }
+              <div class="sub">
+                @if (c.manager) { {{ c.manager }} } @else { <span class="missing">manager missing</span> }
+              </div>
+            </td>
+            <td>
+              {{ c.trackerStatus }}
+              <div class="sub">
+                <span class="nowrap">updated {{ c.lastUpdate }}</span>
+                @if (c.stale) { <span class="chip chip-stale">stale</span> }
+              </div>
+            </td>
+            <td>
+              <span class="level" [class.level-mismatch]="c.mismatch">{{ c.suggestedLevelLabel }}</span>
+              <div class="sub">
+                confidence {{ c.confidence }}
+                @if (c.mismatch) { <span class="chip chip-mismatch">differs from tracker</span> }
+              </div>
+            </td>
+            <td class="num">{{ c.findings }}</td>
+            <td class="num">{{ c.conflicts }}</td>
+            <td class="num">{{ c.actions }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="empty">No case matches these filters.</td></tr>
+        }
+      </tbody>
+    </table>
+  }
+}
