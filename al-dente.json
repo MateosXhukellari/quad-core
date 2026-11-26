@@ -2,8 +2,8 @@
   "parts": {
     "pages": {
       "label": "UI pages",
-      "description": "Angular screens: dashboard, case page, actions board, audit log",
-      "paths": ["frontend/src/app/dashboard", "frontend/src/app/case-page", "frontend/src/app/actions", "frontend/src/app/audit"],
+      "description": "Angular screens: dashboard, case page, actions board, audit log, role dashboards",
+      "paths": ["frontend/src/app/dashboard", "frontend/src/app/case-page", "frontend/src/app/actions", "frontend/src/app/audit", "frontend/src/app/employee", "frontend/src/app/hr"],
       "uses": ["ui", "ui-data"]
     },
     "ui": {
