@@ -9,7 +9,8 @@ import { Router, RouterLink } from '@angular/router';
 import { Observable, catchError, of, switchMap, throwError } from 'rxjs';
 import { AccessRecord, AccessState, Api, CaseAnalysis, CaseSummary, ChecklistResult, LEVEL_WORD, NextAction } from '../api';
 import { MetaStore, ToastStore } from '../meta.store';
-import { CAP_TEXT, ReadinessStepper } from '../dashboard/readiness-stepper';
+import { CAP_TEXT } from '../dashboard/readiness-stepper';
+import { AiBrief } from './ai-brief';
 import { AiTrace, OriginBadge } from './ai-trace';
 import { firstQuote } from './cite.pipe';
 import { ConflictCard } from './conflict-card';
@@ -41,7 +42,7 @@ const CHECKLIST_WORD: Record<ChecklistResult['status'], string> = { CONFIRMED: '
  */
 @Component({
   selector: 'app-case-page',
-  imports: [RouterLink, DatePipe, LucideArrowLeft, LucideCopy, LucidePrinter, ReadinessStepper, AiTrace, OriginBadge, EvidencePanel, EvidenceTimeline, ReviewPanel, RoleInput, ReadinessLadder, ConflictCard, CitedText, EvChip],
+  imports: [RouterLink, DatePipe, LucideArrowLeft, LucideCopy, LucidePrinter, AiBrief, AiTrace, OriginBadge, EvidencePanel, EvidenceTimeline, ReviewPanel, RoleInput, ReadinessLadder, ConflictCard, CitedText, EvChip],
   providers: [EvidenceRail],
   templateUrl: './case-page.html',
 })

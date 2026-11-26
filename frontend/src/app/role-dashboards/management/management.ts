@@ -6,6 +6,7 @@ import { LucideCheck, LucideClock, LucideFileQuestionMark, LucideTriangleExclama
 import { tap } from 'rxjs';
 import { Api, CaseSummary, LEVEL_WORD, Severity } from '../../api';
 import { CaseStore, MetaStore } from '../../meta.store';
+import { RiskMatrix } from '../risk-matrix';
 import { BANDS, ReadinessStepper, band } from '../../dashboard/readiness-stepper';
 import { LiveEvents, changedCases } from '../live';
 
@@ -21,7 +22,7 @@ const LOW_WORD: Record<Severity, string> = { HIGH: 'high', MEDIUM: 'medium', LOW
 @Component({
   selector: 'app-management',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, ReadinessStepper, LucideCheck, LucideClock, LucideFileQuestionMark, LucideTriangleExclamationPoint],
+  imports: [RouterLink, DatePipe, ReadinessStepper, RiskMatrix, LucideCheck, LucideClock, LucideFileQuestionMark, LucideTriangleExclamationPoint],
   templateUrl: './management.html',
   styleUrl: './management.css',
 })

@@ -19,7 +19,7 @@ export const routes: Routes = [
     path: 'dashboard/coordinator',
     canActivate: [roleGuard('PMO_COORDINATOR')],
     loadComponent: () => import('./role-dashboards/coordinator/coordinator').then((m) => m.Coordinator),
-    title: 'Coordinator desk · Onboarding Readiness Copilot',
+    title: 'Today · Onboarding Readiness Copilot',
   },
   {
     path: 'dashboard/coordinator/meeting',

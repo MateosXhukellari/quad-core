@@ -8,20 +8,21 @@ import {
 } from '@lucide/angular';
 import { RouterLink } from '@angular/router';
 import { Api, CaseSummary, LEVEL_WORD } from '../api';
-import { CaseStore, MetaStore, ToastStore, initials } from '../meta.store';
-import { CAP_TEXT, ReadinessStepper } from './readiness-stepper';
+import { CaseStore, DecideStore, MetaStore, ToastStore, initials } from '../meta.store';
+import { BANDS, ReadinessStepper, band, capOf } from './readiness-stepper';
 import { LiveEvent, LiveEvents, changedCases } from '../role-dashboards/live';
 import { describeInput } from '../role-dashboards/coordinator/inbox-store';
 
 type Flag = 'high' | 'blocked' | 'stale' | 'missing' | 'undecided' | 'conflict' | 'mismatch';
 type SortKey = 'caseId' | 'employee' | 'project' | 'manager' | 'tracker' | 'lastUpdate' | 'risk' | 'readiness';
 
-const FLAGS: Record<Flag, (c: CaseSummary) => boolean> = {
+/** `decide` = the cases where a decision matters (#100 Part 3, DecideStore). */
+const FLAGS: Record<Flag, (c: CaseSummary, decide: Set<string>) => boolean> = {
   high: (c) => c.risk === 'HIGH',
   blocked: (c) => c.blocked,
   stale: (c) => c.stale,
   missing: (c) => c.missingInfo,
-  undecided: (c) => !c.officialLevel,
+  undecided: (c, decide) => decide.has(c.caseId),
   conflict: (c) => c.conflicts > 0,
   mismatch: (c) => c.mismatch,
 };
@@ -32,7 +33,7 @@ const KPIS: { flag: Flag; label: string }[] = [
   { flag: 'blocked', label: 'Blocked or access not usable' },
   { flag: 'stale', label: 'Stale tracker row' },
   { flag: 'missing', label: 'Missing information' },
-  { flag: 'undecided', label: 'Awaiting your decision' },
+  { flag: 'undecided', label: 'Needs your decision' },
 ];
 
 const CHIPS: { flag: Flag; label: string }[] = [
@@ -41,16 +42,6 @@ const CHIPS: { flag: Flag; label: string }[] = [
 ];
 
 const RISK_RANK = { HIGH: 0, MEDIUM: 1, LOW: 2 };
-
-/**
- * Which readiness rule caps this row, from the row's flags (the full rule trail is on the case page).
- * R1 no project, R2 blocked without a reason, R5 access not usable.
- */
-function capOf(c: CaseSummary): string | null {
-  if (!c.project) return CAP_TEXT.R1;
-  if (c.trackerStatus.toLowerCase() === 'blocked' && c.suggestedLevel === 'CANNOT_ASSESS') return CAP_TEXT.R2;
-  return c.blocked ? CAP_TEXT.R5 : null;
-}
 
 /**
  * The coordinator's first screen: five counts that double as filters, then every case in a sortable table with its
@@ -69,6 +60,8 @@ export class Dashboard {
   private readonly toasts = inject(ToastStore);
   protected readonly store = inject(MetaStore);
   private readonly caseStore = inject(CaseStore);
+  private readonly decideStore = inject(DecideStore);
+  private readonly decideIds = computed(() => new Set(this.decideStore.list().map((d) => d.c.caseId)));
   protected readonly cases = this.caseStore.cases;
   private readonly live = inject(LiveEvents);
   /** Rows that just changed live get a short highlight (#65). */
@@ -88,6 +81,8 @@ export class Dashboard {
   /** Bound from the query string (withComponentInputBinding), or by a role dashboard that embeds this table. */
   readonly q = input<string>();
   readonly flag = input<string>();
+  /** Readiness band index (0 = Missing data … 4 = Final), from Today's pipeline bar (#100). */
+  readonly band = input<string>();
 
   protected readonly kpis = KPIS;
   protected readonly chips = CHIPS;
@@ -115,12 +110,13 @@ export class Dashboard {
 
   protected readonly counts = computed(() => {
     const all = this.all();
-    return Object.fromEntries(Object.entries(FLAGS).map(([f, test]) => [f, all.filter(test).length])) as Record<Flag, number>;
+    return Object.fromEntries(Object.entries(FLAGS).map(([f, test]) => [f, all.filter((c) => test(c, this.decideIds())).length])) as Record<Flag, number>;
   });
 
   protected readonly rows = computed(() => {
     const q = (this.q() ?? '').trim().toLowerCase();
     const flag = this.active();
+    const b = this.band() ? +this.band()! : null;
     const { key, dir } = this.sort();
     const levels = this.store.levels().map((l) => l.code);
     const value = (c: CaseSummary): string | number => {
@@ -133,7 +129,7 @@ export class Dashboard {
     };
     return this.all()
       .map((c, i) => ({ c, i }))
-      .filter(({ c }) => (!flag || FLAGS[flag](c)) && (!q || matches(c, q)))
+      .filter(({ c }) => (!flag || FLAGS[flag](c, this.decideIds())) && (b === null || band(c.suggestedLevel) === b) && (!q || matches(c, q)))
       .sort((a, b) => {
         const x = value(a.c), y = value(b.c);
         return (x < y ? -1 : x > y ? 1 : 0) * dir || a.i - b.i; // ties keep the server's risk order
@@ -143,6 +139,8 @@ export class Dashboard {
 
   protected readonly activeLabel = computed(() => {
     const f = this.active();
+    const b = this.band();
+    if (b && BANDS[+b]) return +b === 0 ? 'Missing data' : BANDS[+b].name;
     return [...KPIS, ...CHIPS].find((k) => k.flag === f)?.label ?? null;
   });
 

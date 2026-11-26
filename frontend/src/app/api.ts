@@ -426,12 +426,14 @@ export class Api {
     );
   }
 
+  decisions(caseId: string): Observable<{ official: CoordinatorDecision | null; history: CoordinatorDecision[] }> {
+    return this.http.get<{ official: CoordinatorDecision | null; history: CoordinatorDecision[] }>(`/api/cases/${encodeURIComponent(caseId)}/decisions`);
+  }
+
   review(caseId: string): Observable<ReviewState> {
     const id = encodeURIComponent(caseId);
     return forkJoin({
-      decisions: this.http
-        .get<{ official: CoordinatorDecision | null; history: CoordinatorDecision[] }>(`/api/cases/${id}/decisions`)
-        .pipe(catchError(() => of({ official: null, history: [] as CoordinatorDecision[] }))),
+      decisions: this.decisions(caseId).pipe(catchError(() => of({ official: null, history: [] as CoordinatorDecision[] }))),
       audit: this.http.get<AuditEvent[]>(`/api/cases/${id}/audit`).pipe(catchError(() => of([] as AuditEvent[]))),
     }).pipe(map(({ decisions, audit }) => ({ ...decisions, audit })));
   }

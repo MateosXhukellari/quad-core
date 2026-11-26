@@ -76,6 +76,36 @@ class LiveEventsTest {
     }
 
     @Test
+    void aDeadTabWhoseEmitterCannotBeClosedNeverFailsThePublisher() {
+        var live = new LiveEvents(3600);
+        var dead = new SseEmitter() {
+            boolean helloSent;
+
+            @Override
+            public void send(SseEventBuilder builder) throws IOException {
+                if (helloSent) {
+                    throw new IllegalStateException("AsyncContext already completed");
+                }
+                helloSent = true;
+            }
+
+            @Override
+            public void completeWithError(Throwable ex) {
+                throw new IllegalStateException("A non-container thread attempted to use the AsyncContext after an error");
+            }
+        };
+        var pmo = new RecordingEmitter();
+        live.subscribe(user(Role.PMO_COORDINATOR, null), dead);
+        live.subscribe(user(Role.PMO_COORDINATOR, null), pmo);
+
+        live.publish(LiveEvents.CASE_UPDATED, "ONB-004", Map.of("risk", "HIGH", "suggestedLevel", "SHADOWING", "reason", "input"));
+
+        assertThat(live.subscriberCount()).isEqualTo(1);
+        assertThat(pmo.named("case.updated")).hasSize(1);
+        live.shutdown();
+    }
+
+    @Test
     void heartbeatAndDeadClientsAreHandled() {
         var live = new LiveEvents(3600);
         var ok = new RecordingEmitter();

@@ -5,11 +5,54 @@
   </div>
   <div class="head-actions">
     <button type="button" class="btn btn-secondary" (click)="print()"><svg lucidePrinter [size]="18" aria-hidden="true"></svg> Print summary</button>
-    <button type="button" class="btn" (click)="openPresent()">
-      <svg lucidePresentation [size]="18" aria-hidden="true"></svg> Present agenda</button>
+    <button type="button" class="btn" (click)="openPresent()" [disabled]="!agenda().length">
+      <svg lucidePresentation [size]="18" aria-hidden="true"></svg> Start meeting</button>
   </div>
 </div>
 
+<nav class="tabs" aria-label="Meeting views">
+  <a [routerLink]="[]" [queryParams]="{ tab: null, group: null, feed: null }" queryParamsHandling="merge" [attr.aria-current]="!overviewTab() ? 'page' : null">Meeting</a>
+  <a [routerLink]="[]" [queryParams]="{ tab: 'overview' }" queryParamsHandling="merge" [attr.aria-current]="overviewTab() ? 'page' : null">Overview</a>
+</nav>
+
+@if (!overviewTab() && (minutes().ended || minutes().decisions.length || minutes().actions.length)) {
+  <section id="minutes" class="card minutes" aria-labelledby="minutes-h" tabindex="-1">
+    <header class="minutes-head">
+      <h2 id="minutes-h">Minutes @if (minutes().date) {<span class="meta">· <time [attr.datetime]="minutes().date">{{ minutes().date | date: 'd MMM y, HH:mm' }}</time></span>}</h2>
+      <div class="head-actions">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="copyMinutes()"><svg lucideCopy [size]="16" aria-hidden="true"></svg> Copy as text</button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="printMinutes()"><svg lucidePrinter [size]="16" aria-hidden="true"></svg> Print / PDF</button>
+        <button type="button" class="btn btn-quiet btn-sm" (click)="clearMinutes()">Clear minutes</button>
+      </div>
+    </header>
+    <label class="minutes-field">Attendees
+      <input name="attendees" autocomplete="off" placeholder="e.g. Coordinator, Technical Lead, HR…" [value]="minutes().attendees" (input)="setMinutes('attendees', $any($event.target).value)"></label>
+    <div class="minutes-cols">
+      <div>
+        <h3>Decisions made <span class="meta">({{ minutes().decisions.length }})</span></h3>
+        <ul class="minutes-list">
+          @for (d of minutes().decisions; track d.caseId) {
+            <li><strong>{{ d.employee }}</strong> <span class="mono meta" translate="no">{{ d.caseId }}</span>: {{ d.level }}
+              @if (d.reason) {<span class="meta">, “{{ d.reason }}”</span>}<span class="meta"> · by {{ d.by }}</span></li>
+          } @empty { <li class="meta">No decisions recorded in this meeting.</li> }
+        </ul>
+      </div>
+      <div>
+        <h3>Actions assigned <span class="meta">({{ minutes().actions.length }})</span></h3>
+        <ul class="minutes-list">
+          @for (a of minutes().actions; track $index) {
+            <li><strong>{{ a.owner }}</strong> · {{ a.what }} <span class="meta">({{ a.employee }}) · due {{ a.due ? (a.due | date: 'd MMM') : 'not set' }}</span></li>
+          } @empty { <li class="meta">No actions assigned in this meeting.</li> }
+        </ul>
+        <p class="meta">Send to owners needs follow-ups (#97); until then, copy the minutes into an email.</p>
+      </div>
+    </div>
+    <label class="minutes-field">Open questions
+      <textarea name="questions" rows="2" [value]="minutes().questions" (input)="setMinutes('questions', $any($event.target).value)"></textarea></label>
+  </section>
+}
+
+@if (overviewTab()) {
 <form class="since-bar" (submit)="$event.preventDefault()">
   <label for="since">Changes since</label>
   <input id="since" name="since" type="date" autocomplete="off" [value]="ov()?.since ?? since() ?? ''" [max]="ov()?.asOf ?? null"
@@ -17,6 +60,7 @@
   @if (ov(); as o) { <span class="meta">to <time [attr.datetime]="o.asOf">{{ o.asOf | date: 'd MMM y' }}</time>, the dataset's today</span> }
   @if (since()) { <button type="button" class="btn btn-quiet btn-sm" (click)="setSince('')">Last 7 days</button> }
 </form>
+}
 
 @if (overview.error()) {
   <div class="state state-error" role="alert">
@@ -38,16 +82,18 @@
   </div>
 } @else {
   @let o = ov()!;
+  @if (!overviewTab()) {
   <section class="now" aria-labelledby="now-h">
     <h2 id="now-h" class="sr-only">Needs you now</h2>
-    <p><a [routerLink]="[]" [queryParams]="{ group: 'ready' }" queryParamsHandling="merge" fragment="board"><strong>{{ ready() }} of {{ o.totalCases }}</strong> ready</a>.
+    <p><a [routerLink]="[]" [queryParams]="{ group: 'ready', tab: 'overview' }" queryParamsHandling="merge" fragment="board"><strong>{{ ready() }} of {{ o.totalCases }}</strong> ready</a>.
       <a [routerLink]="[]" queryParamsHandling="preserve" fragment="agenda"><strong>{{ decideToday() }}</strong> to decide today</a>.
       @if (o.blocked.length) {
-        <a [routerLink]="[]" [queryParams]="{ group: 'blocked' }" queryParamsHandling="merge" fragment="board"><strong>{{ o.blocked.length }}</strong> blocked</a>@if (topChase(); as t) {; chase <strong>{{ store.role(t.ownerRole) }}</strong> first ({{ t.open }} open)}.
+        <a [routerLink]="[]" [queryParams]="{ group: 'blocked', tab: 'overview' }" queryParamsHandling="merge" fragment="board"><strong>{{ o.blocked.length }}</strong> blocked</a>@if (topChase(); as t) {; chase <strong>{{ store.role(t.ownerRole) }}</strong> first ({{ t.open }} open)}.
       }
     </p>
   </section>
 
+  } @else {
   <nav class="kpis" aria-label="Changes since {{ o.since | date: 'd MMM' }}">
     <a class="kpi kpi-high" [routerLink]="[]" [queryParams]="{ group: group() === 'blocked' ? null : 'blocked', feed: null }" queryParamsHandling="merge" [attr.aria-current]="group() === 'blocked' ? 'true' : null">
       <span class="kpi-icon" aria-hidden="true"><svg lucideTriangleExclamationPoint [size]="20"></svg></span>
@@ -62,12 +108,14 @@
       <span class="kpi-icon" aria-hidden="true"><svg lucideMail [size]="20"></svg></span>
       <span class="kpi-text"><span class="kpi-num">{{ o.deltas.inputsReceived }}</span><span class="kpi-label">Inputs received</span></span></a>
   </nav>
+  }
 
+  @if (!overviewTab()) {
   <div class="layout">
       <section id="agenda" class="card" aria-labelledby="agenda-h">
         <div class="section-head">
           <h2 id="agenda-h">Meeting agenda</h2>
-          <span class="meta">High risk first, then awaiting your decision, then stale</span>
+          <span class="meta">Decisions that matter first, then high risk, then stale</span>
         </div>
         <ol class="agenda">
           @for (a of agenda(); track a.c.caseId; let i = $index) {
@@ -78,7 +126,7 @@
                   <span class="badge" [class]="'badge sev-' + a.c.risk">{{ word[a.c.risk] }} risk</span>
                   @if (a.c.officialLevel) { <span class="tag tag-ok">Decided: {{ store.level(a.c.officialLevel) }}</span> }</p>
                 <p class="why">{{ a.why }}</p>
-                @if (a.next; as n) { <p class="meta">Next: {{ n.action }} <span class="owner">({{ n.ownerLabel }}, due {{ n.dueDate | date: 'd MMM' }})</span></p> }
+                @if (a.next; as n) { <p class="meta" [title]="n.action">Next: {{ n.action | headline }} <span class="owner">({{ n.ownerLabel }}, due {{ n.dueDate | date: 'd MMM' }})</span></p> }
               </div>
               <button type="button" class="btn btn-quiet btn-sm" (click)="openPresent(i)" [attr.aria-label]="'Present from ' + a.c.employee">Present</button>
             </li>
@@ -103,7 +151,7 @@
             <h3>{{ store.role(b.ownerRole) }} <span class="count">{{ b.open }} open</span></h3>
             <ul>
               @for (t of b.top; track t.caseId + t.title) {
-                <li><a [routerLink]="['/cases', t.caseId]">{{ t.employee }}</a>: {{ t.title }}
+                <li><a [routerLink]="['/cases', t.caseId]">{{ t.employee }}</a>: <span [title]="t.title">{{ t.title | headline }}</span>
                   <span class="meta">@if (t.dueDate) {due {{ t.dueDate | date: 'd MMM' }}, }{{ low[t.priority] }} priority</span></li>
               }
             </ul>
@@ -113,6 +161,7 @@
 
   </div>
 
+  } @else {
       <section id="board" class="card" aria-labelledby="board-h">
         <div class="section-head">
           <h2 id="board-h">Progress board</h2>
@@ -138,7 +187,7 @@
                     <td><span class="mini" aria-hidden="true"><span [style.width.%]="r.done"></span></span>
                       <span class="tabular">{{ r.c.checklistConfirmed }}/{{ r.c.checklistTotal }}</span></td>
                     <td class="num">{{ r.days }}</td>
-                    <td class="next">@if (r.next; as n) { {{ n.action }} <span class="meta block">{{ n.ownerLabel }}, due {{ n.dueDate | date: 'd MMM' }}</span> } @else { <span class="meta">No open action</span> }</td>
+                    <td class="next">@if (r.next; as n) { <span [title]="n.action">{{ n.action | headline }}</span> <span class="meta block">{{ n.ownerLabel }}, due {{ n.dueDate | date: 'd MMM' }}</span> } @else { <span class="meta">No open action</span> }</td>
                   </tr>
                 } @empty {
                   <tr><td colspan="5" class="meta">No case in this group.</td></tr>
@@ -156,7 +205,7 @@
           @for (u of upcoming(); track u.caseId + u.title) {
             <li [class.flash]="changed().has(u.caseId)">
               <span class="tag" [class.tag-bad]="u.overdue" [class.tag-accent]="!u.overdue">{{ u.overdue ? 'Overdue' : (u.dueDate | date: 'EEE d MMM') }}</span>
-              <span><a [routerLink]="['/cases', u.caseId]">{{ u.employee }}</a>: {{ u.title }}
+              <span><a [routerLink]="['/cases', u.caseId]">{{ u.employee }}</a>: <span [title]="u.title">{{ u.title | headline }}</span>
                 <span class="meta block">{{ store.role(u.ownerRole) }}@if (u.overdue) {, was due {{ u.dueDate | date: 'd MMM' }}}</span></span>
             </li>
           } @empty { <li class="meta">Nothing due in the next 5 business days.</li> }
@@ -167,13 +216,11 @@
       </section>
 
       <section class="card" aria-labelledby="lvl-h">
-        <h2 id="lvl-h">Readiness by level</h2>
-        <svg class="hbars" [attr.viewBox]="'0 0 100 ' + levelBars().length * 10" preserveAspectRatio="none" aria-hidden="true">
-          @for (b of levelBars(); track b.i) { <rect x="0" [attr.y]="b.i * 10 + 2" [attr.width]="b.w" height="6" rx="1" [attr.class]="'lv lv' + b.i" /> }
-        </svg>
-        <ul class="bar-legend">
-          @for (b of levelBars(); track b.i) { <li><span class="tabular">{{ b.n }}</span> {{ b.name }}</li> }
-        </ul>
+        <h2 id="lvl-h">Where to intervene</h2>
+        <p class="meta">Risk by AI-suggested readiness; high risk and not ready is where to act. Select a person to open the case.</p>
+        <app-risk-matrix [cases]="cases()" />
+        <h3 class="sub">Is it getting stale?</h3>
+        <app-stale-strip [cases]="cases()" />
         <h3 class="sub">By project</h3>
         <ul class="proj">
           @for (p of projectBars(); track p.name) {
@@ -206,6 +253,7 @@
         </ol>
       </section>
   </div>
+  }
 }
 
-<app-present [items]="agenda()" />
+<app-present [items]="agenda()" (decided)="onDecided($event)" (assigned)="onAssigned($event)" (ended)="onEnded()" />

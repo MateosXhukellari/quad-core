@@ -1,14 +1,17 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { LucideCheck, LucideCopy, LucideGavel, LucideMail, LucidePresentation, LucidePrinter, LucideTriangleExclamationPoint } from '@lucide/angular';
 import { tap } from 'rxjs';
 import { Api, CaseSummary, LEVEL_WORD, NextAction, Overview } from '../../api';
-import { CaseStore, MetaStore, ToastStore, initials } from '../../meta.store';
-import { BANDS, ReadinessStepper, band } from '../../dashboard/readiness-stepper';
+import { CaseStore, DecideStore, MetaStore, ToastStore, initials } from '../../meta.store';
+import { ReadinessStepper, band } from '../../dashboard/readiness-stepper';
 import { LiveEvents, changedCases } from '../live';
-import { AgendaItem, Present } from './present';
+import { AgendaItem, AssignedAction, Present } from './present';
+import { HeadlinePipe } from '../../ui';
+import { RiskMatrix } from '../risk-matrix';
+import { StaleStrip } from '../stale-strip';
 
 type Group = 'blocked' | 'risk' | 'track' | 'ready';
 const GROUPS: { key: Group; label: string; hint: string }[] = [
@@ -39,7 +42,7 @@ export function followUpText(ov: Overview, role: (code: string) => string, date:
 @Component({
   selector: 'app-meeting',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, ReadinessStepper, Present, LucideCheck, LucideCopy, LucideGavel, LucideMail, LucidePresentation, LucidePrinter, LucideTriangleExclamationPoint],
+  imports: [RouterLink, DatePipe, HeadlinePipe, RiskMatrix, StaleStrip, ReadinessStepper, Present, LucideCheck, LucideCopy, LucideGavel, LucideMail, LucidePresentation, LucidePrinter, LucideTriangleExclamationPoint],
   templateUrl: './meeting.html',
   styleUrl: './meeting.css',
 })
@@ -49,12 +52,22 @@ export class Meeting {
   private readonly toasts = inject(ToastStore);
   protected readonly store = inject(MetaStore);
   private readonly caseStore = inject(CaseStore);
+  /** #100 Part 3: "awaiting your decision" means a decision matters here, not every undecided case. */
+  private readonly decide = inject(DecideStore);
   private readonly live = inject(LiveEvents);
 
   /** Query string (withComponentInputBinding): ?since=YYYY-MM-DD, ?group= board filter, ?feed= activity filter. */
   readonly since = input<string>();
   readonly group = input<string>();
   readonly feed = input<string>();
+  /** ?tab=overview: the long prep view (#100 Part 4); the default tab is the meeting itself (agenda, chase, minutes). */
+  readonly tab = input<string>();
+  protected readonly overviewTab = computed(() => this.tab() === 'overview');
+  /** ?start=1 (Today's "Start meeting"): open the meeting flow as soon as the agenda is ready. */
+  readonly start = input<string>();
+
+  /** The meeting minutes (#100 Part 4), kept in this browser until Send to owners (#97) exists. */
+  protected readonly minutes = signal<Minutes>(loadMinutes());
 
   protected readonly loadedAt = signal<number | null>(null);
   /** Activity newer than the previous load gets the live highlight ('' on the first load: nothing is new). */
@@ -112,32 +125,25 @@ export class Meeting {
   });
   protected readonly count = computed(() => Object.fromEntries(GROUPS.map((g) => [g.key, this.rows().filter((r) => r.g === g.key).length])) as Record<Group, number>);
 
-  /** Auto-ordered: high risk, then awaiting decision, then stale; each case once. */
+  /** Auto-ordered: a decision that matters first (#100), then high risk, then stale; each case once. */
   protected readonly agenda = computed<AgendaItem[]>(() => {
     const ov = this.ov();
     if (!ov) return [];
-    const awaiting = new Set(ov.awaitingDecision);
+    const awaiting = new Map(this.decide.list().map((d) => [d.c.caseId, d.why]));
     const stale = new Set(ov.stale);
-    const rank = (c: CaseSummary): 0 | 1 | 2 | 3 => (c.risk === 'HIGH' ? 0 : awaiting.has(c.caseId) ? 1 : stale.has(c.caseId) ? 2 : 3);
-    const kinds = ['high', 'decide', 'stale'] as const;
+    const rank = (c: CaseSummary): 0 | 1 | 2 | 3 => (awaiting.has(c.caseId) ? 0 : c.risk === 'HIGH' ? 1 : stale.has(c.caseId) ? 2 : 3);
+    const kinds = ['decide', 'high', 'stale'] as const;
     return this.rows()
       .filter((r) => rank(r.c) < 3)
       .sort((a, b) => rank(a.c) - rank(b.c) || +b.c.blocked - +a.c.blocked)
-      .map((r) => ({ ...r, kind: kinds[rank(r.c) as 0 | 1 | 2], why: this.why(r.c, awaiting.has(r.c.caseId), stale.has(r.c.caseId)) }));
+      .map((r) => ({ ...r, kind: kinds[rank(r.c) as 0 | 1 | 2], why: this.why(r.c, awaiting.get(r.c.caseId) ?? null, stale.has(r.c.caseId)) }));
   });
 
   protected readonly ready = computed(() => this.rows().filter((r) => r.g === 'ready').length);
-  protected readonly decideToday = computed(() => this.agenda().filter((a) => !a.c.officialLevel).length);
+  protected readonly decideToday = computed(() => this.decide.list().length);
   protected readonly upcoming = computed(() => (this.ov()?.upcomingActions ?? []).slice(0, 8));
   protected readonly topChase = computed(() => this.ov()?.blockersByOwnerRole[0] ?? null);
 
-  protected readonly levelBars = computed(() => {
-    const ov = this.ov();
-    if (!ov) return [];
-    const n = BANDS.map((b) => b.levels.reduce((s, l) => s + (ov.byLevel[l] ?? 0), 0));
-    const max = Math.max(1, ...n);
-    return BANDS.map((b, i) => ({ i, name: b.name, n: n[i], w: (n[i] / max) * 100 }));
-  });
   protected readonly projectBars = computed(() => {
     const p = this.ov()?.byProject ?? [];
     const max = Math.max(1, ...p.map((x) => x.cases));
@@ -150,6 +156,14 @@ export class Meeting {
   });
 
   constructor() {
+    effect(() => localStorage.setItem(MINUTES_KEY, JSON.stringify(this.minutes())));
+    let started = false;
+    effect(() => {
+      if (!started && this.start() && this.agenda().length) {
+        started = true;
+        setTimeout(() => this.openPresent(0));
+      }
+    });
     this.live
       .on('case.updated', 'decision.recorded', 'input.created', 'input.acknowledged', 'open')
       .pipe(takeUntilDestroyed())
@@ -166,7 +180,58 @@ export class Meeting {
   }
 
   protected openPresent(i = 0): void {
+    this.minutes.update((m) => ({ ...m, ended: false, date: m.date || new Date().toISOString() }));
     this.present().open(i);
+  }
+
+  protected onDecided({ item, decision }: { item: AgendaItem; decision: { decidedLevel: string | null; reason: string; decidedBy: string } }): void {
+    const line = { caseId: item.c.caseId, employee: item.c.employee, level: this.store.level(decision.decidedLevel) || 'more info requested', reason: decision.reason, by: decision.decidedBy };
+    this.minutes.update((m) => ({ ...m, decisions: [...m.decisions.filter((d) => d.caseId !== line.caseId), line] }));
+  }
+
+  protected onAssigned(a: AssignedAction): void {
+    this.minutes.update((m) => ({ ...m, actions: [...m.actions, a] }));
+  }
+
+  protected onEnded(): void {
+    this.minutes.update((m) => ({ ...m, ended: true }));
+    setTimeout(() => document.getElementById('minutes')?.focus());
+  }
+
+  protected setMinutes(field: 'attendees' | 'questions', value: string): void {
+    this.minutes.update((m) => ({ ...m, [field]: value }));
+  }
+
+  protected clearMinutes(): void {
+    this.minutes.set(emptyMinutes());
+  }
+
+  protected minutesText(): string {
+    const m = this.minutes();
+    const fmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    return [
+      `Onboarding status meeting, ${m.date ? fmt.format(new Date(m.date)) : ''}`,
+      `Attendees: ${m.attendees.trim() || 'not recorded'}`,
+      '',
+      `Decisions (${m.decisions.length}):`,
+      ...m.decisions.map((d) => `- ${d.employee} (${d.caseId}): ${d.level}${d.reason ? `, because ${d.reason}` : ''} (by ${d.by})`),
+      '',
+      `Actions (${m.actions.length}):`,
+      ...m.actions.map((a) => `- ${a.owner} · ${a.what} (${a.employee}) · due ${a.due ? fmt.format(new Date(a.due)) : 'not set'}`),
+      '',
+      `Open questions: ${m.questions.trim() || 'none'}`,
+    ].join('\n');
+  }
+
+  protected copyMinutes(): void {
+    void this.toasts.copy(this.minutesText());
+  }
+
+  /** Prints only the minutes (meeting.css hides the rest under .print-minutes). */
+  protected printMinutes(): void {
+    document.documentElement.classList.add('print-minutes');
+    window.print();
+    document.documentElement.classList.remove('print-minutes');
   }
 
   protected print(): void {
@@ -189,14 +254,38 @@ export class Meeting {
     }
   }
 
-  private why(c: CaseSummary, awaiting: boolean, stale: boolean): string {
+  private why(c: CaseSummary, decideWhy: string | null, stale: boolean): string {
+    if (decideWhy) return `Decide: ${decideWhy}.`;
     const parts: string[] = [];
     if (c.blocked) parts.push('blocked: access not usable or status blocked');
     if (c.missingInfo) parts.push('project, role or manager missing');
     if (c.conflicts) parts.push(`${c.conflicts} conflicting update${c.conflicts > 1 ? 's' : ''}`);
     if (stale) parts.push(`tracker not updated for ${-(this.store.daysFromAsOf(c.lastUpdate) ?? 0)} days`);
     if (c.mismatch) parts.push('tracker differs from evidence');
-    const head = c.risk === 'HIGH' ? 'High risk' : awaiting ? `Decide: AI suggests ${c.suggestedLevelLabel}` : 'Stale';
-    return parts.length ? `${head}, ${parts.join('; ')}.` : `${head}. ${awaiting && c.risk === 'HIGH' ? `AI suggests ${c.suggestedLevelLabel}, no decision yet.` : ''}`.trim();
+    const head = c.risk === 'HIGH' ? 'High risk' : 'Stale';
+    return parts.length ? `${head}, ${parts.join('; ')}.` : `${head}.`;
+  }
+}
+
+const MINUTES_KEY = 'copilot.meeting.minutes';
+
+interface Minutes {
+  date: string;
+  ended: boolean;
+  attendees: string;
+  questions: string;
+  decisions: { caseId: string; employee: string; level: string; reason: string; by: string }[];
+  actions: AssignedAction[];
+}
+
+function emptyMinutes(): Minutes {
+  return { date: '', ended: false, attendees: '', questions: '', decisions: [], actions: [] };
+}
+
+function loadMinutes(): Minutes {
+  try {
+    return { ...emptyMinutes(), ...JSON.parse(localStorage.getItem(MINUTES_KEY) ?? '{}') };
+  } catch {
+    return emptyMinutes();
   }
 }

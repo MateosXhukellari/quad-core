@@ -1,0 +1,148 @@
+<div class="page-head today-head">
+  <div>
+    <h1>{{ greeting }}@if (store.meta(); as m) {<span class="head-date"> · <time [attr.datetime]="m.referenceDate">{{ m.referenceDate | date: 'd MMM y' }}</time></span>}</h1>
+    <p class="summary">
+      @if (cases.hasValue()) {
+        <a [routerLink]="[]" fragment="decide" (click)="focus('decide')"><strong class="mono">{{ decide.list().length }}</strong> {{ decide.list().length === 1 ? 'decision' : 'decisions' }}</a>
+        <span aria-hidden="true">·</span>
+        <a [routerLink]="[]" fragment="chase" (click)="focus('chase')"><strong class="mono">{{ chase().length }}</strong> {{ chase().length === 1 ? 'owner' : 'owners' }} to chase</a>
+        <span aria-hidden="true">·</span>
+        <a [routerLink]="[]" fragment="changed" (click)="focus('changed')"><strong class="mono">{{ newCount() }}</strong> {{ newCount() === 1 ? 'change' : 'changes' }} since you last looked</a>
+      } @else {
+        <span class="skeleton skeleton-line summary-skel" aria-hidden="true"></span><span class="sr-only" role="status">Loading today's work…</span>
+      }
+    </p>
+  </div>
+  <a class="btn btn-secondary" routerLink="/dashboard/coordinator/meeting" [queryParams]="{ start: 1 }">Start meeting</a>
+</div>
+
+@if (cases.error()) {
+  <div class="state state-error" role="alert">
+    <h2>Can't load today's work</h2>
+    <p>Can't reach the server on :8080. Is the backend running? Start it with <code>./mvnw spring-boot:run</code>, then retry.</p>
+    <button type="button" class="btn" (click)="decide.reload()">Retry</button>
+  </div>
+} @else {
+
+<app-today-glance [chase]="chase()" [owner]="owner()" [state]="actions.hasValue() ? 'ok' : actions.error() ? 'error' : 'loading'" (retry)="actions.reload()" />
+
+<div class="desk">
+  <section id="decide" class="card queue" aria-labelledby="decide-h" tabindex="-1">
+    <header class="queue-head">
+      <h2 id="decide-h">Decide <span class="count mono">{{ decide.list().length }}</span></h2>
+      <a class="all-link" routerLink="/">All cases →</a>
+    </header>
+    <p class="queue-note meta">The AI suggests; you decide. Only cases where AI and tracker disagree, updates conflict, or something changed after your decision.</p>
+    @if (!cases.hasValue()) {
+      @for (k of [1, 2, 3, 4]; track k) { <span class="skeleton row-skel" aria-hidden="true"></span> }
+    } @else {
+      <ul class="rows">
+        @for (d of decideRows(); track d.c.caseId) {
+          <li class="row-wrap" [class.leaving]="leaving().has(d.c.caseId)" [style.--i]="$index">
+            <div class="row" [class.flash]="changedIds().has(d.c.caseId)">
+              <span class="avatar avatar-sm" aria-hidden="true">{{ d.initials }}</span>
+              <div class="row-main">
+                <p class="row-title"><a [routerLink]="['/cases', d.c.caseId]">{{ d.c.employee }}</a>
+                  <span class="row-why">{{ d.why }}</span>
+                  @if (changedIds().has(d.c.caseId)) { <span class="tag tag-accent">Updated just now</span> }</p>
+                <p class="row-meta">
+                  @if (d.missing) {
+                    <span class="tag" [title]="d.cap ?? 'Not enough evidence to suggest a level'">Missing data</span>
+                  } @else {
+                    @if (d.c.mismatch) {
+                      <span class="ai-tag">AI</span> {{ d.c.suggestedLevelLabel }} <span aria-label="instead of">←</span> tracker: {{ d.tracker }}
+                    } @else {
+                      <span class="ai-tag">AI</span> and tracker: {{ d.c.suggestedLevelLabel }}
+                    }
+                  }
+                  @if (d.cap && !d.missing) { · <span class="tag">{{ d.cap }}</span> }
+                  @if (d.c.risk === 'HIGH') { · <span class="risk-high">High risk</span> }
+                  @if (d.ev; as ev) { · <a class="ev-link mono" [routerLink]="['/cases', d.c.caseId]" [queryParams]="{ ev }" [attr.aria-label]="'Open evidence ' + ev + ' for ' + d.c.employee" translate="no">{{ ev }}</a> }
+                </p>
+              </div>
+              <div class="row-actions">
+                @if (d.missing) {
+                  <a class="btn btn-sm" [routerLink]="['/cases', d.c.caseId]" fragment="decision">Request info</a>
+                } @else {
+                  <button type="button" class="btn btn-sm" (click)="accept(d.c)" [disabled]="busy() === d.c.caseId"
+                          [attr.aria-label]="'Accept ' + d.c.suggestedLevelLabel + ' for ' + d.c.employee">
+                    {{ busy() === d.c.caseId ? 'Accepting…' : 'Accept' }}</button>
+                }
+                <a class="btn btn-quiet btn-sm" [routerLink]="['/cases', d.c.caseId]" fragment="decision"
+                   [attr.aria-label]="'Override ' + d.c.employee + '’s readiness'">Override…</a>
+              </div>
+            </div>
+          </li>
+        } @empty {
+          <li class="all-clear"><strong>All clear.</strong> Nothing to decide: AI and tracker agree everywhere.</li>
+        }
+      </ul>
+    }
+  </section>
+
+  <div class="side">
+    <section id="changed" class="card queue" aria-labelledby="changed-h" tabindex="-1">
+      <header class="queue-head">
+        <h2 id="changed-h">Changed since you looked <span class="count mono">{{ newCount() }}</span></h2>
+        @if (prevSeen) { <span class="meta">last look <time [attr.datetime]="prevSeen">{{ prevSeen | date: 'd MMM, HH:mm' }}</time></span> }
+      </header>
+      @if (inbox.inputs.error()) {
+        <p class="meta">Can't load stakeholder inputs. <button type="button" class="btn btn-quiet btn-sm" (click)="inbox.inputs.reload()">Retry</button></p>
+      }
+      <ul class="rows changes" aria-live="polite">
+        @for (x of changesShown(); track x.key) {
+          <li class="row-wrap" [class.leaving]="leaving().has(x.key)" [style.--i]="$index">
+            <div class="row" [class.flash]="changedIds().has(x.caseId)">
+              <time class="row-time mono" [attr.datetime]="x.at">{{ x.at | date: 'HH:mm' }}</time>
+              <div class="row-main">
+                <p class="row-title"><a [routerLink]="['/cases', x.caseId]">{{ x.employee }}</a>
+                  @if (x.isNew) { <span class="tag tag-accent">New</span> }</p>
+                <p class="row-meta clamp" [title]="x.text">{{ x.text }}</p>
+              </div>
+              <div class="row-actions">
+                @if (x.input; as i) {
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="acknowledge(x.key, i)" [disabled]="inbox.acking() === i.id"
+                          [attr.aria-label]="'Acknowledge ' + i.authorName + '’s input on ' + x.employee">
+                    {{ inbox.acking() === i.id ? 'Acknowledging…' : 'Acknowledge' }}</button>
+                } @else {
+                  <a class="btn btn-quiet btn-sm" [routerLink]="['/cases', x.caseId]" [attr.aria-label]="'Open ' + x.employee + '’s case'">Open</a>
+                }
+              </div>
+            </div>
+          </li>
+        } @empty {
+          <li class="all-clear"><strong>All clear.</strong> Nothing new since you looked. Stakeholder inputs show up here within a second.</li>
+        }
+      </ul>
+      @if (changes().length > 5) { <a class="all-link" routerLink="/audit">{{ changes().length - 5 }} more in the audit log →</a> }
+    </section>
+
+    <section id="chase" class="card queue" aria-labelledby="chase-h" tabindex="-1">
+      <header class="queue-head">
+        <h2 id="chase-h">Chase <span class="count mono">{{ chaseShown().length }}</span></h2>
+        @if (owner()) { <a class="all-link" [routerLink]="[]" [queryParams]="{ owner: null }">Show all owners</a> }
+      </header>
+      <ul class="rows">
+        @for (g of chaseShown(); track g.role) {
+          <li class="row-wrap" [style.--i]="$index">
+            <div class="row">
+              <div class="row-main">
+                <p class="row-title">{{ g.label }} <span class="row-why">· {{ g.who }}</span></p>
+                <p class="row-meta clamp" [title]="g.next.a.action">{{ g.n }} open
+                  @if (g.overdue) { · <span class="risk-high">{{ g.overdue }} overdue</span> }
+                  · next: {{ g.next.headline }}, {{ g.next.due.text }}</p>
+              </div>
+              <div class="row-actions">
+                <button type="button" class="btn btn-secondary btn-sm" (click)="copy(g.text)"
+                        [attr.aria-label]="'Copy a follow-up for ' + g.label">Copy follow-up</button>
+              </div>
+            </div>
+          </li>
+        } @empty {
+          <li class="all-clear"><strong>All clear.</strong> No one to chase: every open action is yours or done.</li>
+        }
+      </ul>
+    </section>
+  </div>
+</div>
+}

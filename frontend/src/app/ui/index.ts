@@ -5,3 +5,4 @@ export { LiveBadge, agoText, type LiveStatus } from './live-badge';
 export { NeedsYouNow, type NeedItem } from './needs-you-now';
 export { RoleInputDialog, problemText } from './role-input-dialog';
 export { ROLE_INPUT_FORMS, type RoleInputContext } from './role-input-forms';
+export { HeadlinePipe } from './headline.pipe';

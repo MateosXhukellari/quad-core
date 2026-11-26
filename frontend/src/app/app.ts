@@ -5,7 +5,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { LucideBell, LucideCircleQuestionMark, LucideHistory, LucideLayoutDashboard, LucideListTodo, LucideMenu, LucideMoon, LucidePresentation, LucideSearch, LucideSun, LucideX } from '@lucide/angular';
 import { filter } from 'rxjs';
 import { Api } from './api';
-import { CaseStore, MetaStore, ToastStore } from './meta.store';
+import { DecideStore, MetaStore, ToastStore, initials } from './meta.store';
 import { InboxStore } from './role-dashboards/coordinator/inbox-store';
 import { LiveBadge } from './role-dashboards/live-badge';
 
@@ -47,7 +47,9 @@ const THEME_KEY = 'copilot.theme';
       </div>
       <nav class="side-nav" aria-label="Main">
         <a routerLink="/my-dashboard" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="navOpen.set(false)" data-testid="my-dashboard">
-          <svg lucideLayoutDashboard [size]="20"></svg><span>{{ homeLabel() }}</span><span class="nav-dot" aria-hidden="true"></span></a>
+          <svg lucideLayoutDashboard [size]="20"></svg><span>{{ homeLabel() }}</span>
+          @if (decide.enabled() && decide.list().length) { <span class="nav-count" [attr.aria-label]="decide.list().length + ' to decide'">{{ decide.list().length }}</span> }
+          <span class="nav-dot" aria-hidden="true"></span></a>
         @if (store.me()?.roles?.includes('PMO_COORDINATOR')) {
         <a routerLink="/dashboard/coordinator/meeting" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="navOpen.set(false)" data-testid="meeting-view">
           <svg lucidePresentation [size]="20"></svg><span>Meeting view</span><span class="nav-dot" aria-hidden="true"></span></a>
@@ -105,7 +107,7 @@ const THEME_KEY = 'copilot.theme';
         <div class="top-tools">
           @if (store.me()) { <app-live-badge /> }
           <button type="button" class="icon-btn" popovertarget="attention" data-tip="Needs you"
-                  [attr.aria-label]="'Needs you: ' + cases.attention().length + ' cases to decide, ' + inbox.list().length + ' inputs to acknowledge'">
+                  [attr.aria-label]="'Needs you: ' + decide.list().length + ' cases to decide, ' + inbox.list().length + ' inputs to acknowledge'">
             <svg lucideBell [size]="20"></svg>
             @if (bellCount(); as n) { <span class="count-badge" aria-hidden="true">{{ n }}</span> }
           </button>
@@ -133,14 +135,18 @@ const THEME_KEY = 'copilot.theme';
               <a class="popover-item" routerLink="/dashboard/coordinator" fragment="inbox" (click)="closeAttention()">See all {{ inbox.list().length }} in the inbox</a>
             }
           }
+          @if (decide.enabled()) {
           <p class="popover-title">Needs your decision</p>
-          @for (c of cases.attention(); track c.caseId) {
-            <a class="popover-item" [routerLink]="['/cases', c.caseId]" fragment="decision" (click)="closeAttention()">
-              <span class="avatar avatar-sm" aria-hidden="true">{{ c.initials }}</span>
-              <span><strong>{{ c.employee }}</strong><span class="meta block">High risk, AI suggests {{ c.suggestedLevelLabel }}</span></span>
+          @for (d of decide.list(); track d.c.caseId) {
+            <a class="popover-item" [routerLink]="['/cases', d.c.caseId]" fragment="decision" (click)="closeAttention()">
+              <span class="avatar avatar-sm" aria-hidden="true">{{ initialsOf(d.c.employee) }}</span>
+              <span><strong>{{ d.c.employee }}</strong><span class="meta block">{{ d.why }}</span></span>
             </a>
           } @empty {
-            <p class="meta">Nothing waiting: every high-risk case has a decision.</p>
+            <p class="meta">Nothing to decide. AI and tracker agree everywhere.</p>
+          }
+          } @else if (!inbox.enabled()) {
+            <p class="meta popover-empty">Nothing needs you right now.</p>
           }
         </div>
       </header>
@@ -197,15 +203,17 @@ export class App {
 
   /** #93: public pages (the landing page) render without the app shell and need no login. */
   protected readonly publicPage = signal(window.location.pathname.startsWith('/welcome'));
-  protected readonly cases = inject(CaseStore);
   /** The coordinator's inbox of stakeholder inputs (#65); empty and never loaded for other roles. */
   protected readonly inbox = inject(InboxStore);
   /** The sidebar names the role's own start page (#63). */
   protected readonly homeLabel = computed(() => {
     const role = this.store.me()?.role;
-    return role === 'PMO_COORDINATOR' ? 'Coordinator desk' : role === 'TECH_LEAD' ? 'Technical validation' : role === 'MANAGEMENT' ? 'Readiness overview' : 'My dashboard';
+    return role === 'PMO_COORDINATOR' ? 'Today' : role === 'TECH_LEAD' ? 'Technical validation' : role === 'MANAGEMENT' ? 'Readiness overview' : 'My dashboard';
   });
-  protected readonly bellCount = computed(() => this.cases.attention().length + this.inbox.list().length);
+  /** #100 Part 3: only the cases where a decision matters, not every undecided case. */
+  protected readonly decide = inject(DecideStore);
+  protected readonly initialsOf = initials;
+  protected readonly bellCount = computed(() => this.decide.list().length + this.inbox.list().length);
 
   /** Initials of the logged-in person for the avatar. */
   protected readonly initials = computed(() =>
