@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--/* LIVE / OFFLINE badge. Usage in the layout: <span th:replace="~{fragments/ai :: badge}"></span>
+     Needs no controller code: aiMode / aiBadge / aiReason come from AiModelAttributes. */-->
+<span th:fragment="badge" class="ai-badge" th:classappend="${aiMode != null and aiMode.name() == 'LIVE'} ? 'ai-live' : 'ai-offline'"
+      th:title="${aiReason}" th:text="${aiBadge}">AI: OFFLINE (fixtures)</span>
+
+<!--/* AI trace panel. Usage on the case page: <div th:replace="~{fragments/ai :: trace(${traces})}"></div>
+     where traces = TraceRecorder.tracesFor(caseId) (also available as GET /api/ai/traces/{caseId}). */-->
+<details th:fragment="trace(traces)" class="ai-trace">
+    <summary>AI trace (<span th:text="${#lists.size(traces)}">0</span> calls)</summary>
+    <table>
+        <thead>
+        <tr><th>Time</th><th>Agent</th><th>Model</th><th>Prompt</th><th>Latency</th><th>Tokens in/out</th><th>Outcome</th><th>Detail</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="t : ${traces}">
+            <td th:text="${t.at()}"></td>
+            <td th:text="${t.agent()}"></td>
+            <td th:text="${t.model()}"></td>
+            <td th:text="${t.promptVersion()}"></td>
+            <td th:text="${t.latencyMs()} + ' ms'"></td>
+            <td th:text="${t.inputTokens() ?: '—'} + ' / ' + ${t.outputTokens() ?: '—'}"></td>
+            <td th:text="${t.outcome()}"></td>
+            <td th:text="${t.detail()}"></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(traces)}"><td colspan="8">No AI calls for this case yet.</td></tr>
+        </tbody>
+    </table>
+</details>
+
+</body>
+</html>
