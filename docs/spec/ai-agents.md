@@ -84,6 +84,39 @@ Prompt versions are `system-v1+extractor-v1` etc., so each output can be traced 
 | `AiGuardrailsTest` | valid output accepted; fabricated quote rejected → retry; invalid JSON ×2 → fallback LOW; schema and cross-case violations; credentials refused; 25-word limit; provider failure; offline gateway refuses |
 | `ConflictExplainerTest`, `ReadinessRationaleWriterTest`, `DraftWriterTest` | LLM text accepted only when cited and clean; decisions unchanged; fallbacks |
 | `AiControllerTest` | `/api/ai/status` reports OFFLINE; per-case trace endpoint |
+| `LlmConcurrencyLimiterTest` | 30 parallel calls never exceed the cap of 3; a failed call frees its slot |
+| `AiEvaluationTest` | per-agent counts, tokens, latency; rate-limit errors recognised |
+| `LiveAiEvaluationTest` (needs key) | real warm-up without 429s; real tokens/latency in the trace |
+
+## LIVE mode hardening and evaluation (#31)
+
+**Load control.** A warm-up of all 10 cases fires about 30 LLM calls at once (8 extractions, 10 rationales,
+2 conflict explanations, 10 draft batches). Two layers keep it safe:
+1. `LlmConcurrencyLimiter`: at most `app.ai.max-concurrent-calls` (default 3, env `APP_AI_MAX_CONCURRENT`) calls reach the
+   provider at the same time; the rest wait in FIFO order. A wait of 100 ms or more is noted in the AI trace.
+2. `spring.ai.anthropic.max-retries=3`: the Anthropic client retries HTTP 429 / 5xx with backoff. A call that still fails on a
+   rate limit is traced as `RATE_LIMITED` and the agent falls back (fixture / template). The page never breaks.
+
+**Measuring LLM vs fixtures.** `AiEvaluation` aggregates the AI trace per agent: provider calls, OK, rejected → retried,
+rejected twice, fallbacks, rate-limited, errors, average/max latency, input/output tokens.
+Available at `GET /api/ai/evaluation` (JSON) and `GET /api/ai/evaluation.md` (the table below).
+
+**Real-key smoke run.** `LiveAiEvaluationTest` runs only when `ANTHROPIC_API_KEY` is set. It simulates the LIVE warm-up
+(extraction for all 10 cases in parallel, plus Eva's conflict explanation, Leo's readiness rationale and Leo's draft), asserts
+no `RATE_LIMITED`, real tokens and latency on every OK call, and peak concurrency ≤ cap, then writes `target/ai-evaluation.md`:
+
+```
+ANTHROPIC_API_KEY=... ./mvnw -Dtest=LiveAiEvaluationTest test
+```
+
+Results (paste `target/ai-evaluation.md` here after the run):
+
+_Pending: no real-key run yet._
+
+**Demo mode decision: OFFLINE by default.** The demo needs no network and gives identical results every time; the badge
+says `AI: OFFLINE (fixtures)` and every fact shows origin `FIXTURE`. If the real-key run above passes cleanly, LIVE can be
+shown as an optional second pass (same screens, origins switch to `LLM`, AI trace shows real tokens and latency). The rule
+decisions are the same in both modes, because the LLM only extracts cited facts and writes text.
 
 ## Responsible AI
 
@@ -91,4 +124,4 @@ Prompt versions are `system-v1+extractor-v1` etc., so each output can be traced 
 - Every AI statement shows its origin (`LLM` / `FIXTURE` / `FALLBACK` / `RULE`) and cites its evidence.
 - The LLM never changes a rule decision, and only a human coordinator changes the tracker status (#11).
 - Limitations: the LLM may miss a fact that it does not quote (recall is not verified, only precision). Explanations can still be
-  vague while passing the checks. LIVE mode is rate-limited only by the provider until #31 adds a concurrency cap.
+  vague while passing the checks. LIVE mode depends on provider availability; the demo therefore runs OFFLINE by default (see below).
