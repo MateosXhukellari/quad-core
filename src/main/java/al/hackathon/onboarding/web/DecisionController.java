@@ -10,6 +10,10 @@ import al.hackathon.onboarding.security.CaseAccess;
 import al.hackathon.onboarding.security.CurrentUserResolver;
 import al.hackathon.onboarding.security.Role;
 import al.hackathon.onboarding.security.SecurityMode;
+import al.hackathon.onboarding.domain.CaseAnalysis;
+import al.hackathon.onboarding.live.LiveEvents;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,12 +41,15 @@ public class DecisionController {
     private final ReviewService review;
     private final CurrentUserResolver users;
     private final CaseAccess access;
+    private final LiveEvents events;
 
-    public DecisionController(OnboardingPipeline pipeline, ReviewService review, CurrentUserResolver users, CaseAccess access) {
+    public DecisionController(OnboardingPipeline pipeline, ReviewService review, CurrentUserResolver users, CaseAccess access,
+                              LiveEvents events) {
         this.pipeline = pipeline;
         this.review = review;
         this.users = users;
         this.access = access;
+        this.events = events;
     }
 
     @PostMapping
@@ -56,7 +63,17 @@ public class DecisionController {
         String decidedBy = users.mode() == SecurityMode.KEYCLOAK || CurrentUserResolver.isNamed(user)
                 || request.decidedBy() == null || request.decidedBy().isBlank() ? user.name() : request.decidedBy();
         var asUser = new DecisionRequest(request.type(), request.overrideLevel(), request.reason(), decidedBy);
-        return review.decide(pipeline.analysis(id), asUser);
+        CaseAnalysis analysis = pipeline.analysis(id);
+        CoordinatorDecision decision = review.decide(analysis, asUser);
+        // #61: tell every dashboard that may see this case
+        Map<String, Object> recorded = new LinkedHashMap<>();
+        recorded.put("type", decision.decisionType().name());
+        recorded.put("decidedLevel", decision.decidedLevel() == null ? null : decision.decidedLevel().name());
+        recorded.put("decidedBy", decision.decidedBy());
+        events.publish(LiveEvents.DECISION_RECORDED, id, recorded);
+        events.publish(LiveEvents.CASE_UPDATED, id, Map.of("risk", analysis.risk().name(),
+                "suggestedLevel", analysis.readiness().suggestedLevel().name(), "reason", "decision"));
+        return decision;
     }
 
     @GetMapping

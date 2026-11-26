@@ -287,6 +287,7 @@ cd frontend && npm install && npm start             # UI on http://localhost:420
 | `SPRING_PROFILES_ACTIVE` | (none) | `postgres` switches persistence from embedded H2 to PostgreSQL |
 | `DB_URL` / `DB_USER` / `DB_PASSWORD` | `jdbc:postgresql://localhost:5432/copilot` / `copilot` / (required) | PostgreSQL connection, `postgres` profile only. Never commit the password. |
 | `APP_SECURITY_MODE` (`app.security.mode`) | `off` | `off`: no login, every request is a dev PMO coordinator (or the role in the `X-Dev-Roles` / `X-Dev-Name` / `X-Dev-Case-Id` / `X-Dev-Manager-Name` headers). `keycloak`: `/api/**` needs a Keycloak JWT and each role only sees its cases (#59) |
+| `app.live.heartbeat-seconds` | `20` | Heartbeat interval of the live event stream `GET /api/events` (#61) |
 | `KEYCLOAK_ISSUER_URI` | `http://localhost:8180/realms/quadcore` | Keycloak realm that issues the tokens (`keycloak` mode only) |
 | `APP_DATA_INCLUDE_MOCK` (`app.data.include-mock`) | `false` | Also load 10 fictional test cases, ONB-011..ONB-020 ([`data/mock`](src/main/resources/data/mock/README.md)), shown with a **mock** chip |
 | `app.reference-date` | `2026-10-14` | The "as-of" date of the dataset (the last day of the evidence) |

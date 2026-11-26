@@ -1,5 +1,6 @@
 package al.hackathon.onboarding.security;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
@@ -36,6 +37,8 @@ public class SecurityConfig {
                 response.getWriter().write("{\"error\":\"unauthenticated\",\"message\":\"A valid Keycloak bearer token is required\"}");
             };
             http.authorizeHttpRequests(a -> a
+                            // SSE (#61) completes on an async dispatch; the original request was already authenticated
+                            .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                             .requestMatchers("/actuator/health/**", "/actuator/health").permitAll()
                             .requestMatchers("/api/**").authenticated()
                             .anyRequest().permitAll())
