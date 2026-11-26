@@ -8,17 +8,12 @@
       <app-live-badge [status]="live.status()" [lastEventAt]="live.lastEventAt()" />
     </header>
 
-    @if (session.me() === undefined || (caseId() && analysis.isLoading() && !a())) {
+    @if (store.me() === undefined || (caseId() && analysis.isLoading() && !a())) {
       <div aria-busy="true">
         <span class="sr-only">Loading your onboarding…</span>
         <div class="skeleton skeleton-block"></div>
         <div class="skeleton skeleton-line" style="width: 60%"></div>
         <div class="skeleton skeleton-block"></div>
-      </div>
-    } @else if (session.me() === null) {
-      <div class="state" role="alert">
-        <h2 class="state-title">We couldn't tell who you are</h2>
-        <p>Sign in again to see your onboarding. @if (isDev) {While sign-in is not ready, add <code>?as=EMPLOYEE&amp;case=ONB-002</code> to the address.}</p>
       </div>
     } @else if (!caseId()) {
       <div class="state">

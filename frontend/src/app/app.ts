@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { LucideBell, LucideCircleQuestionMark, LucideHistory, LucideLayoutDashboard, LucideListTodo, LucideMenu, LucideMoon, LucideSearch, LucideSun, LucideX } from '@lucide/angular';
@@ -10,8 +10,8 @@ const THEME_KEY = 'copilot.theme';
 
 /**
  * Page chrome: a navy sidebar (demo profile, navigation, AI mode), a white top bar (case search, the dataset's
- * "today", attention bell, shortcuts, theme), the toast live region and the footer. There is no login: the profile is
- * a fixed, display-only demo persona.
+ * "today", attention bell, shortcuts, theme), the toast live region and the footer. The profile shows the logged-in
+ * person (Keycloak or the local fallback, #24) with their role badge and a Log out button.
  */
 @Component({
   selector: 'app-root',
@@ -22,23 +22,36 @@ const THEME_KEY = 'copilot.theme';
 
     <aside id="sidebar" class="sidebar" [class.open]="navOpen()" aria-label="Navigation">
       <div class="profile">
-        <span class="avatar avatar-lg" aria-hidden="true">MH</span>
+        <span class="avatar avatar-lg" aria-hidden="true">{{ initials() }}</span>
         <div class="profile-text">
-          <p class="profile-name">Mira Hale</p>
-          <p class="profile-role">PMO Coordinator</p>
-          <p class="profile-note">Demo profile · no login</p>
+          @if (store.me(); as me) {
+            <p class="profile-name" data-testid="user-name">{{ me.displayName }}</p>
+            <p class="profile-role"><span class="role-badge" data-testid="role-badge">{{ me.roleLabel }}</span></p>
+            <p class="profile-note"><span class="auth-badge" [class.fallback]="me.authMode !== 'Keycloak'"
+               data-testid="auth-mode">Auth: {{ me.authMode }}</span></p>
+            <form method="post" action="/logout" class="logout-form">
+              <input type="hidden" name="_csrf" [value]="csrfToken()">
+              <button type="submit" class="btn btn-sm logout-btn" data-testid="logout">Log out</button>
+            </form>
+          }
         </div>
         <button type="button" class="icon-btn side-close" (click)="navOpen.set(false)" aria-label="Close navigation">
           <svg lucideX [size]="18"></svg>
         </button>
       </div>
       <nav class="side-nav" aria-label="Main">
+        <a routerLink="/my-dashboard" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="navOpen.set(false)" data-testid="my-dashboard">
+          <svg lucideLayoutDashboard [size]="20"></svg><span>My dashboard</span><span class="nav-dot" aria-hidden="true"></span></a>
         <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="navOpen.set(false)" [routerLinkActiveOptions]="exact">
           <svg lucideLayoutDashboard [size]="20"></svg><span>Cases</span><span class="nav-dot" aria-hidden="true"></span></a>
+        @if (store.can('actions:read')) {
         <a routerLink="/actions" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="navOpen.set(false)">
           <svg lucideListTodo [size]="20"></svg><span>Next actions</span><span class="nav-dot" aria-hidden="true"></span></a>
+        }
+        @if (store.can('audit:read')) {
         <a routerLink="/audit" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="navOpen.set(false)">
           <svg lucideHistory [size]="20"></svg><span>Audit log</span><span class="nav-dot" aria-hidden="true"></span></a>
+        }
       </nav>
       <div class="sidebar-foot">
         <a class="brand" routerLink="/" (click)="navOpen.set(false)">
@@ -154,6 +167,23 @@ export class App {
   protected readonly store = inject(MetaStore);
   protected readonly toasts = inject(ToastStore);
   protected readonly cases = inject(CaseStore);
+
+  /** Initials of the logged-in person for the avatar. */
+  protected readonly initials = computed(() =>
+    (this.store.me()?.displayName ?? '')
+      .split(' ')
+      .filter((w) => w)
+      .map((w) => w[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase(),
+  );
+
+  /** Logout is a form POST (Spring Security + CSRF), so it can redirect through Keycloak's logout. */
+  protected csrfToken(): string {
+    const m = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
   private readonly router = inject(Router);
   private readonly shortcuts = viewChild.required<ElementRef<HTMLDialogElement>>('shortcuts');
   private readonly search = viewChild.required<ElementRef<HTMLInputElement>>('search');

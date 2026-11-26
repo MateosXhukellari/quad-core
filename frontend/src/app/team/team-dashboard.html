@@ -8,13 +8,8 @@
     <app-live-badge [status]="live.status()" [lastEventAt]="live.lastEventAt()" />
   </header>
 
-  @if (session.me() === undefined) {
+  @if (store.me() === undefined) {
     <div class="skeleton skeleton-block" aria-hidden="true"></div>
-  } @else if (!manager()) {
-    <div class="state" role="alert">
-      <h2 class="state-title">This page is for Line Managers</h2>
-      <p>Your account is not linked to a team. @if (isDev) {While sign-in is not ready, add <code>?as=LINE_MANAGER&amp;manager=Sara%20Neri</code> to the address.}</p>
-    </div>
   } @else {
     <app-needs-you-now heading="Blockers you can remove" [items]="needs()" [loading]="team.isLoading() && !team.hasValue()"
       [error]="team.error() ? 'Your team could not be loaded. The server did not answer.' : null" (retry)="team.reload()"
@@ -22,10 +17,14 @@
 
     <section class="section" aria-labelledby="team-h">
       <div class="section-head">
-        <h2 id="team-h">{{ manager() }}'s team</h2>
+        <h2 id="team-h">@if (linked()) {{{ manager() }}'s team} @else {Everyone onboarding}</h2>
         @if (team.hasValue()) { <span class="meta">{{ members().length }} {{ members().length === 1 ? 'person' : 'people' }} onboarding</span> }
       </div>
 
+      @if (team.hasValue() && !linked()) {
+        <p class="callout callout-warn" data-testid="team-unlinked">No row in the onboarding tracker names {{ manager() }} as manager, so
+          everyone you may see is shown. Ask the PMO to record you as their manager to see only your team.</p>
+      }
       @if (team.isLoading() && !team.hasValue()) {
         <div aria-hidden="true">@for (i of [0, 1]; track i) { <div class="skeleton skeleton-block"></div> }</div>
       } @else if (team.error()) {

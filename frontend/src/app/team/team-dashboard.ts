@@ -1,11 +1,11 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, isDevMode, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin, of, switchMap } from 'rxjs';
+import { forkJoin, map, of, switchMap } from 'rxjs';
 import { Api, CaseAnalysis, Finding, LEVEL_WORD, NextAction, RoleInput, RoleInputType } from '../api';
 import { CAP_TEXT, ReadinessStepper } from '../dashboard/readiness-stepper';
 import { MetaStore, initials } from '../meta.store';
-import { LiveEvents, MeStore } from '../session';
+import { LiveEvents } from '../session';
 import { Flash, LiveBadge, NeedItem, NeedsYouNow, RoleInputContext, RoleInputDialog } from '../ui';
 
 /** Practical blockers a Line Manager can help remove (finding types). */
@@ -35,10 +35,10 @@ function capOf(a: CaseAnalysis): string | null {
 }
 
 /**
- * /team (#71): the Line Manager's own team. A card per person with the readiness workflow, risk and last update; the
+ * dashboard/line-manager (#71): the Line Manager's own team. A card per person with the readiness workflow, risk and last update; the
  * practical blockers they can remove; "Mark blocker resolved" (note required) and "Confirm project and role". Each
- * input shows "Sent to PMO" until the PMO acknowledges it (live `input.acknowledged`). Only their team: the server
- * filters (#59), and the page also keeps to cases whose manager is the signed-in user.
+ * input shows "Sent to PMO" until the PMO acknowledges it (live `input.acknowledged`). Only their team: cases whose
+ * tracker manager is the signed-in user; if none, every case the server allows, with a note saying so.
  */
 @Component({
   selector: 'app-team-dashboard',
@@ -48,27 +48,34 @@ function capOf(a: CaseAnalysis): string | null {
 export class TeamDashboard {
   private readonly api = inject(Api);
   protected readonly store = inject(MetaStore);
-  protected readonly session = inject(MeStore);
   protected readonly live = inject(LiveEvents);
   protected readonly word = LEVEL_WORD;
-  protected readonly isDev = isDevMode();
 
-  protected readonly manager = computed(() => this.session.me()?.managerName ?? null);
+  /** The signed-in Line Manager's name, as the tracker's "Manager" column would spell it. */
+  protected readonly manager = computed(() => this.store.me()?.displayName ?? null);
+  /**
+   * The people whose tracker row names this manager. When no row does (e.g. a generic demo login), every case the
+   * server lets this user see is shown instead, and the page says so (`linked` = false).
+   */
   protected readonly team = rxResource({
     params: () => this.manager(),
     stream: ({ params: manager }) =>
       this.api.cases().pipe(
         switchMap((list) => {
           const mine = list.filter((c) => c.manager === manager);
-          return mine.length ? forkJoin(mine.map((c) => this.api.case(c.caseId))) : of([] as CaseAnalysis[]);
+          const shown = mine.length ? mine : list;
+          return (shown.length ? forkJoin(shown.map((c) => this.api.case(c.caseId))) : of([] as CaseAnalysis[])).pipe(
+            map((cases) => ({ cases, linked: mine.length > 0 })),
+          );
         }),
       ),
   });
+  protected readonly linked = computed(() => (this.team.hasValue() ? this.team.value().linked : true));
 
   protected readonly members = computed<Member[]>(() => {
     if (!this.team.hasValue()) return [];
     const levels = this.store.levels();
-    return this.team.value()
+    return this.team.value().cases
       .map((a) => {
         const blockers = a.findings.filter((f) => BLOCKER_TYPES.includes(f.type));
         return {

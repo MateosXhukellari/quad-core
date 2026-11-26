@@ -11,5 +11,7 @@ public enum FactOrigin {
     /** Derived deterministically from the tracker row. */
     TRACKER,
     /** Deterministic rule / template. */
-    RULE
+    RULE,
+    /** Entered by a logged-in person in the app (e.g. the Technical Lead's technical validation, #24). */
+    HUMAN
 }
