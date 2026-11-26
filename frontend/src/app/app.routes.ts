@@ -1,5 +1,9 @@
 import { Routes } from '@angular/router';
+import { Type } from '@angular/core';
 import { roleGuard, toMyDashboard } from './role-dashboards/role.guard';
+
+/** The placeholder a role dashboard shows until its owner's page replaces it (#24). */
+const placeholder = (): Promise<Type<unknown>> => import('./role-dashboards/role-dashboard').then((m) => m.RoleDashboard);
 
 /** Every page is its own lazy chunk, so the dashboard does not download the case page. */
 export const routes: Routes = [
@@ -22,14 +26,14 @@ export const routes: Routes = [
     title: 'Status meeting · Onboarding Readiness Copilot',
   },
   ...([
-    ['line-manager', 'LINE_MANAGER', 'Line Manager dashboard'],
-    ['hr', 'HR', 'HR dashboard'],
-    ['employee', 'EMPLOYEE', 'My onboarding'],
-  ] as const).map(([path, role, title]) => ({
+    ['line-manager', 'LINE_MANAGER', 'Your team', () => import('./team/team-dashboard').then((m) => m.TeamDashboard)],
+    ['hr', 'HR', 'Start and movement', () => import('./hr/hr-dashboard').then((m) => m.HrDashboard)],
+    ['employee', 'EMPLOYEE', 'My onboarding', () => import('./employee/my-onboarding').then((m) => m.MyOnboarding)],
+  ] as const).map(([path, role, title, load]) => ({
     path: `dashboard/${path}`,
     canActivate: [roleGuard(role)],
     data: { title },
-    loadComponent: () => import('./role-dashboards/role-dashboard').then((m) => m.RoleDashboard),
+    loadComponent: load,
     title: `${title} · Onboarding Readiness Copilot`,
   })),
   {
