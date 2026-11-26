@@ -16,7 +16,7 @@ export const routes: Routes = [
   ...([
     ['coordinator', 'PMO_COORDINATOR', 'PMO Coordinator dashboard', placeholder],
     ['tech-lead', 'TECH_LEAD', 'Technical Lead dashboard', placeholder],
-    ['line-manager', 'LINE_MANAGER', 'Line Manager dashboard', placeholder],
+    ['line-manager', 'LINE_MANAGER', 'Your team', () => import('./team/team-dashboard').then((m) => m.TeamDashboard)],
     ['hr', 'HR', 'Start and movement', () => import('./hr/hr-dashboard').then((m) => m.HrDashboard)],
     ['management', 'MANAGEMENT', 'Management dashboard', placeholder],
     ['employee', 'EMPLOYEE', 'My onboarding', () => import('./employee/my-onboarding').then((m) => m.MyOnboarding)],

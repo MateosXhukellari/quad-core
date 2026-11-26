@@ -1107,3 +1107,19 @@ mark { background: var(--highlight); color: var(--ink-900); padding: 1px 2px; bo
 }
 @media (max-width: 480px) { .hr-kpis { grid-template-columns: 1fr; } }
 .started-why.meta { padding-left: 0; }
+
+/* ---- Line Manager page (dashboard/line-manager, #71) ---- */
+.team-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: var(--s-4); }
+.member { display: flex; flex-direction: column; gap: var(--s-3); scroll-margin-top: var(--s-4); }
+.member:target { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.member-head { display: flex; align-items: center; gap: var(--s-3); }
+.member-who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.member-who h3 { font-size: var(--t-lg); }
+.member .stepper { width: 100%; max-width: 320px; }
+.member-update .tag { margin-left: var(--s-1); }
+.member .sub-h { margin: 0; }
+.blocker-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.blocker-list li { padding: var(--s-2) var(--s-3); background: var(--canvas); border-radius: var(--radius-sm); }
+.member-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: auto; padding-top: var(--s-2); border-top: 1px solid var(--line); }
+.sent-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.sent-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); border-radius: var(--radius-sm); }

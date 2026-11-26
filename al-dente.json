@@ -3,7 +3,7 @@
     "pages": {
       "label": "UI pages",
       "description": "Angular screens: dashboard, case page, actions board, audit log, role dashboards",
-      "paths": ["frontend/src/app/dashboard", "frontend/src/app/case-page", "frontend/src/app/actions", "frontend/src/app/audit", "frontend/src/app/employee", "frontend/src/app/hr"],
+      "paths": ["frontend/src/app/dashboard", "frontend/src/app/case-page", "frontend/src/app/actions", "frontend/src/app/audit", "frontend/src/app/employee", "frontend/src/app/hr", "frontend/src/app/team"],
       "uses": ["ui", "ui-data"]
     },
     "ui": {

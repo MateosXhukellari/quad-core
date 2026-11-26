@@ -1,0 +1,106 @@
+<div class="role-page team-page">
+  <header class="page-head">
+    <div>
+      <h1>Your team</h1>
+      <p>How each person is progressing, and the practical blockers you can help remove. What you send becomes evidence on
+        their case; the PMO decides the official status.</p>
+    </div>
+    <app-live-badge [status]="live.status()" [lastEventAt]="live.lastEventAt()" />
+  </header>
+
+  @if (store.me() === undefined) {
+    <div class="skeleton skeleton-block" aria-hidden="true"></div>
+  } @else {
+    <app-needs-you-now heading="Blockers you can remove" [items]="needs()" [loading]="team.isLoading() && !team.hasValue()"
+      [error]="team.error() ? 'Your team could not be loaded. The server did not answer.' : null" (retry)="team.reload()"
+      emptyText="No practical blockers in your team right now." />
+
+    <section class="section" aria-labelledby="team-h">
+      <div class="section-head">
+        <h2 id="team-h">@if (linked()) {{{ manager() }}'s team} @else {Everyone onboarding}</h2>
+        @if (team.hasValue()) { <span class="meta">{{ members().length }} {{ members().length === 1 ? 'person' : 'people' }} onboarding</span> }
+      </div>
+
+      @if (team.hasValue() && !linked()) {
+        <p class="callout callout-warn" data-testid="team-unlinked">No row in the onboarding tracker names {{ manager() }} as manager, so
+          everyone you may see is shown. Ask the PMO to record you as their manager to see only your team.</p>
+      }
+      @if (team.isLoading() && !team.hasValue()) {
+        <div aria-hidden="true">@for (i of [0, 1]; track i) { <div class="skeleton skeleton-block"></div> }</div>
+      } @else if (team.error()) {
+        <div class="state state-error" role="alert">
+          <h3 class="state-title">Your team could not be loaded</h3>
+          <p>The server did not answer. Nothing was changed.</p>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="team.reload()">Retry</button>
+        </div>
+      } @else if (!members().length) {
+        <div class="state">
+          <h3 class="state-title">Nobody in your team is onboarding</h3>
+          <p>People appear here when the onboarding tracker names you as their manager.</p>
+        </div>
+      } @else {
+        <ul class="team-grid">
+          @for (m of members(); track m.a.employee.caseId) {
+            @let e = m.a.employee;
+            <li class="card member" [id]="'member-' + e.caseId" [attr.data-case]="e.caseId" [appFlash]="m.a.analyzedAt">
+              <div class="member-head">
+                <span class="avatar" aria-hidden="true">{{ m.initials }}</span>
+                <div class="member-who">
+                  <h3>{{ e.name }}</h3>
+                  <span class="meta">{{ e.caseId }} · {{ store.movement(e.movement) }} · @if (e.project) {{{ e.project }}} @else {<span class="missing">no project</span>}</span>
+                </div>
+                <span class="badge" [class]="'badge sev-' + m.a.risk">{{ word[m.a.risk] }} risk</span>
+              </div>
+
+              <app-readiness-stepper [level]="m.a.readiness.suggestedLevel" [cap]="m.cap" />
+
+              <p class="meta member-update">Tracker: <strong>{{ e.trackerStatus }}</strong>, updated
+                <time [attr.datetime]="e.lastUpdate">{{ e.lastUpdate | date: 'd MMM' }}</time>
+                @if (m.a.stale) { <span class="tag tag-warn">stale</span> }</p>
+
+              @if (m.actions.length || m.blockers.length) {
+                <h4 class="sub-h">Blockers</h4>
+                <ul class="blocker-list">
+                  @for (x of m.actions; track x.id) {
+                    <li><span class="badge" [class]="'badge sev-' + x.priority">{{ word[x.priority] }}</span> {{ x.action }}
+                      <span class="meta block">Yours to do · {{ store.dueText(x.dueDate).text }}</span></li>
+                  }
+                  @for (f of m.blockers; track f.id) {
+                    <li><span class="badge" [class]="'badge sev-' + f.severity">{{ word[f.severity] }}</span> {{ f.title }}
+                      <span class="meta block">{{ store.findingType(f.type) }}</span></li>
+                  }
+                </ul>
+              } @else {
+                <p class="ok">No practical blockers.</p>
+              }
+
+              <div class="member-actions">
+                @if (m.blockers.length) {
+                  <app-role-input-dialog [caseId]="e.caseId" type="BLOCKER_RESOLVED" [context]="m.ctx"
+                    [ariaLabel]="'Mark a blocker resolved for ' + e.name" (sent)="onSent($event, m)" />
+                }
+                <app-role-input-dialog [caseId]="e.caseId" type="ROLE_CONFIRMED" [context]="m.ctx" triggerClass="btn btn-quiet btn-sm"
+                  [ariaLabel]="'Confirm project and role for ' + e.name" (sent)="onSent($event, m)" />
+              </div>
+
+              @if (sentFor(e.caseId).length) {
+                <div role="status"><ul class="sent-list" aria-label="Sent to the PMO">
+                  @for (s of sentFor(e.caseId); track s.input.id) {
+                    <li [attr.data-input]="s.input.id" [appFlash]="s.acknowledged">
+                      @if (s.acknowledged) {
+                        <span class="tag tag-ok">✓ Acknowledged by the PMO</span>
+                      } @else {
+                        <span class="tag tag-info">Sent to the PMO · waiting for acknowledgement</span>
+                      }
+                      <span class="meta">{{ s.label }} · <time [attr.datetime]="s.input.createdAt">{{ s.input.createdAt | date: 'HH:mm' }}</time></span>
+                    </li>
+                  }
+                </ul></div>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</div>
