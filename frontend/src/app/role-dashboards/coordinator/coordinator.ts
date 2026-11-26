@@ -1,89 +1,155 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { CaseStore } from '../../meta.store';
-import { Dashboard } from '../../dashboard/dashboard';
-import { Inbox } from './inbox';
-import { InboxStore } from './inbox-store';
+import { Api, CaseSummary } from '../../api';
+import { CaseStore, DecideStore, MetaStore, ToastStore, initials, isNewInfo } from '../../meta.store';
+import { LiveEvents } from '../../session';
+import { CAP_SHORT, capOf } from '../../dashboard/readiness-stepper';
+import { TodayGlance } from './glance';
+import { changedCases } from '../live';
+import { InboxStore, describeInput } from './inbox-store';
+
+/** "Ask Access Support to provision Leo's Helix account (requested 07-Oct, …)" → a ≤ 60-character headline. */
+export function headline(text: string): string {
+  const cut = text.split(/\s[(—–]|[.;]\s/)[0].trim();
+  return cut.length <= 60 ? cut : cut.slice(0, 57).replace(/\s+\S*$/, '') + '…';
+}
 
 /**
- * The PMO coordinator's desk (#65): what needs them now, the live case table (the main dashboard, updating in place)
- * and the inbox of stakeholder inputs to acknowledge. Everything follows #61 live events, no refresh needed.
+ * "Today" (#100 Part 1), the PMO coordinator's start page: one sentence on what to do, readiness at a glance, then
+ * three short queues, each row with one button: Decide (only where it matters, Part 3), Changed since you looked
+ * (the live inbox, #65) and Chase (who holds the open actions). Everything else is one click deeper.
+ * shortcut: computed client-side from /api/cases, /api/audit, /api/inputs and /api/actions; switch to /api/today
+ * (#99, with lastSeenAt) and Nudge (#97) when they land.
  */
 @Component({
   selector: 'app-coordinator',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Dashboard, Inbox],
-  template: `
-    <div class="page-head">
-      <div>
-        <h1>Coordinator desk</h1>
-        <p>Every case and every stakeholder input, as it happens. Acknowledge what came in, then decide.</p>
-      </div>
-      <div class="head-side">
-        <a class="btn btn-secondary" routerLink="/dashboard/coordinator/meeting">Open meeting view</a>
-      </div>
-    </div>
-
-    <div class="top">
-      <section class="now" aria-labelledby="now-h">
-      <h2 id="now-h">Needs you now</h2>
-      <ul>
-        <li><a [routerLink]="[]" [queryParams]="{ flag: 'undecided' }" fragment="cases">
-          <strong class="n">{{ awaiting().length }}</strong> awaiting your decision</a>
-          <span class="meta">{{ awaitingHigh() }} of them high risk</span></li>
-        <li><a href="#inbox" (click)="toInbox($event)"><strong class="n">{{ newInputs() }}</strong> new {{ newInputs() === 1 ? 'input' : 'inputs' }} since you last looked</a>
-          <span class="meta">{{ inbox.list().length }} open in the inbox</span></li>
-        <li><a [routerLink]="[]" [queryParams]="{ flag: 'high' }" fragment="cases"><strong class="n">{{ unowned().length }}</strong> high-risk {{ unowned().length === 1 ? 'case' : 'cases' }} with no next action</a>
-          <span class="meta">@for (c of unowned(); track c.caseId; let last = $last) {{{ c.employee }}{{ last ? '' : ', ' }}} @empty {Every high-risk case has an owner.}</span></li>
-      </ul>
-    </section>
-
-      <aside id="inbox" class="card desk-inbox" aria-labelledby="inbox-h" tabindex="-1">
-        <h2 id="inbox-h">Inbox <span class="count">{{ inbox.list().length }}</span></h2>
-        <app-inbox />
-      </aside>
-    </div>
-
-    <div id="cases">
-      <app-dashboard [q]="q()" [flag]="flag()"><h2 slot="head" class="table-h">Cases, live</h2></app-dashboard>
-    </div>
-  `,
-  styles: `
-    :host { display: block; }
-    .head-side { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
-    .top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 440px); gap: var(--s-4); align-items: start; margin-bottom: var(--s-6); }
-    .now h2 { font-size: var(--t-lg); margin-bottom: var(--s-2); }
-    .now ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
-    .now li { display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-4); background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--radius); }
-    .now a { font-weight: 600; color: var(--ink-900); text-decoration: none; }
-    .now a:hover { color: var(--accent-700); text-decoration: underline; }
-    .n { font-family: var(--font-display); font-size: var(--t-2xl); margin-right: var(--s-1); font-variant-numeric: tabular-nums; }
-    .desk-inbox { max-height: 420px; overflow: auto; overscroll-behavior: contain; }
-    .desk-inbox:focus { outline: none; }
-    .desk-inbox h2 { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-2); }
-    .count { font-size: var(--t-sm); font-family: var(--font-ui); padding: 0 var(--s-2); border-radius: 999px; background: var(--accent-50); color: var(--accent-700); }
-    .table-h { margin-bottom: var(--s-3); }
-    @media (max-width: 900px) { .top { grid-template-columns: minmax(0, 1fr); } .desk-inbox { max-height: none; } }
-  `,
+  imports: [RouterLink, DatePipe, TodayGlance],
+  templateUrl: './today.html',
+  styleUrl: './today.css',
 })
 export class Coordinator {
+  private readonly api = inject(Api);
+  protected readonly store = inject(MetaStore);
+  private readonly toasts = inject(ToastStore);
+  protected readonly decide = inject(DecideStore);
   protected readonly inbox = inject(InboxStore);
-  private readonly cases = inject(CaseStore);
-  /** Bound from the query string; handed to the embedded case table. */
-  readonly q = input<string>();
-  readonly flag = input<string>();
-  /** The previous look, captured before the inbox below records this one. */
-  private readonly prevSeen = this.inbox.lastSeen();
+  protected readonly caseStore = inject(CaseStore);
+  protected readonly cases = this.caseStore.cases;
+  protected readonly actions = rxResource({ stream: () => this.api.actions() });
+  /** Owner role the Chase list is filtered to (query string, set by the Waiting-on bars). */
+  readonly owner = input<string>();
 
-  protected readonly awaiting = computed(() => this.cases.list().filter((c) => !c.officialLevel));
-  protected readonly awaitingHigh = computed(() => this.awaiting().filter((c) => c.risk === 'HIGH').length);
-  protected readonly newInputs = computed(() => this.inbox.list().filter((i) => i.createdAt > this.prevSeen).length);
-  protected readonly unowned = computed(() => this.cases.list().filter((c) => c.risk === 'HIGH' && c.actions === 0));
+  protected readonly changedIds = changedCases(inject(LiveEvents));
+  /** The previous look, captured before this visit records a new one (on leaving the page). */
+  protected readonly prevSeen = this.inbox.lastSeen();
+  protected readonly busy = signal<string | null>(null);
+  /** Rows sliding out after Accept (inbox-zero feel); the reload then removes them. */
+  protected readonly leaving = signal(new Set<string>());
+  protected readonly greeting = new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 18 ? 'Good afternoon' : 'Good evening';
 
-  protected toInbox(e: Event): void {
-    e.preventDefault();
-    const el = document.getElementById('inbox');
-    el?.scrollIntoView({ block: 'start' });
-    el?.focus({ preventScroll: true });
+  constructor() {
+    inject(LiveEvents)
+      .on('case.updated', 'decision.recorded', 'open')
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        this.decide.reload();
+        this.actions.reload();
+      });
+    inject(DestroyRef).onDestroy(() => this.inbox.markSeen());
+  }
+
+  private readonly byId = computed(() => new Map(this.caseStore.list().map((c) => [c.caseId, c])));
+
+  /** Open actions per owner role, the coordinator's own excluded: who to chase. Overdue first. */
+  protected readonly chase = computed(() => {
+    const groups = this.actions.hasValue() ? this.actions.value() : [];
+    return groups
+      .filter((g) => g.ownerRole !== 'PMO_COORDINATOR' && g.actions.length)
+      .map((g) => {
+        const lines = g.actions.map(({ action: a }) => ({ a, due: this.store.dueText(a.dueDate) }));
+        const names = [...new Set(lines.map((l) => l.a.employeeName))];
+        return {
+          role: g.ownerRole,
+          label: g.ownerLabel,
+          n: lines.length,
+          overdue: lines.filter((l) => l.due.overdue).length,
+          who: names.slice(0, 2).join(', ') + (names.length > 2 ? ` +${names.length - 2}` : ''),
+          next: lines.sort((x, y) => x.a.dueDate.localeCompare(y.a.dueDate)).map((l) => ({ ...l, headline: headline(l.a.action) }))[0],
+          text: `Hi ${g.ownerLabel}, a follow-up from the onboarding status meeting. Could you update me on these?\n`
+            + lines.map((l) => `- ${l.a.employeeName} (${l.a.caseId}): ${l.a.action} (${l.due.text})`).join('\n'),
+        };
+      })
+      .sort((x, y) => y.overdue - x.overdue || y.n - x.n);
+  });
+  protected readonly chaseShown = computed(() => (this.owner() ? this.chase().filter((g) => g.role === this.owner()) : this.chase()));
+
+  /* ---------- Decide ---------- */
+  protected readonly decideRows = computed(() =>
+    this.decide.list().map((d) => {
+      const cap = capOf(d.c);
+      return {
+        ...d,
+        initials: initials(d.c.employee),
+        missing: d.c.suggestedLevel === 'CANNOT_ASSESS',
+        tracker: d.c.trackerLevel ? this.store.level(d.c.trackerLevel) : d.c.trackerStatus,
+        cap: cap ? CAP_SHORT[cap] : null,
+      };
+    }),
+  );
+
+  /* ---------- Changed since you looked ---------- */
+  protected readonly changes = computed(() => {
+    const open = this.inbox.list();
+    const openEv = new Set(open.map((i) => i.evidenceId));
+    const level = (l: string) => this.store.level(l);
+    const inputs = open.map((i) => ({
+      key: `in-${i.id}`, at: i.createdAt, caseId: i.caseId, input: i,
+      text: `${this.store.role(i.role)} ${i.authorName} ${describeInput(i, level)}`,
+    }));
+    const events = (this.decide.audit.value() ?? [])
+      .filter((e) => e.caseId && isNewInfo(e) && e.at > this.prevSeen && !openEv.has(e.details.split(' ')[0]))
+      .map((e) => ({
+        key: `ev-${e.id}`, at: e.at, caseId: e.caseId!, input: null,
+        text: `${e.actor} ${describeInput({ type: e.eventType.replace(/^INPUT_/, '') }, level)}`,
+      }));
+    return [...inputs, ...events]
+      .sort((x, y) => y.at.localeCompare(x.at))
+      .map((x) => ({ ...x, employee: this.byId().get(x.caseId)?.employee ?? x.caseId, isNew: x.at > this.prevSeen }));
+  });
+  protected readonly changesShown = computed(() => this.changes().slice(0, 5));
+  protected readonly newCount = computed(() => this.changes().filter((x) => x.isNew).length);
+
+  protected accept(c: CaseSummary): void {
+    this.busy.set(c.caseId);
+    this.api.decide(c.caseId, { type: 'ACCEPT', overrideLevel: null, reason: '', decidedBy: this.store.me()?.displayName ?? 'Coordinator' }).subscribe({
+      next: () => {
+        this.busy.set(null);
+        this.leaving.update((s) => new Set(s).add(c.caseId));
+        this.toasts.show(`Accepted ${c.suggestedLevelLabel} for ${c.employee}. It is now the official readiness.`);
+        setTimeout(() => this.decide.reload(), 300); // let the row slide out first
+      },
+      error: (e: HttpErrorResponse) => {
+        this.busy.set(null);
+        this.toasts.show(
+          e.status === 0 || e.status >= 500
+            ? `Can't record the decision for ${c.employee}: the server on :8080 did not answer. Is the backend running?`
+            : `Can't record the decision for ${c.employee}: ${e.error?.detail ?? `error ${e.status}`}.`,
+          'error',
+        );
+      },
+    });
+  }
+
+  protected copy(text: string): void {
+    void this.toasts.copy(text);
+  }
+
+  /** Summary links move keyboard focus to the section too, not only the scroll position. */
+  protected focus(id: string): void {
+    setTimeout(() => document.getElementById(id)?.focus({ preventScroll: true }));
   }
 }

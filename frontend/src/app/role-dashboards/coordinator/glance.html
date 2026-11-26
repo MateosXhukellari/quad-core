@@ -1,0 +1,66 @@
+<section class="glance" aria-label="Readiness at a glance">
+  <!-- How many are ready? One donut, the only round chart. -->
+  <figure class="card glance-card donut-card">
+    <div class="donut" role="img" [attr.aria-label]="ready() + ' of ' + total() + ' cases ready (Ready with support or better)'">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="donut-track" cx="60" cy="60" r="48" />
+        @if (cases.hasValue() && ready()) {
+          <circle class="donut-value" cx="60" cy="60" r="48"
+                  [style.--ring.px]="ring" [style.--off.px]="ring * (1 - ready() / (total() || 1))" />
+        }
+      </svg>
+      <span class="donut-text" aria-hidden="true">
+        <span class="donut-n mono" [style.--n]="ready()"></span><span class="donut-of">of {{ total() }} ready</span>
+      </span>
+    </div>
+    <figcaption><span class="glance-title">Ready</span><span class="meta">Ready with support or better</span></figcaption>
+  </figure>
+
+  <!-- Where is everyone? Stacked pipeline bar, Missing data first. -->
+  <figure class="card glance-card">
+    <figcaption><span class="glance-title">Pipeline</span><span class="meta">AI-suggested readiness; click a band to see its cases</span></figcaption>
+    <div class="pipe" role="group" [attr.aria-label]="pipelineLabel()">
+      @for (s of pipeline(); track s.i) {
+        <a class="pipe-seg" [class]="'pipe-seg band-' + s.i" [style.flex-grow]="s.n" [routerLink]="['/']" [queryParams]="{ band: s.i }"
+           [attr.aria-label]="s.name + ': ' + s.n + (s.n === 1 ? ' case' : ' cases')" [style.--i]="$index">{{ s.n }}</a>
+      } @empty {
+        <span class="skeleton pipe-skel" aria-hidden="true"></span>
+      }
+    </div>
+    <ul class="pipe-legend">
+      @for (s of pipeline(); track s.i) {
+        <li><span class="swatch" [class]="'swatch band-' + s.i" aria-hidden="true"></span>{{ s.name }} <strong class="mono">{{ s.n }}</strong></li>
+      }
+    </ul>
+  </figure>
+
+  <!-- Who is holding things up? Open actions per owner, overdue part in red (and in words). -->
+  <figure class="card glance-card">
+    <figcaption><span class="glance-title">Waiting on</span><span class="meta">Open actions by owner</span></figcaption>
+    @if (state() === 'ok') {
+      <ul class="bars">
+        @for (g of chase().slice(0, 5); track g.role) {
+          <li>
+            <a class="bar-row" [routerLink]="[]" [queryParams]="{ owner: owner() === g.role ? null : g.role }" fragment="chase"
+               [attr.aria-current]="owner() === g.role ? 'true' : null" (click)="focus('chase')"
+               [attr.aria-label]="g.label + ': ' + g.n + ' open, ' + g.overdue + ' overdue. Show in Chase.'">
+              <span class="bar-label">{{ g.label }}</span>
+              <span class="bar-track" aria-hidden="true">
+                <span class="bar" [style.width.%]="(g.n / chaseMax()) * 100" [style.--i]="$index">
+                  @if (g.overdue) { <span class="bar-overdue" [style.width.%]="(g.overdue / g.n) * 100"></span> }
+                </span>
+              </span>
+              <span class="bar-n mono" aria-hidden="true">{{ g.n }}@if (g.overdue) {<span class="overdue-n"> · {{ g.overdue }} late</span>}</span>
+            </a>
+          </li>
+        } @empty {
+          <li class="meta">Nobody to wait on: no open actions outside your own.</li>
+        }
+      </ul>
+    } @else if (state() === 'error') {
+      <p class="meta">Can't load the actions. <button type="button" class="btn btn-quiet btn-sm" (click)="retry.emit()">Retry</button></p>
+    } @else {
+      @for (k of [1, 2, 3]; track k) { <span class="skeleton skeleton-line" aria-hidden="true"></span> }
+    }
+  </figure>
+</section>

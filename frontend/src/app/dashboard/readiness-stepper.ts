@@ -1,5 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { LucideCheck, LucideLock } from '@lucide/angular';
+import { CaseSummary } from '../api';
 import { MetaStore } from '../meta.store';
 
 /** The five readiness bands the coordinator reasons in; every backend level falls in exactly one. */
@@ -17,6 +18,22 @@ export const CAP_TEXT = {
   R5: 'Capped: access not usable, so at most Supported Execution until access is confirmed (rule R5)',
   R6: 'Capped: no technical-owner validation, so at most Ready with Support (rule R6)',
 } as const;
+
+/** The same caps as a short tag for compact rows (#100 Part 2). */
+export const CAP_SHORT: Record<string, string> = {
+  [CAP_TEXT.R1]: 'Capped: no project', [CAP_TEXT.R2]: 'Capped: blocked, no reason', [CAP_TEXT.R5]: 'Capped: access',
+  [CAP_TEXT.R6]: 'Capped: no TL validation',
+};
+
+/**
+ * Which readiness rule caps this row, from the row's flags (the full rule trail is on the case page).
+ * R1 no project, R2 blocked without a reason, R5 access not usable.
+ */
+export function capOf(c: CaseSummary): string | null {
+  if (!c.project) return CAP_TEXT.R1;
+  if (c.trackerStatus.toLowerCase() === 'blocked' && c.suggestedLevel === 'CANNOT_ASSESS') return CAP_TEXT.R2;
+  return c.blocked ? CAP_TEXT.R5 : null;
+}
 
 export const band = (level: string | null | undefined) => (level ? BANDS.findIndex((b) => b.levels.includes(level)) : -1);
 

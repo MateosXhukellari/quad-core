@@ -9,7 +9,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { Api, CaseSummary, LEVEL_WORD } from '../api';
 import { CaseStore, MetaStore, ToastStore, initials } from '../meta.store';
-import { CAP_TEXT, ReadinessStepper } from './readiness-stepper';
+import { ReadinessStepper, capOf } from './readiness-stepper';
 import { LiveEvent, LiveEvents, changedCases } from '../role-dashboards/live';
 import { describeInput } from '../role-dashboards/coordinator/inbox-store';
 
@@ -41,16 +41,6 @@ const CHIPS: { flag: Flag; label: string }[] = [
 ];
 
 const RISK_RANK = { HIGH: 0, MEDIUM: 1, LOW: 2 };
-
-/**
- * Which readiness rule caps this row, from the row's flags (the full rule trail is on the case page).
- * R1 no project, R2 blocked without a reason, R5 access not usable.
- */
-function capOf(c: CaseSummary): string | null {
-  if (!c.project) return CAP_TEXT.R1;
-  if (c.trackerStatus.toLowerCase() === 'blocked' && c.suggestedLevel === 'CANNOT_ASSESS') return CAP_TEXT.R2;
-  return c.blocked ? CAP_TEXT.R5 : null;
-}
 
 /**
  * The coordinator's first screen: five counts that double as filters, then every case in a sortable table with its

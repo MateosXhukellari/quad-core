@@ -11,7 +11,7 @@ const VERB: Record<string, string> = {
   READINESS_VALIDATED: 'validated readiness', KT_PLAN: 'defined a KT plan', ACCESS_CONFIRMED: 'confirmed access',
   QUESTION: 'asked a question', BLOCKER_RESOLVED: 'marked a blocker as resolved', ROLE_CONFIRMED: 'confirmed project and role',
   START_CONFIRMED: 'confirmed the start', INFO_MISSING: 'flagged missing information',
-  BLOCKER_NOTE: 'added a note on a practical blocker',
+  BLOCKER_NOTE: 'added a note on a practical blocker', TECH_VALIDATION: 'validated readiness',
 };
 
 /**

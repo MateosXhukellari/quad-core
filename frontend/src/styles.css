@@ -31,6 +31,11 @@
   --info: #175CD3; --info-bg: #EFF8FF;
   --neutral: #344054; --neutral-bg: #F2F4F7;
   --highlight: #FEF0C7; /* quote highlight in the evidence rail, with ink-900 text */
+  /* Readiness ramp for charts (#100): one hue, lighter = earlier. Missing data uses --neutral-bg. Ink pairs are AA. */
+  --ramp-1: #D1E0FF; --ramp-1-ink: #0F172A;
+  --ramp-2: #84ADFF; --ramp-2-ink: #0F172A;
+  --ramp-3: #1570EF; --ramp-3-ink: #FFFFFF;
+  --ramp-4: #194185; --ramp-4-ink: #FFFFFF;
 
   /* Spacing: 4px base */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
@@ -67,6 +72,8 @@
   --info: #8FB4FF; --info-bg: #13233F;
   --neutral: #D0D5DD; --neutral-bg: #232D3D;
   --highlight: #5C4A12;
+  --ramp-1: #1B2A4A; --ramp-1-ink: #F2F4F7; --ramp-2: #2B4A8A; --ramp-2-ink: #F2F4F7;
+  --ramp-3: #7EA6FF; --ramp-3-ink: #0B1220; --ramp-4: #C7D7FE; --ramp-4-ink: #0B1220;
   --shadow-panel: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .45);
   color-scheme: dark;
 }
