@@ -57,6 +57,7 @@
                   }
                   @if (d.cap && !d.missing) { · <span class="tag">{{ d.cap }}</span> }
                   @if (d.c.risk === 'HIGH') { · <span class="risk-high">High risk</span> }
+                  @if (d.ev; as ev) { · <a class="ev-link mono" [routerLink]="['/cases', d.c.caseId]" [queryParams]="{ ev }" [attr.aria-label]="'Open evidence ' + ev + ' for ' + d.c.employee" translate="no">{{ ev }}</a> }
                 </p>
               </div>
               <div class="row-actions">

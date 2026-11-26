@@ -46,6 +46,8 @@
   font-family: var(--font-mono); font-size: var(--t-xs); font-weight: 600; line-height: 1.5;
 }
 .risk-high { color: var(--risk-high); font-weight: 500; }
+.ev-link { position: relative; padding: 0 5px; border: 1px solid var(--line-strong); border-radius: 4px; font-size: var(--t-xs); color: var(--accent-700); text-decoration: none; }
+.ev-link:hover { border-color: var(--accent); background: var(--accent-50); }
 .all-clear { padding: var(--s-4) var(--s-2); color: var(--ink-600); font-size: var(--t-sm); }
 .all-clear strong { color: var(--ink-900); }
 .row-skel { display: block; height: 44px; margin: var(--s-2) 0; border-radius: var(--radius-sm); }
@@ -62,3 +64,4 @@
   .row-title, .clamp { white-space: normal; }
   .row-actions { width: 100%; justify-content: flex-end; }
 }
+.ev-link::after { content: ""; position: absolute; inset: -12px -4px; }

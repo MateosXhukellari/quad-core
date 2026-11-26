@@ -3,7 +3,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Api, CaseSummary, RoleInput } from '../../api';
+import { catchError, forkJoin, map, of } from 'rxjs';
+import { Api, CaseAnalysis, CaseSummary, RoleInput } from '../../api';
 import { CaseStore, DecideStore, MetaStore, ToastStore, headline, initials, isNewInfo } from '../../meta.store';
 import { LiveEvents } from '../../session';
 import { CAP_SHORT, capOf } from '../../dashboard/readiness-stepper';
@@ -82,11 +83,20 @@ export class Coordinator {
   protected readonly chaseShown = computed(() => (this.owner() ? this.chase().filter((g) => g.role === this.owner()) : this.chase()));
 
   /* ---------- Decide ---------- */
+  /** The one evidence item behind each Decide row (opens in the case's evidence rail); cached analyses, fetched in parallel. */
+  private readonly decideIds = computed(() => this.decide.list().map((d) => d.c.caseId).join(','));
+  private readonly evidence = rxResource({
+    params: () => this.decideIds() || undefined,
+    stream: ({ params }) =>
+      forkJoin(Object.fromEntries(params.split(',').map((id) => [id, this.api.case(id).pipe(map(keyEvidence), catchError(() => of(null)))]))),
+  });
+
   protected readonly decideRows = computed(() =>
     this.decide.list().map((d) => {
       const cap = capOf(d.c);
       return {
         ...d,
+        ev: this.evidence.value()?.[d.c.caseId] ?? null,
         initials: initials(d.c.employee),
         missing: d.c.suggestedLevel === 'CANNOT_ASSESS',
         tracker: d.c.trackerLevel ? this.store.level(d.c.trackerLevel) : d.c.trackerStatus,
@@ -156,4 +166,10 @@ export class Coordinator {
   protected focus(id: string): void {
     setTimeout(() => document.getElementById(id)?.focus({ preventScroll: true }));
   }
+}
+
+/** The evidence that best explains why the case needs a decision: the conflict's winning claim, else the top finding's. */
+function keyEvidence(a: CaseAnalysis): string | null {
+  const finding = [...a.findings].sort((x, y) => +(y.severity === 'HIGH') - +(x.severity === 'HIGH'))[0];
+  return a.conflicts[0]?.winning.evidenceId ?? finding?.evidenceIds[0] ?? a.readiness.supportingEvidence[0]?.evidenceId ?? null;
 }
