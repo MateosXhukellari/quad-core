@@ -86,6 +86,8 @@ class TodayTest {
         String body = mvc.perform(pmo(get("/api/today"))).andReturn().getResponse().getContentAsString();
         List<String> headlines = JsonPath.read(body, "$..headline");
         org.assertj.core.api.Assertions.assertThat(headlines).isNotEmpty().allMatch(h -> h.length() <= 80);
+        org.assertj.core.api.Assertions.assertThat(JsonPath.<List<String>>read(body, "$.decide[?(@.caseId == 'ONB-005')].headline"))
+                .singleElement().asString().startsWith("Conflicting claims: ").doesNotContain("tracker says");
         mvc.perform(as(get("/api/today"), "management", Role.MANAGEMENT)).andExpect(status().isForbidden());
     }
 
