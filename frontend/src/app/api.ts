@@ -387,6 +387,11 @@ export class Api {
     return this.http.get<Me>('/api/me');
   }
 
+  /** #95: a masked CSRF token for a plain form POST (Log out); the raw cookie only works as a header. */
+  csrf(): Observable<{ parameterName: string; token: string }> {
+    return this.http.get<{ parameterName: string; token: string }>('/api/csrf');
+  }
+
   /** TECH_LEAD: technical validation of readiness, recorded as evidence (not the final decision). */
   validate(caseId: string, level: string, note: string): Observable<CaseAnalysis> {
     return this.http.post<CaseAnalysis>(`/api/cases/${caseId}/technical-validations`, { level, note });
