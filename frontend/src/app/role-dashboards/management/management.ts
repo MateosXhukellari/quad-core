@@ -1,4 +1,4 @@
-import { DatePipe, LowerCasePipe, PercentPipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -12,6 +12,7 @@ import { LiveBadge, LiveEvents, changedCases } from '../live';
 /** Shades of the one accent for the ordinal readiness bands (never a rainbow); band 0 is neutral. */
 const BAND_FILL = ['var(--neutral-bg)', 'color-mix(in srgb, var(--accent) 25%, var(--surface))', 'color-mix(in srgb, var(--accent) 50%, var(--surface))', 'color-mix(in srgb, var(--accent) 75%, var(--surface))', 'var(--accent)'];
 const RISKS: Severity[] = ['HIGH', 'MEDIUM', 'LOW'];
+const LOW_WORD: Record<Severity, string> = { HIGH: 'high', MEDIUM: 'medium', LOW: 'low' };
 
 /**
  * Management (#68): readiness, risks, delays and where to intervene, read-only. Numbers come from /api/overview (#62);
@@ -20,7 +21,7 @@ const RISKS: Severity[] = ['HIGH', 'MEDIUM', 'LOW'];
 @Component({
   selector: 'app-management',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, LowerCasePipe, PercentPipe, ReadinessStepper, LiveBadge, LucideCalendarX, LucideClock, LucideGauge, LucideTriangleExclamationPoint],
+  imports: [RouterLink, DatePipe, ReadinessStepper, LiveBadge, LucideCalendarX, LucideClock, LucideGauge, LucideTriangleExclamationPoint],
   templateUrl: './management.html',
   styleUrl: './management.css',
 })
@@ -39,6 +40,7 @@ export class Management {
   protected readonly changed = changedCases(this.live);
   protected readonly word = LEVEL_WORD;
   protected readonly risks = RISKS;
+  protected readonly low = LOW_WORD;
 
   protected readonly ov = computed(() => (this.overview.hasValue() ? this.overview.value() : null));
   protected readonly cases = this.caseStore.list;
@@ -59,7 +61,7 @@ export class Management {
   protected readonly ready = computed(() => {
     const ov = this.ov();
     const n = this.bands().filter((b) => b.i >= 3).reduce((s, b) => s + b.n, 0);
-    return { n, share: ov?.totalCases ? n / ov.totalCases : 0 };
+    return { n, pct: ov?.totalCases ? Math.round((n / ov.totalCases) * 100) : 0 };
   });
 
   protected readonly projects = computed(() => {

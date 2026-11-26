@@ -50,7 +50,7 @@
   <nav class="kpis" aria-label="Headline numbers">
     <a class="kpi" [routerLink]="[]" [queryParams]="{ show: show() === 'ready' ? null : 'ready' }" [attr.aria-current]="show() === 'ready' ? 'true' : null">
       <span class="kpi-icon" aria-hidden="true"><svg lucideGauge [size]="20"></svg></span>
-      <span class="kpi-text"><span class="kpi-num">{{ ready().share | percent }}</span>
+      <span class="kpi-text"><span class="kpi-num">{{ ready().pct }}%</span>
         <span class="kpi-label">Ready with support or better ({{ ready().n }} of {{ o.totalCases }})</span></span>
     </a>
     <a class="kpi kpi-high" [routerLink]="[]" [queryParams]="{ show: show() === 'high' ? null : 'high' }" [attr.aria-current]="show() === 'high' ? 'true' : null">
@@ -137,7 +137,7 @@
       <h3 class="sub">By risk</h3>
       <p class="risk-row">
         @for (r of risks; track r) {
-          <a [routerLink]="[]" [queryParams]="{ show: 'risk:' + r }" [class]="'badge sev-' + r">{{ o.byRisk[r] ?? 0 }} {{ word[r] | lowercase }} risk</a>
+          <a [routerLink]="[]" [queryParams]="{ show: 'risk:' + r }" [class]="'badge sev-' + r">{{ o.byRisk[r] ?? 0 }} {{ low[r] }} risk</a>
         }
       </p>
     </section>

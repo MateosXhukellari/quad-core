@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { LucideBell, LucideCircleQuestionMark, LucideHistory, LucideLayoutDashboard, LucideListTodo, LucideMenu, LucideMoon, LucideSearch, LucideSun, LucideX } from '@lucide/angular';
+import { LucideBell, LucideCircleQuestionMark, LucideHistory, LucideLayoutDashboard, LucideListTodo, LucideMenu, LucideMoon, LucidePresentation, LucideSearch, LucideSun, LucideX } from '@lucide/angular';
 import { filter } from 'rxjs';
 import { CaseStore, MetaStore, ToastStore } from './meta.store';
 
@@ -15,7 +15,7 @@ const THEME_KEY = 'copilot.theme';
  */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, LucideBell, LucideCircleQuestionMark, LucideHistory, LucideLayoutDashboard, LucideListTodo, LucideMenu, LucideMoon, LucideSearch, LucideSun, LucideX],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, LucideBell, LucideCircleQuestionMark, LucideHistory, LucideLayoutDashboard, LucideListTodo, LucideMenu, LucideMoon, LucidePresentation, LucideSearch, LucideSun, LucideX],
   host: { '(document:keydown)': 'onKey($event)' },
   template: `
     <a class="skip-link" href="#main" (click)="skip($event)">Skip to main content</a>
@@ -42,6 +42,10 @@ const THEME_KEY = 'copilot.theme';
       <nav class="side-nav" aria-label="Main">
         <a routerLink="/my-dashboard" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="navOpen.set(false)" data-testid="my-dashboard">
           <svg lucideLayoutDashboard [size]="20"></svg><span>My dashboard</span><span class="nav-dot" aria-hidden="true"></span></a>
+        @if (store.me()?.roles?.includes('PMO_COORDINATOR')) {
+        <a routerLink="/dashboard/coordinator/meeting" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="navOpen.set(false)" data-testid="meeting-view">
+          <svg lucidePresentation [size]="20"></svg><span>Meeting view</span><span class="nav-dot" aria-hidden="true"></span></a>
+        }
         <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="navOpen.set(false)" [routerLinkActiveOptions]="exact">
           <svg lucideLayoutDashboard [size]="20"></svg><span>Cases</span><span class="nav-dot" aria-hidden="true"></span></a>
         @if (store.can('actions:read')) {
