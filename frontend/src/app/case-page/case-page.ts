@@ -5,8 +5,9 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { Observable, catchError, of, switchMap, throwError } from 'rxjs';
-import { AccessRecord, AccessState, Api, CaseAnalysis, CaseSummary, ChecklistResult, LEVEL_WORD, NextAction, ORIGIN_LABEL, Origin } from '../api';
+import { AccessRecord, AccessState, Api, CaseAnalysis, CaseSummary, ChecklistResult, LEVEL_WORD, NextAction } from '../api';
 import { MetaStore, ToastStore } from '../meta.store';
+import { AiTrace, OriginBadge } from './ai-trace';
 import { firstQuote } from './cite.pipe';
 import { ConflictCard } from './conflict-card';
 import { EvidencePanel } from './evidence-panel';
@@ -37,7 +38,7 @@ const CHECKLIST_WORD: Record<ChecklistResult['status'], string> = { CONFIRMED: '
  */
 @Component({
   selector: 'app-case-page',
-  imports: [RouterLink, DatePipe, EvidencePanel, EvidenceTimeline, ReviewPanel, ReadinessLadder, ConflictCard, CitedText, EvChip],
+  imports: [RouterLink, DatePipe, AiTrace, OriginBadge, EvidencePanel, EvidenceTimeline, ReviewPanel, ReadinessLadder, ConflictCard, CitedText, EvChip],
   providers: [EvidenceRail],
   templateUrl: './case-page.html',
 })
@@ -119,10 +120,6 @@ export class CasePage {
         this.router.navigate(['/cases', e.caseId], { replaceUrl: true, queryParamsHandling: 'preserve' });
       }
     });
-  }
-
-  protected origin(o: Origin | null | undefined): string {
-    return o ? ORIGIN_LABEL[o] : '';
   }
 
   protected reached(a: AccessRecord, step: AccessState): boolean {

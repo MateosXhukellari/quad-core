@@ -29,7 +29,7 @@ function splitRule(rule: string): { code: string; text: string } {
   template: `
     <div class="ladder-top">
       <div>
-        <p class="label-sm">AI suggests</p>
+        <p class="label-sm">AI suggests <span class="origin origin-rule" title="The level is set by rules R1 to R7 from the extracted facts; the AI only extracts facts and writes the rationale">Rule-based level</span></p>
         <p class="ladder-level">{{ suggestedLabel() }}</p>
       </div>
       <div class="confidence" [attr.data-level]="readiness().confidence">

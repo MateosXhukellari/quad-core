@@ -81,16 +81,22 @@
       </nav>
 
       <section id="readiness" class="section card" aria-labelledby="readiness-h">
-        <h2 id="readiness-h">Readiness</h2>
+        <div class="section-head">
+          <h2 id="readiness-h">Readiness</h2>
+          <app-ai-trace [analysis]="d" />
+        </div>
         <app-readiness-ladder [readiness]="d.readiness" [findings]="d.findings" [decided]="official()?.decidedLevel" />
         @if (d.readiness.rationale) {
           <p class="explanation"><app-cited [text]="d.readiness.rationale" />
-            <span class="origin origin-rule">{{ origin(d.readiness.rationaleOrigin) }}</span></p>
+            <app-origin [origin]="d.readiness.rationaleOrigin" /></p>
         }
       </section>
 
       <section id="wrong" class="section" aria-labelledby="wrong-h">
-        <h2 id="wrong-h">What's wrong or missing</h2>
+        <div class="section-head">
+          <h2 id="wrong-h">What's wrong or missing</h2>
+          <app-origin origin="RULE" />
+        </div>
         @if (d.findings.length) {
           <ul class="findings card">
             @for (f of d.findings; track f.id) {
@@ -117,7 +123,7 @@
           <h2 id="conflicts-h">Conflicting updates</h2>
           @for (c of d.conflicts; track c.id) {
             <app-conflict-card [conflict]="c">
-              <span slot="origin" class="origin origin-rule">{{ origin(c.explanationOrigin) }}</span>
+              <app-origin slot="origin" [origin]="c.explanationOrigin" />
             </app-conflict-card>
           }
         </section>
@@ -147,7 +153,7 @@
                     Copy draft
                   </button>
                   <details class="draft-box">
-                    <summary>Read the draft to {{ x.ownerLabel }} <span class="origin origin-rule">{{ origin(x.draftOrigin) }}</span></summary>
+                    <summary>Read the draft to {{ x.ownerLabel }} <app-origin [origin]="x.draftOrigin" /></summary>
                     <label class="sr-only" [for]="'draft-' + x.id">Draft message to {{ x.ownerLabel }}</label>
                     <textarea class="draft" [id]="'draft-' + x.id" readonly rows="9" tabindex="0">{{ x.draftMessage }}</textarea>
                   </details>
@@ -211,20 +217,6 @@
         <h2 id="evidence-h">Evidence timeline</h2>
         <p class="section-lead">Every source the analysis used, oldest first. Open any item to read it.</p>
         <app-evidence-timeline [evidence]="d.evidence" [stale]="d.stale" />
-        <details class="trace">
-          <summary>AI trace ({{ d.traces.length }} calls, mode {{ d.aiMode }}, analysed {{ d.analyzedAt }})</summary>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Agent</th><th>Model</th><th>Prompt</th><th>Outcome</th><th class="num">ms</th><th>Detail</th></tr></thead>
-              <tbody>
-                @for (t of d.traces; track $index) {
-                  <tr><td>{{ t.agent }}</td><td>{{ t.model }}</td><td>{{ t.promptVersion }}</td><td>{{ t.outcome }}</td>
-                    <td class="num">{{ t.latencyMs }}</td><td>{{ t.detail }}</td></tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </details>
       </section>
 
       <!-- ===== checklist ===== -->
