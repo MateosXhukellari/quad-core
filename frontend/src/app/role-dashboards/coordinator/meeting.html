@@ -207,6 +207,8 @@
         <h2 id="lvl-h">Where to intervene</h2>
         <p class="meta">Risk by AI-suggested readiness; high risk and not ready is where to act. Select a person to open the case.</p>
         <app-risk-matrix [cases]="cases()" />
+        <h3 class="sub">Is it getting stale?</h3>
+        <app-stale-strip [cases]="cases()" />
         <h3 class="sub">By project</h3>
         <ul class="proj">
           @for (p of projectBars(); track p.name) {

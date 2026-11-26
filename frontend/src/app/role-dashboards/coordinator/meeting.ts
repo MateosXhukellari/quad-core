@@ -11,6 +11,7 @@ import { LiveEvents, changedCases } from '../live';
 import { AgendaItem, AssignedAction, Present } from './present';
 import { HeadlinePipe } from '../../ui';
 import { RiskMatrix } from '../risk-matrix';
+import { StaleStrip } from '../stale-strip';
 
 type Group = 'blocked' | 'risk' | 'track' | 'ready';
 const GROUPS: { key: Group; label: string; hint: string }[] = [
@@ -41,7 +42,7 @@ export function followUpText(ov: Overview, role: (code: string) => string, date:
 @Component({
   selector: 'app-meeting',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, HeadlinePipe, RiskMatrix, ReadinessStepper, Present, LucideCheck, LucideCopy, LucideGavel, LucideMail, LucidePresentation, LucidePrinter, LucideTriangleExclamationPoint],
+  imports: [RouterLink, DatePipe, HeadlinePipe, RiskMatrix, StaleStrip, ReadinessStepper, Present, LucideCheck, LucideCopy, LucideGavel, LucideMail, LucidePresentation, LucidePrinter, LucideTriangleExclamationPoint],
   templateUrl: './meeting.html',
   styleUrl: './meeting.css',
 })
