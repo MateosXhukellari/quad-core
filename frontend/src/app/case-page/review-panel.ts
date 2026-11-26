@@ -1,8 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { catchError, map, of, switchMap } from 'rxjs';
+import { catchError, map, of } from 'rxjs';
 import { Api, DecisionType, ReviewState } from '../api';
 import { MetaStore } from '../meta.store';
 
@@ -106,7 +105,9 @@ export class ReviewPanel {
 
   readonly caseId = input.required<string>();
   readonly suggestedLevel = input.required<string>();
-  /** Emitted after a decision is saved, so the page can refresh the official status. */
+  /** Decisions and audit for the case, loaded by the page in parallel with the analysis. */
+  readonly state = input<ReviewState | undefined>();
+  /** Emitted after a decision is saved, so the page reloads the review state. */
   readonly decided = output<void>();
 
   protected readonly label = DECISION_LABEL;
@@ -118,12 +119,6 @@ export class ReviewPanel {
   protected readonly error = signal<string | null>(null);
   protected readonly saved = signal<string | null>(null);
 
-  private readonly reload = signal(0);
-  protected readonly state = toSignal(
-    toObservable(computed(() => ({ id: this.caseId(), n: this.reload() }))).pipe(
-      switchMap(({ id }) => this.api.review(id).pipe(catchError(() => of<ReviewState | null>(null)))),
-    ),
-  );
 
   protected submit(): void {
     const type = this.type();
@@ -157,7 +152,6 @@ export class ReviewPanel {
         this.type.set('');
         this.level.set('');
         this.reason.set('');
-        this.reload.update((n) => n + 1);
         this.decided.emit();
       });
   }

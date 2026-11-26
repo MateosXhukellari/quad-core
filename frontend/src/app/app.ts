@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { MetaStore } from './meta.store';
+import { MetaStore, ToastStore } from './meta.store';
 
 /** Page chrome: top bar with navigation, the "as-of" date and the AI-mode badge. */
 @Component({
@@ -39,8 +39,15 @@ import { MetaStore } from './meta.store';
       Suggestions only. The official readiness status changes only through a coordinator decision.
       Every claim cites its evidence.
     </footer>
+    <div class="toasts" role="status" aria-live="polite">
+      @for (t of toasts.toasts(); track t.id) {
+        <p class="toast" [class.toast-error]="t.tone === 'error'">{{ t.text }}
+          <button type="button" class="toast-close" (click)="toasts.dismiss(t.id)" aria-label="Dismiss">✕</button></p>
+      }
+    </div>
   `,
 })
 export class App {
   protected readonly store = inject(MetaStore);
+  protected readonly toasts = inject(ToastStore);
 }

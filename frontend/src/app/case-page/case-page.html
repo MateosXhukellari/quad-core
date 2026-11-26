@@ -1,23 +1,26 @@
 <p class="crumbs"><a routerLink="/">← All cases</a></p>
 
-@switch (load().state) {
-  @case ('loading') { <p class="status">Analysing case…</p> }
-  @case ('missing') { <p class="status error" role="alert">No case “{{ id() }}”.</p> }
-  @case ('error') { <p class="status error" role="alert">Could not load the case. Is the server running?</p> }
+@if (analysis.error()) {
+  <p class="status error" role="alert">Can't reach the server on :8080. Is the backend running?
+    <button type="button" (click)="analysis.reload()">Retry</button></p>
+} @else if (analysis.isLoading()) {
+  <p class="status">Analysing case…</p>
+} @else if (!detail()?.employee) {
+  <p class="status error" role="alert">No case “{{ id() }}”. Check the link, or pick the case from the dashboard.</p>
 }
 
 @if (detail(); as d) {
-  @let s = d.summary;
+  @if (d.employee; as s) {
   <div class="case-layout" [class.with-panel]="selected()">
     <div class="case-main">
 
       <!-- ===== header ===== -->
       <section class="case-head">
         <div>
-          <h1>{{ s.employee }} <span class="badge" [class]="'sev-' + s.risk">{{ s.risk }} risk</span></h1>
+          <h1>{{ s.name }} <span class="badge" [class]="'sev-' + d.risk">{{ d.risk }} risk</span></h1>
           <p class="sub case-facts">
             <span>{{ s.caseId }}</span>
-            <span>{{ s.movement }}</span>
+            <span>{{ store.movement(s.movement) }}</span>
             <span>start {{ s.startDate }}</span>
             <span>project @if (s.project) { <strong>{{ s.project }}</strong> } @else { <span class="missing">missing</span> }</span>
             <span>manager @if (s.manager) { <strong>{{ s.manager }}</strong> } @else { <span class="missing">missing</span> }</span>
@@ -27,17 +30,16 @@
           <div class="compare-box">
             <span class="compare-label">Tracker says</span>
             <span class="compare-value">{{ s.trackerStatus }}</span>
-            <span class="sub">updated {{ s.lastUpdate }} @if (s.stale) { <span class="chip chip-stale">stale</span> }</span>
+            <span class="sub">updated {{ s.lastUpdate }} @if (d.stale) { <span class="chip chip-stale">stale</span> }</span>
           </div>
           <div class="compare-box compare-ai">
             <span class="compare-label">AI suggests</span>
             <span class="compare-value">{{ store.level(d.readiness.suggestedLevel) }}</span>
-            <span class="sub">confidence {{ d.readiness.confidence }}
-              @if (s.mismatch) { <span class="chip chip-mismatch">differs from tracker</span> }</span>
+            <span class="sub">confidence {{ d.readiness.confidence }}</span>
           </div>
           <div class="compare-box compare-official">
             <span class="compare-label">Official (human)</span>
-            <span class="compare-value">{{ s.officialLevel ? store.level(s.officialLevel) : 'Not decided' }}</span>
+            <span class="compare-value">{{ official()?.decidedLevel ? store.level(official()?.decidedLevel) : 'Not decided' }}</span>
             <a class="sub" [routerLink]="[]" fragment="decision">decide below</a>
           </div>
         </div>
@@ -50,7 +52,7 @@
         <a [routerLink]="[]" fragment="decision">Decision</a>
         <a [routerLink]="[]" fragment="access">Access ({{ d.access.length }})</a>
         <a [routerLink]="[]" fragment="actions">Next actions ({{ d.actions.length }})</a>
-        <a [routerLink]="[]" fragment="checklist">Checklist ({{ s.checklistConfirmed }}/{{ s.checklistTotal }})</a>
+        <a [routerLink]="[]" fragment="checklist">Checklist ({{ checklistDone() }}/{{ d.checklist.length }})</a>
         <a [routerLink]="[]" fragment="evidence">Evidence ({{ d.evidence.length }})</a>
       </nav>
 
@@ -109,6 +111,13 @@
               }
             </div>
             <p class="rule"><strong>Rule:</strong> {{ c.ruleApplied }}</p>
+            @if (c.note) {
+              <p class="conflict-note" role="note">
+                @for (seg of c.note | cite; track $index) {
+                  @if (seg.ref) { <button type="button" class="ev-chip" (click)="open(seg.ref)">{{ seg.ref }}</button> } @else { {{ seg.text }} }
+                }
+              </p>
+            }
             @if (c.explanation) {
               <p class="explanation">
                 @for (seg of c.explanation | cite; track $index) {
@@ -175,7 +184,7 @@
         </div>
       </section>
 
-      <app-review-panel [caseId]="s.caseId" [suggestedLevel]="d.readiness.suggestedLevel" (decided)="refresh()" />
+      <app-review-panel [caseId]="s.caseId" [suggestedLevel]="d.readiness.suggestedLevel" [state]="review.value()" (decided)="review.reload()" />
 
       <!-- ===== access ===== -->
       <section id="access">
@@ -239,8 +248,8 @@
               </div>
             </div>
             <label class="draft-label" [for]="'draft-' + x.id">Draft message <span class="origin">{{ origin(x.draftOrigin) }} · never sent automatically</span></label>
-            <textarea class="draft" [id]="'draft-' + x.id" readonly rows="8">{{ x.draftMessage }}</textarea>
-            <button type="button" (click)="copy(x)">{{ copied() === x.id ? '✔ Copied' : 'Copy draft' }}</button>
+            <textarea class="draft" [id]="'draft-' + x.id" readonly rows="8" tabindex="0">{{ x.draftMessage }}</textarea>
+            <button type="button" (click)="copy(x)">Copy draft</button>
           </article>
         } @empty {
           <p class="ok">No follow-up needed.</p>
@@ -249,7 +258,7 @@
 
       <!-- ===== checklist ===== -->
       <section id="checklist">
-        <h2>Onboarding checklist <span class="sub">{{ s.checklistConfirmed }} of {{ s.checklistTotal }} confirmed</span></h2>
+        <h2>Onboarding checklist <span class="sub">{{ checklistDone() }} of {{ d.checklist.length }} confirmed</span></h2>
         <table class="checklist">
           <tbody>
             @for (c of d.checklist; track c.itemId) {
@@ -298,4 +307,5 @@
       <app-evidence-panel [caseId]="s.caseId" [request]="sel" (closed)="selected.set(null)" />
     }
   </div>
+  }
 }

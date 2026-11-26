@@ -246,3 +246,15 @@ q + .sub, q + .ev-chip, .refs .sub + .ev-chip { margin-left: .4rem; }
 .actions-table th:nth-child(3) { width: 11rem; }
 .actions-table th:nth-child(5) { width: 8.5rem; }
 .actions-table th:nth-child(6) { width: 6.5rem; }
+
+/* ---- toasts (copy feedback, decision saved) ---- */
+.toasts { position: fixed; right: 1rem; bottom: 1rem; z-index: 30; display: flex; flex-direction: column; gap: .5rem; max-width: min(28rem, calc(100vw - 2rem)); }
+.toast { margin: 0; padding: .6rem .8rem; border-radius: 8px; background: var(--ink); color: #fff; display: flex; gap: .6rem; align-items: start; }
+.toast-error { background: var(--high); }
+.toast-close { background: transparent; border: 0; color: inherit; padding: 0 .3rem; }
+
+/* PR #42: the bottom-sheet evidence panel must not hide the content under it */
+@media (max-width: 900px) {
+  .case-layout.with-panel { padding-bottom: 60vh; }
+}
+.conflict-note { border-left: 4px solid var(--medium); background: var(--medium-bg); padding: .5rem .8rem; border-radius: 0 6px 6px 0; }

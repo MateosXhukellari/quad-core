@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Api, DataQuality, Meta } from './api';
 
@@ -37,5 +37,47 @@ export class MetaStore {
       return '';
     }
     return this.meta()?.[table][code] ?? code;
+  }
+}
+
+export interface Toast {
+  id: number;
+  text: string;
+  tone: 'ok' | 'error';
+}
+
+/** Short confirmations shown bottom-right and announced politely to screen readers (the region lives in the shell). */
+@Injectable({ providedIn: 'root' })
+export class ToastStore {
+  readonly toasts = signal<Toast[]>([]);
+  private next = 0;
+
+  show(text: string, tone: Toast['tone'] = 'ok'): void {
+    const id = ++this.next;
+    this.toasts.update((t) => [...t.slice(-2), { id, text, tone }]);
+    setTimeout(() => this.dismiss(id), tone === 'error' ? 8000 : 4000);
+  }
+
+  dismiss(id: number): void {
+    this.toasts.update((t) => t.filter((x) => x.id !== id));
+  }
+
+  /** Copies a draft. When the browser blocks the clipboard (no permission, plain http) it says so instead of failing silently. */
+  async copy(text: string, fallback?: HTMLTextAreaElement | null): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(text);
+      this.show('Draft copied. Paste it into your email; nothing is sent automatically.');
+      return true;
+    } catch {
+      fallback?.focus();
+      fallback?.select();
+      this.show(
+        fallback
+          ? "Couldn't copy: the browser blocked clipboard access. The draft is selected, press Ctrl+C (Cmd+C on Mac)."
+          : "Couldn't copy: the browser blocked clipboard access. Open the case to select the draft by hand.",
+        'error',
+      );
+      return false;
+    }
   }
 }

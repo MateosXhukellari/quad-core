@@ -1,8 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of, startWith } from 'rxjs';
 import { ActionGroup, Api, NextAction } from '../api';
+import { ToastStore } from '../meta.store';
 
 type Load = { state: 'loading' } | { state: 'error' } | { state: 'ok'; groups: ActionGroup[] };
 
@@ -39,7 +40,7 @@ type Load = { state: 'loading' } | { state: 'error' } | { state: 'ok'; groups: A
                       </td>
                       <td>{{ i.action.action }}</td>
                       <td>@if (i.action.ownerName) { {{ i.action.ownerName }} } @else { <span class="missing">unknown</span> }</td>
-                      <td><button type="button" class="secondary" (click)="copy(i.action)">{{ copied() === i.action.id ? '✔ Copied' : 'Copy' }}</button></td>
+                      <td><button type="button" class="secondary" (click)="copy(i.action)">Copy draft</button></td>
                     </tr>
                   }
                 </tbody>
@@ -52,6 +53,7 @@ type Load = { state: 'loading' } | { state: 'error' } | { state: 'ok'; groups: A
   `,
 })
 export class ActionsBoard {
+  private readonly toasts = inject(ToastStore);
   protected readonly load = toSignal(
     inject(Api).actions().pipe(
       map((groups): Load => ({ state: 'ok', groups })),
@@ -61,16 +63,12 @@ export class ActionsBoard {
     { requireSync: true },
   );
 
-  protected readonly copied = signal<string | null>(null);
-
   protected groups(): ActionGroup[] | null {
     const l = this.load();
     return l.state === 'ok' ? l.groups : null;
   }
 
-  protected async copy(a: NextAction): Promise<void> {
-    await navigator.clipboard.writeText(a.draftMessage);
-    this.copied.set(a.id);
-    setTimeout(() => this.copied.update((c) => (c === a.id ? null : c)), 2500);
+  protected copy(a: NextAction): void {
+    this.toasts.copy(a.draftMessage);
   }
 }
