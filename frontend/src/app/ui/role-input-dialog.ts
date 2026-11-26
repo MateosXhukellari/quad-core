@@ -19,7 +19,7 @@ type Step = 'edit' | 'confirm';
   imports: [LucideX],
   template: `
     <button #trigger type="button" [class]="triggerClass()" [disabled]="disabled()" (click)="open()"
-            [attr.aria-haspopup]="'dialog'" [attr.data-input-type]="type()">{{ label() || form().trigger }}</button>
+            [attr.aria-haspopup]="'dialog'" [attr.aria-label]="ariaLabel() || null" [attr.data-input-type]="type()">{{ label() || form().trigger }}</button>
 
     <dialog #dialog class="dialog" [attr.aria-labelledby]="uid + '-title'" [attr.aria-describedby]="uid + '-intro'"
             (cancel)="onCancel($event)" (close)="onClosed()">
@@ -112,6 +112,8 @@ export class RoleInputDialog {
   /** Trigger text; defaults to the form's own ("I can use it", "Validate readiness"…). */
   readonly label = input<string>('');
   readonly triggerClass = input('btn btn-secondary btn-sm');
+  /** Accessible name when several identical triggers share a page, e.g. "Confirm start details for Nora Venn". */
+  readonly ariaLabel = input<string>('');
   readonly disabled = input(false);
   /** The stored input, after the server accepted it. Pages reload the case or wait for the live `case.updated` event. */
   readonly sent = output<RoleInput>();

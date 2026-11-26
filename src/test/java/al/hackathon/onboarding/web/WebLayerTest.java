@@ -229,7 +229,7 @@ class WebLayerTest {
 
         @Test
         void appRoutesForwardToTheAngularApp() throws Exception {
-            for (String path : new String[] {"/cases/ONB-002", "/cases", "/actions", "/audit", "/me"}) {
+            for (String path : new String[] {"/cases/ONB-002", "/cases", "/actions", "/audit", "/me", "/hr"}) {
                 mvc.perform(get(path)).andExpect(status().isOk()).andExpect(forwardedUrl("/index.html"));
             }
         }

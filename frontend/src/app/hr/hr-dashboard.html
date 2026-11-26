@@ -1,0 +1,112 @@
+<div class="role-page hr-page">
+  <header class="page-head">
+    <div>
+      <h1>Start and movement</h1>
+      <p>Who starts or moves, when, and whether onboarding started correctly: dates and movement confirmed, project and role
+        confirmed, and the people who guide them named (checklist C01–C03).</p>
+    </div>
+    <app-live-badge [status]="live.status()" [lastEventAt]="live.lastEventAt()" />
+  </header>
+
+  <app-needs-you-now heading="Not started correctly" [items]="needs()" [loading]="cases.isLoading() && !cases.hasValue()"
+    [error]="cases.error() ? 'The cases could not be loaded. The server did not answer.' : null" (retry)="cases.reload()"
+    emptyText="Every onboarding has its start date, movement, project and manager in place." />
+
+  <nav class="kpis hr-kpis section" aria-label="Filter by start status">
+    @for (k of kpis; track k.key) {
+      <a class="kpi" [class]="'kpi kpi-hr-' + k.key" routerLink="." [queryParams]="{ show: k.key === 'all' || show() === k.key ? null : k.key }"
+         queryParamsHandling="merge" [attr.aria-current]="show() === k.key ? 'true' : null" [attr.data-kpi]="k.key">
+        <span class="kpi-icon" aria-hidden="true">
+          @switch (k.icon) {
+            @case ('users') { <svg lucideUsers [size]="20"></svg> }
+            @case ('alert') { <svg lucideCircleAlert [size]="20"></svg> }
+            @case ('dashed') { <svg lucideCircleDashed [size]="20"></svg> }
+            @default { <svg lucideCircleCheck [size]="20"></svg> }
+          }
+        </span>
+        <span class="kpi-text">
+          <span class="kpi-num">@if (cases.hasValue()) {{{ counts()[k.key] }}} @else {<span class="skeleton kpi-skel"></span>}</span>
+          <span class="kpi-label">{{ k.label }}</span>
+        </span>
+      </a>
+    }
+  </nav>
+
+  <div class="toolbar">
+    <div class="chips" role="group" aria-label="Movement type">
+      <a class="chip" routerLink="." [queryParams]="{ movement: null }" queryParamsHandling="merge" [attr.aria-current]="!movement() ? 'true' : null">All movements</a>
+      @for (m of movementChips(); track m.code) {
+        <a class="chip" routerLink="." [queryParams]="{ movement: movement() === m.code ? null : m.code }" queryParamsHandling="merge"
+           [attr.aria-current]="movement() === m.code ? 'true' : null">{{ m.label }} <span class="chip-count">{{ m.count }}</span></a>
+      }
+    </div>
+    <span class="result-count" role="status">{{ visible().length }} of {{ rows().length }} cases</span>
+  </div>
+
+  @if (cases.isLoading() && !cases.hasValue()) {
+    <div aria-hidden="true">@for (i of [0, 1, 2, 3]; track i) { <div class="skeleton skeleton-block" style="height: 64px"></div> }</div>
+  } @else if (cases.error()) {
+    <div class="state state-error" role="alert">
+      <h2 class="state-title">The cases could not be loaded</h2>
+      <p>The server did not answer. Nothing was changed.</p>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="cases.reload()">Retry</button>
+    </div>
+  } @else if (!visible().length) {
+    <div class="state">
+      <h2 class="state-title">No case matches these filters</h2>
+      <p>Try another movement type or show all cases.</p>
+      <a class="btn btn-secondary btn-sm" routerLink="." [queryParams]="{}">Show all cases</a>
+    </div>
+  } @else {
+    <div class="table-wrap hr-table-wrap">
+      <table class="hr-table">
+        <caption class="sr-only">Start and movement per case, with whether onboarding started correctly</caption>
+        <thead>
+          <tr>
+            <th scope="col">Employee</th>
+            <th scope="col">Start date</th>
+            <th scope="col">Movement</th>
+            <th scope="col">Project</th>
+            <th scope="col">Manager</th>
+            <th scope="col" class="num">Days since start</th>
+            <th scope="col">Started correctly?</th>
+            <th scope="col"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of visible(); track r.a.employee.caseId) {
+            @let e = r.a.employee;
+            <tr [id]="'row-' + e.caseId" [attr.data-case]="e.caseId" [attr.data-started]="r.started">
+              <th scope="row" data-label="Employee"><span class="hr-name">{{ e.name }}</span> <span class="case-id">{{ e.caseId }}</span></th>
+              <td data-label="Start date"><time [attr.datetime]="e.startDate">{{ e.startDate | date: 'd MMM y' }}</time></td>
+              <td data-label="Movement">{{ store.movement(e.movement) }}</td>
+              <td data-label="Project">@if (e.project) {{{ e.project }}} @else {<span class="missing">Missing</span>}</td>
+              <td data-label="Manager">@if (e.manager) {{{ e.manager }}} @else {<span class="missing">Missing</span>}</td>
+              <td data-label="Days since start" class="num">{{ r.days === null ? '' : r.days < 0 ? 'starts in ' + -r.days : r.days }}</td>
+              <td data-label="Started correctly?">
+                @switch (r.started) {
+                  @case ('failing') {
+                    <span class="started started-no"><span aria-hidden="true">✗</span> Not started correctly</span>
+                    <ul class="started-why">@for (c of r.missing; track c.itemId) { <li><strong>{{ short[c.itemId] }}:</strong> {{ c.note }}</li> }</ul>
+                  }
+                  @case ('unconfirmed') {
+                    <span class="started started-maybe"><span aria-hidden="true">?</span> Not confirmed yet</span>
+                    <span class="started-why meta block">@for (c of r.unconfirmed; track c.itemId; let last = $last) {<span [title]="c.note ?? ''">{{ short[c.itemId] }}</span>@if (!last) {, }}</span>
+                  }
+                  @default { <span class="started started-yes"><span aria-hidden="true">✓</span> Started correctly</span> }
+                }
+              </td>
+              <td class="hr-actions">
+                <app-role-input-dialog [caseId]="e.caseId" type="START_CONFIRMED" [context]="r.ctx" label="Confirm start"
+                  [ariaLabel]="'Confirm start details for ' + e.name" (sent)="cases.reload()" />
+                <app-role-input-dialog [caseId]="e.caseId" type="INFO_MISSING" [context]="r.ctx" label="Flag missing info"
+                  triggerClass="btn btn-quiet btn-sm" [prefill]="{ field: r.missingField }"
+                  [ariaLabel]="'Flag missing information for ' + e.name" (sent)="cases.reload()" />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
