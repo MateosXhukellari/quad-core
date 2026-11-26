@@ -100,6 +100,37 @@ class RealmFileTest {
     }
 
     @Test
+    void loginThemeQuadcoreIsSelectedAndShipped() throws Exception {
+        assertThat(realm().get("loginTheme").asString()).isEqualTo("quadcore");
+        Path theme = Path.of("keycloak", "themes", "quadcore", "login");
+        assertThat(Files.readString(theme.resolve("theme.properties"))).contains("parent=keycloak.v2");
+        assertThat(theme.resolve("template.ftl")).exists();
+        assertThat(theme.resolve("resources/css/quadcore.css")).exists();
+        // fonts are self-hosted (the demo may be offline); no Google Fonts link
+        assertThat(theme.resolve("resources/fonts/ibm-plex-sans-latin-400-normal.woff2")).exists();
+        assertThat(theme.resolve("resources/fonts/bricolage-grotesque-latin-wght-normal.woff2")).exists();
+        assertThat(Files.readString(theme.resolve("resources/css/quadcore.css"))).doesNotContain("fonts.googleapis");
+        assertThat(Files.readString(theme.resolve("messages/messages_en.properties")))
+                .contains("loginAccountTitle=Sign in to Onboarding Readiness Copilot");
+    }
+
+    @Test
+    void appClientAllowsTheDevServerAndLogoutToTheWelcomePage() throws Exception {
+        for (JsonNode c : realm().get("clients")) {
+            if (c.get("clientId").asString().equals("onboarding-copilot")) {
+                List<String> redirects = new ArrayList<>();
+                c.get("redirectUris").forEach(n -> redirects.add(n.asString()));
+                assertThat(redirects).contains("http://localhost:8080/login/oauth2/code/keycloak",
+                        "http://localhost:4200/login/oauth2/code/keycloak");
+                List<String> origins = new ArrayList<>();
+                c.get("webOrigins").forEach(n -> origins.add(n.asString()));
+                assertThat(origins).contains("http://localhost:8080", "http://localhost:4200");
+                assertThat(c.get("attributes").get("post.logout.redirect.uris").asString()).contains("http://localhost:8080/*");
+            }
+        }
+    }
+
+    @Test
     void appClientIsConfidentialStandardFlowAndCiClientIsSeparate() throws Exception {
         for (JsonNode c : realm().get("clients")) {
             String id = c.get("clientId").asString();

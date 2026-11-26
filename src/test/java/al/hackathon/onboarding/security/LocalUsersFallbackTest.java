@@ -42,9 +42,13 @@ class LocalUsersFallbackTest {
 
     @Test
     void formLoginWithADemoUser() throws Exception {
-        mvc.perform(formLogin().user("coordinator").password(PW)).andExpect(authenticated().withRoles("PMO_COORDINATOR"));
+        // #93: after login everyone lands on their role's dashboard
+        mvc.perform(formLogin().user("coordinator").password(PW)).andExpect(authenticated().withRoles("PMO_COORDINATOR"))
+                .andExpect(redirectedUrl("/my-dashboard"));
         mvc.perform(formLogin().user("coordinator").password("wrong")).andExpect(unauthenticated());
-        mvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login"));
+        // the same public landing page as in Keycloak mode; its Sign in button opens the local form
+        mvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/welcome"));
+        mvc.perform(get("/sign-in")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login"));
     }
 
     @Test

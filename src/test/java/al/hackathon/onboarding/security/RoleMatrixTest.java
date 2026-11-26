@@ -12,6 +12,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -81,11 +82,29 @@ class RoleMatrixTest {
     @Nested
     class NotLoggedIn {
         @Test
-        void apiIs401PagesRedirectToKeycloakHealthIsPublic() throws Exception {
+        void apiIs401PagesGoToTheWelcomePageHealthIsPublic() throws Exception {
             mvc.perform(get("/api/cases")).andExpect(status().isUnauthorized());
-            mvc.perform(get("/")).andExpect(status().is3xxRedirection())
-                    .andExpect(redirectedUrl("/oauth2/authorization/keycloak"));
+            mvc.perform(get("/api/me")).andExpect(status().isUnauthorized());
+            mvc.perform(get("/api/cases/ONB-002")).andExpect(status().isUnauthorized());
+            // #93: pages without a session go to the public landing page (it has the Sign in button)
+            mvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/welcome"));
+            mvc.perform(get("/cases/ONB-002")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/welcome"));
             mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+        }
+
+        @Test
+        void welcomeSignInAndMetaArePublicButHoldNoCaseData() throws Exception {
+            mvc.perform(get("/welcome")).andExpect(status().isOk()).andExpect(forwardedUrl("/index.html"));
+            mvc.perform(get("/sign-in")).andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/oauth2/authorization/keycloak"));
+            mvc.perform(get("/api/meta")).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.aiMode").exists());
+        }
+
+        @Test
+        void loggedInVisitorsSkipTheWelcomePage() throws Exception {
+            mvc.perform(get("/welcome").with(COORDINATOR)).andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/my-dashboard"));
         }
 
         @Test

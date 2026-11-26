@@ -78,13 +78,15 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
       "redirectUris": [
-        "http://localhost:8080/login/oauth2/code/keycloak"
+        "http://localhost:8080/login/oauth2/code/keycloak",
+        "http://localhost:4200/login/oauth2/code/keycloak"
       ],
       "webOrigins": [
-        "http://localhost:8080"
+        "http://localhost:8080",
+        "http://localhost:4200"
       ],
       "attributes": {
-        "post.logout.redirect.uris": "http://localhost:8080/",
+        "post.logout.redirect.uris": "http://localhost:8080/*##http://localhost:4200/*",
         "pkce.code.challenge.method": "S256"
       },
       "fullScopeAllowed": true,
@@ -494,5 +496,6 @@
         ]
       }
     }
-  ]
+  ],
+  "loginTheme": "quadcore"
 }

@@ -202,7 +202,7 @@ set -a; . ./.env; set +a          # PowerShell: Get-Content .env | % { if ($_ -m
 ./mvnw spring-boot:run            # Windows: mvnw.cmd spring-boot:run
 ```
 
-Open **http://localhost:8080** and log in with a demo user, password `DEMO_PASSWORD`. Each user has one role:
+Open **http://localhost:8080**: the public welcome page opens. Click **Sign in** (themed Keycloak login) and use a demo user, password `DEMO_PASSWORD`; you land on your role's dashboard. Each user has one role:
 `coordinator` (PMO Coordinator, makes the decisions), `techlead`, `linemanager`, `hr`, `management`, and the employees
 `leo.marin` / `eva.stone` (they see only their own case). Roles, permissions and the security design:
 [docs/spec/identity-access.md](docs/spec/identity-access.md).

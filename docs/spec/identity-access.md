@@ -122,6 +122,26 @@ The matrix is enforced in three layers:
   `coordinator (PMO_COORDINATOR)`. This covers decisions, re-analyses, validations and notes. A name typed into a
   request is ignored.
 
+## Front door: landing page and themed login (#93)
+
+- **`/welcome` is public.** It is the Angular landing page: the product, the six roles, "how it works", a trust strip
+  and the demo usernames (never the password). It holds no case data. `GET /api/meta` (AI badge), the Angular shell
+  and its static files are public too. Everything else needs a login: pages without a session redirect to
+  `/welcome`, and `/api/*` answers `401`.
+- **Sign in** goes to `/sign-in`. That starts the Keycloak login, or opens the local form in local mode.
+- **After login** everyone lands on `/my-dashboard`, the dashboard of their role.
+- **Logged-in visitors** to `/welcome` go straight to `/my-dashboard`.
+- **Logout** ends the Keycloak session and returns to `/welcome`.
+- **Themed login.** Keycloak shows the `quadcore` login theme (`keycloak/themes/quadcore`, parent `keycloak.v2`,
+  selected by `"loginTheme"` in the realm):
+  - a split screen, with the navy brand panel and the three steps on the left and the login card on the right;
+  - the app's palette, with self-hosted Bricolage Grotesque and IBM Plex Sans (OFL licences included);
+  - Keycloak's own form fields, errors and aria markup, restyled only;
+  - one short entrance motion, switched off by `prefers-reduced-motion`.
+- **Docker.** Compose mounts the theme at `/opt/keycloak/themes`, with `:z` for SELinux and podman.
+- **Dev server.** The client also allows the redirect `http://localhost:4200/login/oauth2/code/keycloak`, so the
+  `npm start` dev server can log in.
+
 ## Login in the app (Spring Security 7)
 
 - **OIDC login.** `oauth2Login` uses the authorization-code flow. The client registration is built from settings,
