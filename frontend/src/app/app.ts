@@ -36,7 +36,7 @@ const THEME_KEY = 'copilot.theme';
           <span class="mode-badge" [class.live]="m.aiOnline" [title]="m.aiReason" data-testid="ai-mode">
             <span class="mode-dot" aria-hidden="true"></span>
             <span class="sr-only">AI mode:</span>
-            {{ m.aiOnline ? 'Live · Claude' : 'Offline · fixtures' }}
+            {{ m.aiOnline ? 'Live · ' + m.aiModel : 'Offline · fixtures' }}
           </span>
         </div>
       }

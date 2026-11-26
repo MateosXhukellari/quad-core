@@ -331,7 +331,7 @@ export class Api {
 
 /** Badge for who produced a piece of text or data: shown next to every AI-assisted output (AI transparency). */
 export const ORIGIN_BADGE: Record<Origin, { label: string; tone: 'ai' | 'rule'; title: string }> = {
-  LLM: { label: 'AI-drafted', tone: 'ai', title: 'Written by Claude and checked by code (citations, length, no credentials) before it is shown' },
+  LLM: { label: 'AI-drafted', tone: 'ai', title: 'Written by the language model and checked by code (citations, length, no credentials) before it is shown' },
   FIXTURE: { label: 'AI-extracted (offline fixture)', tone: 'ai', title: 'Pre-computed AI output that passed the same validator as live output' },
   FALLBACK: { label: 'Rule-based fallback', tone: 'rule', title: 'The AI output failed validation twice, so a deterministic template was used' },
   TRACKER: { label: 'From the tracker', tone: 'rule', title: 'Parsed by code from the PMO tracker row' },

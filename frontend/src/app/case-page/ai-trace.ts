@@ -49,8 +49,8 @@ const OUTCOME: Record<string, string> = {
       <div class="drawer-body">
         @if (store.meta(); as m) {
           <p class="mode-note" [class.mode-note-live]="m.aiOnline">
-            <strong>{{ m.aiOnline ? 'Live · Claude (' + m.aiModel + ')' : 'Offline · fixtures' }}.</strong>
-            @if (m.aiOnline) { Claude reads each email and writes the explanations; code checks every output before it is shown. }
+            <strong>{{ m.aiOnline ? 'Live · ' + m.aiModel : 'Offline · fixtures' }}.</strong>
+            @if (m.aiOnline) { The model reads each email and writes the explanations; code checks every output before it is shown. }
             @else { No model was called. Extraction uses pre-computed AI output that passed the same checks; texts come from templates. {{ m.aiReason }}. }
           </p>
         }
@@ -128,7 +128,7 @@ const OUTCOME: Record<string, string> = {
             <li>The 10 people and 8 evidence items are the fictional dataset from the brief.</li>
             <li>There is no mailbox, HR system or ticketing: drafts are copied by you, never sent.</li>
             <li>Everything is evaluated as of {{ store.meta()?.referenceDate | date: 'd MMM y' }}, the last day of the evidence.</li>
-            @if (!store.meta()?.aiOnline) { <li>Offline mode replays stored AI output; with an API key the same screens show live Claude output.</li> }
+            @if (!store.meta()?.aiOnline) { <li>Offline mode replays stored AI output; with an API key the same screens show live model output.</li> }
           </ul>
         </section>
       </div>
