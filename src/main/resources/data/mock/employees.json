@@ -1,0 +1,105 @@
+{
+  "_source": "FICTIONAL test data for issue #54, not from the Starter Pack. Each case exercises one path of the rules (see data/mock/README.md). Loaded only with app.data.include-mock=true.",
+  "cases": [
+    {
+      "caseId": "ONB-011",
+      "employee": "Ada Quinn",
+      "startDate": "2026-09-14",
+      "movement": "New Hire",
+      "project": "Lumen",
+      "manager": "Ben Frost",
+      "status": "Partially Ready",
+      "lastUpdate": "2026-10-13"
+    },
+    {
+      "caseId": "ONB-012",
+      "employee": "Ben Ortiz",
+      "startDate": "2026-10-05",
+      "movement": "Reallocation",
+      "project": "Cobalt",
+      "manager": "Clara Dunn",
+      "status": "Blocked",
+      "lastUpdate": "2026-10-13"
+    },
+    {
+      "caseId": "ONB-013",
+      "employee": "Cara Lind",
+      "startDate": "2026-09-21",
+      "movement": "New Hire",
+      "project": "Zephyr",
+      "manager": "Dan Kole",
+      "status": "On Track",
+      "lastUpdate": "2026-09-25"
+    },
+    {
+      "caseId": "ONB-014",
+      "employee": "Dev Arun",
+      "startDate": "2026-10-01",
+      "movement": "Reallocation",
+      "project": "Quartz",
+      "manager": null,
+      "status": "KT Started",
+      "lastUpdate": "2026-10-12"
+    },
+    {
+      "caseId": "ONB-015",
+      "employee": "Elin Shaw",
+      "startDate": "2026-10-19",
+      "movement": "New Hire",
+      "project": null,
+      "manager": "Fay Moreau",
+      "status": "Pre-Onboarding",
+      "lastUpdate": "2026-10-13"
+    },
+    {
+      "caseId": "ONB-016",
+      "employee": "Finn Rao",
+      "startDate": "2026-09-22",
+      "movement": "New Hire",
+      "project": "Ember",
+      "manager": "Gil Hart",
+      "status": "Ready with Support",
+      "lastUpdate": "2026-10-14"
+    },
+    {
+      "caseId": "ONB-017",
+      "employee": "Gia Moss",
+      "startDate": "2026-10-08",
+      "movement": "Reallocation",
+      "project": "Polaris",
+      "manager": "Hana Reid",
+      "status": "Access Pending",
+      "lastUpdate": "2026-10-14"
+    },
+    {
+      "caseId": "ONB-018",
+      "employee": "Hugo Lee",
+      "startDate": "2026-10-05",
+      "movement": "New Hire",
+      "project": "Juniper",
+      "manager": "Ivy Cross",
+      "status": "Shadowing",
+      "lastUpdate": "2026-10-13"
+    },
+    {
+      "caseId": "ONB-019",
+      "employee": "Ines Vale",
+      "startDate": "2026-09-16",
+      "movement": "Reallocation",
+      "project": "Halo",
+      "manager": "Jon Park",
+      "status": "Partially Ready",
+      "lastUpdate": "2026-10-02"
+    },
+    {
+      "caseId": "ONB-020",
+      "employee": "Jae Moon",
+      "startDate": "2026-10-26",
+      "movement": "New Hire",
+      "project": "Meridian",
+      "manager": "Kim Soto",
+      "status": "Pre-Onboarding",
+      "lastUpdate": "2026-10-14"
+    }
+  ]
+}

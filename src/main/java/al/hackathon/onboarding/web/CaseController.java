@@ -4,6 +4,7 @@ import al.hackathon.onboarding.domain.CaseAnalysis;
 import al.hackathon.onboarding.pipeline.OnboardingPipeline;
 import al.hackathon.onboarding.review.ReviewService;
 import java.util.List;
+import al.hackathon.onboarding.ingestion.IngestionAgent;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,16 +26,19 @@ public class CaseController {
 
     private final OnboardingPipeline pipeline;
     private final ReviewService review;
+    private final IngestionAgent ingestion;
 
-    public CaseController(OnboardingPipeline pipeline, ReviewService review) {
+    public CaseController(OnboardingPipeline pipeline, ReviewService review, IngestionAgent ingestion) {
         this.pipeline = pipeline;
         this.review = review;
+        this.ingestion = ingestion;
     }
 
     @GetMapping
     public List<CaseSummary> cases() {
         return pipeline.analyzeAll().stream()
-                .map(a -> CaseSummary.of(a, review.officialDecision(a.caseId()).orElse(null)))
+                .map(a -> CaseSummary.of(a, review.officialDecision(a.caseId()).orElse(null),
+                        ingestion.mockCaseIds().contains(a.caseId())))
                 .toList();
     }
 

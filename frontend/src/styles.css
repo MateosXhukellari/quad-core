@@ -69,6 +69,7 @@ h3 { font-size: 1.1rem; margin: 1rem 0 .4rem; }
         border: 1.5px solid currentColor; margin-left: .3rem; }
 .chip-stale { color: var(--medium); background: var(--medium-bg); }
 .chip-mismatch { color: var(--accent); background: #e6efff; }
+.chip-mock { color: #5b4a8b; background: #efeaff; }
 .missing { color: var(--high); font-weight: 600; font-style: italic; }
 .sub { color: var(--ink-soft); font-size: .85rem; }
 .nowrap { white-space: nowrap; }

@@ -242,6 +242,12 @@ docker run --rm -p 8080:8080 -e ANTHROPIC_API_KEY=... quad-core       # with Cla
 docker run --rm -p 8080:8080 -e APP_AI_PROVIDER=openai -e OPENAI_API_KEY=... quad-core   # with OpenAI
 ```
 
+**More cases to test with (fictional):**
+
+```bash
+APP_DATA_INCLUDE_MOCK=true ./mvnw spring-boot:run   # adds ONB-011..ONB-020, each exercising one rule path
+```
+
 **Run the tests:**
 
 ```bash
@@ -267,6 +273,7 @@ cd frontend && npm install && npm start             # UI on http://localhost:420
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Point the `openai` provider at any OpenAI-compatible API |
 | `APP_AI_TEMPERATURE` | `0.0` | Sampling temperature (some reasoning models only accept `1`) |
 | `APP_AI_MAX_CONCURRENT` | `3` | Max parallel LLM calls |
+| `APP_DATA_INCLUDE_MOCK` (`app.data.include-mock`) | `false` | Also load 10 fictional test cases, ONB-011..ONB-020 ([`data/mock`](src/main/resources/data/mock/README.md)), shown with a **mock** chip |
 | `app.reference-date` | `2026-10-14` | The "as-of" date of the dataset (the last day of the evidence) |
 | `app.stale-days` | `7` | A tracker row older than this is stale |
 | `app.unanswered-business-days` | `3` | A request with no reply after this many business days is unanswered |
