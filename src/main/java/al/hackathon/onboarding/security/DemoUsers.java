@@ -19,7 +19,8 @@ public final class DemoUsers {
     public static final List<DemoUser> ALL = List.of(
             new DemoUser("coordinator", "PMO", "Coordinator", Role.PMO_COORDINATOR, null),
             new DemoUser("techlead", "Technical", "Lead", Role.TECH_LEAD, null),
-            new DemoUser("linemanager", "Line", "Manager", Role.LINE_MANAGER, null),
+            // Sara Neri is Leo Marin's manager in employees.json, so her team dashboard is not empty (#58)
+            new DemoUser("linemanager", "Sara", "Neri", Role.LINE_MANAGER, null),
             new DemoUser("hr", "HR", "Partner", Role.HR, null),
             new DemoUser("management", "Management", "Viewer", Role.MANAGEMENT, null),
             new DemoUser("leo.marin", "Leo", "Marin", Role.EMPLOYEE, "ONB-002"),

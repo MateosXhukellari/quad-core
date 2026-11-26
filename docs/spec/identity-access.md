@@ -33,12 +33,39 @@ All demo users share the password `DEMO_PASSWORD` from `.env`. It is a demo valu
 | Username | Role | `case_id` |
 |---|---|---|
 | `coordinator` | PMO_COORDINATOR | – |
-| `techlead` | TECH_LEAD | – |
-| `linemanager` | LINE_MANAGER | – |
+| `techlead` | TECHNICAL_LEAD (composite, includes TECH_LEAD) | – |
+| `linemanager` (Sara Neri, Leo's manager in `employees.json`) | LINE_MANAGER | – |
 | `hr` | HR | – |
 | `management` | MANAGEMENT | – |
 | `leo.marin` | EMPLOYEE | ONB-002 |
 | `eva.stone` | EMPLOYEE | ONB-005 |
+
+## Token claims (contract for the role dashboards, #58)
+
+Every client of the realm (`onboarding-copilot`, the public Angular client `onboarding-web`, and the CI-only
+`onboarding-ci`) puts these claims in the **ID token, the access token and userinfo**:
+
+| Claim | Type | Who has it | Example |
+|---|---|---|---|
+| `roles` | string[] | everyone | `["EMPLOYEE"]`; the Technical Lead gets `["TECHNICAL_LEAD","TECH_LEAD"]` |
+| `display_name` | string | everyone | `"Leo Marin"`, `"Sara Neri"` |
+| `case_id` | string | EMPLOYEE users only | `"ONB-002"` |
+| `manager_name` | string | LINE_MANAGER users only | `"Sara Neri"` (the `manager` in `employees.json`) |
+| `preferred_username` | string | everyone (standard) | `"leo.marin"` |
+
+Notes:
+
+- **The Technical Lead role.** `TECHNICAL_LEAD` is the name the dashboards use. It is a composite role that includes
+  `TECH_LEAD`, the authority the backend checks. One assignment gives both names in the token, and `/api/me` lists
+  both as well.
+- **Where the claims come from.** `display_name`, `case_id` and `manager_name` are user attributes, declared in the
+  realm's user profile so only an admin can see or change them. Protocol mappers copy them into the tokens.
+- **Angular client `onboarding-web`.** It is public, uses the authorization-code flow with **PKCE (S256)**, and
+  redirects to `http://localhost:4200/*`. It has no secret. Keycloak refuses a request without a PKCE challenge, and
+  any other redirect URI.
+- **Checked automatically.** `scripts/keycloak-smoke.sh`, which runs in CI, checks every claim for every demo user.
+  `RealmFileTest` checks that every client has the four mappers and that the Line Manager stands for a real tracker
+  manager.
 
 ## Role → permission matrix
 

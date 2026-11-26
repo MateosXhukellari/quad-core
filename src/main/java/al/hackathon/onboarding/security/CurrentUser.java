@@ -70,7 +70,9 @@ public class CurrentUser {
         String caseId = null;
         if (auth.getPrincipal() instanceof OidcUser oidc) {
             username = oidc.getPreferredUsername() != null ? oidc.getPreferredUsername() : oidc.getSubject();
-            displayName = oidc.getFullName();
+            // #58: display_name is the app's name for the person; the standard name claim is the fallback
+            displayName = oidc.getClaimAsString("display_name") != null ? oidc.getClaimAsString("display_name")
+                    : oidc.getFullName();
             caseId = oidc.getClaimAsString("case_id");
         }
         Optional<DemoUsers.DemoUser> demo = DemoUsers.find(username);
