@@ -40,6 +40,8 @@ const THEME_KEY = 'copilot.theme';
         </button>
       </div>
       <nav class="side-nav" aria-label="Main">
+        <a routerLink="/my-dashboard" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="navOpen.set(false)" data-testid="my-dashboard">
+          <svg lucideLayoutDashboard [size]="20"></svg><span>My dashboard</span><span class="nav-dot" aria-hidden="true"></span></a>
         <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="navOpen.set(false)" [routerLinkActiveOptions]="exact">
           <svg lucideLayoutDashboard [size]="20"></svg><span>Cases</span><span class="nav-dot" aria-hidden="true"></span></a>
         @if (store.can('actions:read')) {
