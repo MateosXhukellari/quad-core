@@ -14,20 +14,21 @@ the order to do them in, and the Git workflow to follow for each one.
 |---|---|---|---|---|
 | 1–5 | Scaffold, contract, dataset, ingestion, gap detector | M1/M2 | ✅ done | Merged into `main` (PRs #25–#29, #35) |
 | 32 | Show data-quality problems from ingestion | M3 18:30 | ✅ done | `GET /api/data-quality`, `GET /data-quality`, banner fragment `fragments/data-quality :: banner` (handed to Lediokll on #17) |
-| 34 | Optional Dockerfile | M4 21:00 | 🟡 PR #36 | Multi-stage Temurin 25; verified by the CI `docker` job (no Docker on this laptop); README note goes through #21 |
-| 6 | Golden test, all 10 cases offline | M2 15:30 | ⏳ blocked | Needs #7–#10 (Orest-Z) and #13 (orgito1015) in `main`. The test is ready on `ref/claude-full-pipeline` → `src/test/java/.../pipeline/GoldenCasesTest.java` |
+| 34 | Optional Dockerfile | M4 21:00 | ✅ done | PR #36; verified by the CI `docker` job (no Docker on this laptop); README note goes through #21 |
+| 6 | Golden test, all 10 cases offline | M2 15:30 | ✅ done | `GoldenCasesTest`, 15 tests green on `main` |
+| 7–11 | Conflict resolver, readiness, planner, pipeline + REST, human review (Orest-Z's) | M2/M3 | ✅ done | Ported from `ref/claude-full-pipeline` onto orgito's #37, at Mateos's request |
 | 23 | Final integration PR + handover | M4 21:00 | 🟡 in progress | Fresh-clone verify ✅. To do: invite `federico-memetaj-eng` + `lici-eng`, final PR, request reviews, email the organisers |
 | 24 | Team Git workflow | – | 📌 reference | Nothing to build |
 
-Other people's issues (don't implement them unless Mateos asks): #7–#11 + #33 Orest-Z ·
-#12–#16 + #31 orgito1015 · #17–#22 + #30 Lediokll.
+Other people's issues (don't implement them unless Mateos asks): #33 Orest-Z ·
+#31 orgito1015 (#12–#16 done in PR #37) · #17–#22 + #30 Lediokll.
 
 ## Workflow for every issue (do these steps in order)
 
 ```bash
 # 0. Start on my branch and bring in everything new from main
 git checkout mateos
-git pull origin main                      # resolve conflicts here, never on main
+git pull --no-rebase origin main          # resolve conflicts here, never on main
 
 # 1. Implement the issue (follow its scope + acceptance criteria), with tests
 ./mvnw -B clean verify                    # must be green before committing

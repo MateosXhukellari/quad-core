@@ -14,6 +14,7 @@ import al.hackathon.onboarding.domain.NextAction;
 import al.hackathon.onboarding.domain.ReadinessLevel;
 import al.hackathon.onboarding.domain.Severity;
 import al.hackathon.onboarding.domain.SourceRole;
+import al.hackathon.onboarding.rules.AccessIncompleteRule;
 import al.hackathon.onboarding.rules.BusinessDays;
 import al.hackathon.onboarding.rules.CaseContext;
 import java.time.LocalDate;
@@ -27,16 +28,25 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /**
- * Agent 6 — Next-Action Planner (rules). One action per open finding or conflict. Owner = owner-mapping table
- * (never invented); name only if the dataset has it; priority = finding severity; due = reference date +
- * 1/3/5 business days for HIGH/MEDIUM/LOW. Draft messages here are deterministic templates; {@link DraftWriter}
- * may rewrite them with the LLM. Nothing is ever sent.
+ * Agent 6 — Next-Action Planner (rules). Inputs: case context, findings, resolved conflicts. Output: one
+ * {@link NextAction} per open finding or conflict (an ON_TRACK-unverified finding absorbs the NO_KT_EVIDENCE one).
+ * <ul>
+ *   <li>Owner role = {@code data/config/owner-mapping.json} keyed by {@link Finding#ownerKey()}; never invented.</li>
+ *   <li>Owner name only when the dataset has it: the tracker's Manager column for a Line Manager action;
+ *       every other action is flagged "owner name unknown".</li>
+ *   <li>Priority = finding / conflict severity; due = reference date + 1/3/5 business days for HIGH/MEDIUM/LOW.</li>
+ *   <li>Access actions look up their {@link AccessRecord} through {@link AccessIncompleteRule#recordFor}, so the
+ *       finding-id scheme lives in one place.</li>
+ * </ul>
+ * Draft messages are deterministic templates (an LLM may later rewrite the wording only). Nothing is ever sent.
  */
 @Component
 public class RuleBasedActionPlanner implements NextActionPlanner {
 
     static final DateTimeFormatter SHORT = DateTimeFormatter.ofPattern("dd-MMM", Locale.ENGLISH);
     static final DateTimeFormatter LONG = DateTimeFormatter.ofPattern("EEE dd MMM yyyy", Locale.ENGLISH);
+
+    private static final AccessIncompleteRule ACCESS_RULE = new AccessIncompleteRule();
 
     private record Plan(String action, String subject, String body, String ask) {
     }
@@ -132,9 +142,12 @@ public class RuleBasedActionPlanner implements NextActionPlanner {
 
     private Plan accessPlan(CaseContext ctx, Finding f) {
         String first = ctx.employee().firstName();
-        AccessRecord r = ctx.access().stream()
-                .filter(a -> f.id().equals(ctx.caseId() + "-ACCESS_INCOMPLETE-" + a.system().replaceAll("[^A-Za-z0-9]+", "_").toUpperCase()))
-                .findFirst().orElseThrow();
+        AccessRecord r = ACCESS_RULE.recordFor(ctx, f).orElse(null);
+        if (r == null) { // the rule owns its id scheme; if it cannot map the finding back, still plan a generic follow-up
+            return new Plan("Get the current access status for " + first + " from Access Support (" + f.title() + ")",
+                    "Access status for " + ctx.employee().name(), f.title() + ". " + f.detail(),
+                    "confirm the state of this account (requested / approved / provisioned / usable)");
+        }
         String req = r.requestedOn() == null ? "request date unknown" : "requested " + r.requestedOn().format(SHORT);
         return switch (r.gap()) {
             case AWAITING_APPROVAL -> new Plan(
