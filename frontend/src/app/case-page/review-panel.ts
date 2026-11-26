@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { Api, CoordinatorDecision, DecisionType, LEVEL_WORD, ReviewState } from '../api';
-import { MetaStore, ToastStore } from '../meta.store';
+import { CaseStore, MetaStore, ToastStore } from '../meta.store';
 
 const NAME_KEY = 'copilot.decidedBy';
 
@@ -133,6 +133,7 @@ const MIN_REASON: Record<DecisionType, number> = { ACCEPT: 0, OVERRIDE: 10, REQU
 export class ReviewPanel {
   private readonly api = inject(Api);
   private readonly toasts = inject(ToastStore);
+  private readonly caseList = inject(CaseStore);
   protected readonly store = inject(MetaStore);
 
   readonly caseId = input.required<string>();
@@ -262,6 +263,7 @@ export class ReviewPanel {
           this.reason.set('');
           this.tried.set(false);
           this.decided.emit();
+          this.caseList.cases.reload(); // dashboard row and attention bell show the new official level
           this.historyHeading()?.nativeElement.focus(); // the save button was disabled; land next to the new entry
         },
         error: (e: HttpErrorResponse) => {
