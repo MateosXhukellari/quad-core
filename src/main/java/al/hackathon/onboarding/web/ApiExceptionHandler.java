@@ -2,6 +2,7 @@ package al.hackathon.onboarding.web;
 
 import al.hackathon.onboarding.review.HumanReview;
 import java.util.NoSuchElementException;
+import al.hackathon.onboarding.inputs.InvalidInputException;
 import al.hackathon.onboarding.security.ForbiddenException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -15,6 +16,12 @@ public class ApiExceptionHandler {
     @ExceptionHandler(NoSuchElementException.class)
     ProblemDetail notFound(NoSuchElementException e) {
         return problem(HttpStatus.NOT_FOUND, "not_found", e.getMessage());
+    }
+
+    /** #60: input type not allowed for the role, or invalid payload. */
+    @ExceptionHandler(InvalidInputException.class)
+    ProblemDetail invalidInput(InvalidInputException e) {
+        return problem(HttpStatus.BAD_REQUEST, "invalid_input", e.getMessage());
     }
 
     /** #59: authenticated, but the role or case is not allowed. */
