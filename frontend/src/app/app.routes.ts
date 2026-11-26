@@ -1,13 +1,10 @@
 import { Routes } from '@angular/router';
-import { ActionsBoard } from './actions/actions-board';
-import { AuditLog } from './audit/audit-log';
-import { CasePage } from './case-page/case-page';
-import { Dashboard } from './dashboard/dashboard';
 
+/** Every page is its own lazy chunk, so the dashboard does not download the case page. */
 export const routes: Routes = [
-  { path: '', component: Dashboard, title: 'Dashboard · Onboarding Readiness Copilot' },
-  { path: 'cases/:id', component: CasePage, title: 'Case · Onboarding Readiness Copilot' },
-  { path: 'actions', component: ActionsBoard, title: 'Next actions · Onboarding Readiness Copilot' },
-  { path: 'audit', component: AuditLog, title: 'Audit log · Onboarding Readiness Copilot' },
+  { path: '', loadComponent: () => import('./dashboard/dashboard').then((m) => m.Dashboard), title: 'Dashboard · Onboarding Readiness Copilot' },
+  { path: 'cases/:id', loadComponent: () => import('./case-page/case-page').then((m) => m.CasePage), title: 'Case · Onboarding Readiness Copilot' },
+  { path: 'actions', loadComponent: () => import('./actions/actions-board').then((m) => m.ActionsBoard), title: 'Next actions · Onboarding Readiness Copilot' },
+  { path: 'audit', loadComponent: () => import('./audit/audit-log').then((m) => m.AuditLog), title: 'Audit log · Onboarding Readiness Copilot' },
   { path: '**', redirectTo: '' },
 ];

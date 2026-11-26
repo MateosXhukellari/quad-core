@@ -177,6 +177,19 @@ export interface LlmTrace {
   detail: string;
 }
 
+/** One extracted fact; its quote is verified verbatim against the evidence body (domain Fact). */
+export interface Fact {
+  evidenceId: string;
+  factType: string;
+  subject: string;
+  value: string;
+  sourceRole: string;
+  date: string;
+  quote: string;
+  confidence: Confidence;
+  origin: Origin;
+}
+
 /** GET /api/cases/{id}: the full cached analysis (domain CaseAnalysis). */
 export interface CaseAnalysis {
   employee: {
@@ -189,6 +202,7 @@ export interface CaseAnalysis {
     trackerStatus: string;
     lastUpdate: string;
   };
+  facts: Fact[];
   findings: Finding[];
   conflicts: Conflict[];
   readiness: Readiness;
@@ -301,6 +315,11 @@ export class Api {
     }).pipe(map(({ decisions, audit }) => ({ ...decisions, audit })));
   }
 
+  /** Re-runs the pipeline for one case (audited as REANALYZED); returns the fresh analysis. */
+  analyze(caseId: string): Observable<CaseAnalysis> {
+    return this.http.post<CaseAnalysis>(`/api/cases/${encodeURIComponent(caseId)}/analyze`, null);
+  }
+
   /** Errors with status 400 and a problem body { detail } when a review rule is broken. */
   decide(caseId: string, request: DecisionRequest): Observable<CoordinatorDecision> {
     return this.http.post<CoordinatorDecision>(`/api/cases/${encodeURIComponent(caseId)}/decisions`, request);
@@ -315,11 +334,14 @@ export class Api {
   }
 }
 
-/** Human wording for an output's origin; shown next to every AI-assisted text. */
-export const ORIGIN_LABEL: Record<Origin, string> = {
-  LLM: 'AI (validated)',
-  FIXTURE: 'AI fixture (offline)',
-  FALLBACK: 'fallback (AI output rejected)',
-  TRACKER: 'tracker',
-  RULE: 'rule',
+/** Badge for who produced a piece of text or data: shown next to every AI-assisted output (AI transparency). */
+export const ORIGIN_BADGE: Record<Origin, { label: string; tone: 'ai' | 'rule'; title: string }> = {
+  LLM: { label: 'AI-drafted', tone: 'ai', title: 'Written by the language model and checked by code (citations, length, no credentials) before it is shown' },
+  FIXTURE: { label: 'AI-extracted (offline fixture)', tone: 'ai', title: 'Pre-computed AI output that passed the same validator as live output' },
+  FALLBACK: { label: 'Rule-based fallback', tone: 'rule', title: 'The AI output failed validation twice, so a deterministic template was used' },
+  TRACKER: { label: 'From the tracker', tone: 'rule', title: 'Parsed by code from the PMO tracker row' },
+  RULE: { label: 'Rule-based', tone: 'rule', title: 'Produced by deterministic rules and templates, no AI involved' },
 };
+
+/** Sentence-case wording for severity, risk and confidence values. */
+export const LEVEL_WORD: Record<Severity, string> = { HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' };
