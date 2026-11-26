@@ -13,8 +13,8 @@ the order to do them in, and the Git workflow to follow for each one.
 | # | Issue | Milestone | Status | Notes |
 |---|---|---|---|---|
 | 1–5 | Scaffold, contract, dataset, ingestion, gap detector | M1/M2 | ✅ done | Merged into `main` (PRs #25–#29, #35) |
-| 32 | Show data-quality problems from ingestion | M3 18:30 | ⬜ todo | Backend part now: expose `IngestionAgent.validationProblems()` in `GET /api/cases` metadata. Coordinate the banner with Lediokll (#17) |
-| 34 | Optional Dockerfile | M4 21:00 | ⬜ todo | Multi-stage Temurin 25 build, offline mode by default; README note goes through #21 |
+| 32 | Show data-quality problems from ingestion | M3 18:30 | ✅ done | `GET /api/data-quality`, `GET /data-quality`, banner fragment `fragments/data-quality :: banner` (handed to Lediokll on #17) |
+| 34 | Optional Dockerfile | M4 21:00 | 🟡 PR #36 | Multi-stage Temurin 25; verified by the CI `docker` job (no Docker on this laptop); README note goes through #21 |
 | 6 | Golden test, all 10 cases offline | M2 15:30 | ⏳ blocked | Needs #7–#10 (Orest-Z) and #13 (orgito1015) in `main`. The test is ready on `ref/claude-full-pipeline` → `src/test/java/.../pipeline/GoldenCasesTest.java` |
 | 23 | Final integration PR + handover | M4 21:00 | 🟡 in progress | Fresh-clone verify ✅. To do: invite `federico-memetaj-eng` + `lici-eng`, final PR, request reviews, email the organisers |
 | 24 | Team Git workflow | – | 📌 reference | Nothing to build |
