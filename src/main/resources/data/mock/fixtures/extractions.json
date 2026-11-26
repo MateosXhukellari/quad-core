@@ -1,0 +1,248 @@
+{
+  "_doc": "FICTIONAL (#54). Hand-written offline extractions for data/mock/evidence. Same FactValidator rules as the starter-pack fixtures: every quote is a verbatim substring of its source, at most 25 words.",
+  "promptVersion": "extractor-v1 (hand-authored mock fixture)",
+  "facts": [
+    {
+      "evidenceId": "EV-M01",
+      "employeeCase": "ONB-011",
+      "factType": "ACCESS_STATE",
+      "subject": "Nova VPN",
+      "value": "USABLE",
+      "sourceRole": "EMPLOYEE",
+      "date": "2026-10-12",
+      "quote": "I have used Nova VPN, Orion Portal and Helix Service Desk every day this week without any problems.",
+      "confidence": "MEDIUM"
+    },
+    {
+      "evidenceId": "EV-M01",
+      "employeeCase": "ONB-011",
+      "factType": "ACCESS_STATE",
+      "subject": "Orion Portal",
+      "value": "USABLE",
+      "sourceRole": "EMPLOYEE",
+      "date": "2026-10-12",
+      "quote": "I have used Nova VPN, Orion Portal and Helix Service Desk every day this week without any problems.",
+      "confidence": "MEDIUM"
+    },
+    {
+      "evidenceId": "EV-M01",
+      "employeeCase": "ONB-011",
+      "factType": "ACCESS_STATE",
+      "subject": "Helix Service Desk",
+      "value": "USABLE",
+      "sourceRole": "EMPLOYEE",
+      "date": "2026-10-12",
+      "quote": "I have used Nova VPN, Orion Portal and Helix Service Desk every day this week without any problems.",
+      "confidence": "MEDIUM"
+    },
+    {
+      "evidenceId": "EV-M02",
+      "employeeCase": "ONB-011",
+      "factType": "READINESS_CLAIM",
+      "subject": "Technical readiness",
+      "value": "FINAL_READY",
+      "sourceRole": "TECHNICAL_LEAD",
+      "date": "2026-10-13",
+      "quote": "I observed her work and validate her as Final Ready for the agreed scope.",
+      "confidence": "HIGH"
+    },
+    {
+      "evidenceId": "EV-M02",
+      "employeeCase": "ONB-011",
+      "factType": "READINESS_CLAIM",
+      "subject": "Observed execution",
+      "value": "FINAL_READY",
+      "sourceRole": "TECHNICAL_LEAD",
+      "date": "2026-10-13",
+      "quote": "Ada handled the last two weeks of standard and complex requests on her own and knows when to escalate.",
+      "confidence": "HIGH"
+    },
+    {
+      "evidenceId": "EV-M03",
+      "employeeCase": "ONB-012",
+      "factType": "BLOCKER",
+      "subject": "Cobalt test environment",
+      "value": "Test environment down until 2026-10-20; owner: Cobalt infrastructure team",
+      "sourceRole": "LINE_MANAGER",
+      "date": "2026-10-13",
+      "quote": "Ben cannot start the Cobalt KT because the Cobalt test environment is down until 20 Oct.",
+      "confidence": "HIGH"
+    },
+    {
+      "evidenceId": "EV-M04",
+      "employeeCase": "ONB-014",
+      "factType": "REQUEST",
+      "subject": "Line manager and KT owner",
+      "value": "Confirm Dev's line manager on Quartz and his KT owner",
+      "sourceRole": "PMO_COORDINATOR",
+      "date": "2026-10-06",
+      "quote": "Please confirm who is Dev's line manager on Quartz and who will own his KT.",
+      "confidence": "HIGH"
+    },
+    {
+      "evidenceId": "EV-M04",
+      "employeeCase": "ONB-014",
+      "factType": "MISSING_INFO",
+      "subject": "Response from HR",
+      "value": "No reply recorded",
+      "sourceRole": "PMO_COORDINATOR",
+      "date": "2026-10-06",
+      "quote": "No reply has been recorded yet.",
+      "confidence": "HIGH"
+    },
+    {
+      "evidenceId": "EV-M05",
+      "employeeCase": "ONB-015",
+      "factType": "MISSING_INFO",
+      "subject": "Project allocation",
+      "value": "Project not decided yet",
+      "sourceRole": "HR",
+      "date": "2026-10-09",
+      "quote": "Her project allocation has not been decided yet.",
+      "confidence": "HIGH"
+    },
+    {
+      "evidenceId": "EV-M06",
+      "employeeCase": "ONB-016",
+      "factType": "READINESS_CLAIM",
+      "subject": "Technical readiness",
+      "value": "READY_WITH_SUPPORT",
+      "sourceRole": "TECHNICAL_LEAD",
+      "date": "2026-10-14",
+      "quote": "I classify him as Ready with Support.",
+      "confidence": "HIGH"
+    },
+    {
+      "evidenceId": "EV-M07",
+      "employeeCase": "ONB-016",
+      "factType": "READINESS_CLAIM",
+      "subject": "Technical readiness",
+      "value": "PARTIALLY_READY",
+      "sourceRole": "KT_OWNER",
+      "date": "2026-10-14",
+      "quote": "Finn still needs guidance on most deployment tasks, so from the KT side he is only Partially Ready.",
+      "confidence": "HIGH"
+    },
+    {
+      "evidenceId": "EV-M08",
+      "employeeCase": "ONB-017",
+      "factType": "ACCESS_STATE",
+      "subject": "Polaris Git",
+      "value": "USABLE",
+      "sourceRole": "PROJECT_MANAGER",
+      "date": "2026-10-13",
+      "quote": "Gia's Polaris Git and Orion Portal accounts are set up and she is already using them.",
+      "confidence": "MEDIUM"
+    },
+    {
+      "evidenceId": "EV-M08",
+      "employeeCase": "ONB-017",
+      "factType": "ACCESS_STATE",
+      "subject": "Orion Portal",
+      "value": "USABLE",
+      "sourceRole": "PROJECT_MANAGER",
+      "date": "2026-10-13",
+      "quote": "Gia's Polaris Git and Orion Portal accounts are set up and she is already using them.",
+      "confidence": "MEDIUM"
+    },
+    {
+      "evidenceId": "EV-M09",
+      "employeeCase": "ONB-017",
+      "factType": "ACCESS_STATE",
+      "subject": "Polaris Git",
+      "value": "ACTIVE",
+      "sourceRole": "ACCESS_SUPPORT",
+      "date": "2026-10-14",
+      "quote": "Polaris Git is active.",
+      "confidence": "HIGH"
+    },
+    {
+      "evidenceId": "EV-M09",
+      "employeeCase": "ONB-017",
+      "factType": "ACCESS_STATE",
+      "subject": "Orion Portal",
+      "value": "AWAITING_APPROVAL",
+      "sourceRole": "ACCESS_SUPPORT",
+      "date": "2026-10-14",
+      "quote": "Orion Portal is still awaiting application-owner approval.",
+      "confidence": "HIGH"
+    },
+    {
+      "evidenceId": "EV-M10",
+      "employeeCase": "ONB-018",
+      "factType": "READINESS_CLAIM",
+      "subject": "Technical readiness",
+      "value": "SHADOWING",
+      "sourceRole": "KT_OWNER",
+      "date": "2026-10-13",
+      "quote": "Hugo is shadowing the Juniper on-call engineer this week.",
+      "confidence": "HIGH"
+    },
+    {
+      "evidenceId": "EV-M10",
+      "employeeCase": "ONB-018",
+      "factType": "DOC_LOCATION",
+      "subject": "Juniper runbook",
+      "value": "/Team/Juniper/KT",
+      "sourceRole": "KT_OWNER",
+      "date": "2026-10-13",
+      "quote": "The Juniper runbook is in /Team/Juniper/KT and must stay in that folder.",
+      "confidence": "HIGH"
+    },
+    {
+      "evidenceId": "EV-M10",
+      "employeeCase": "ONB-018",
+      "factType": "MISSING_INFO",
+      "subject": "Readiness date",
+      "value": "No readiness review date set",
+      "sourceRole": "KT_OWNER",
+      "date": "2026-10-13",
+      "quote": "No readiness review date has been set yet.",
+      "confidence": "HIGH"
+    },
+    {
+      "evidenceId": "EV-M11",
+      "employeeCase": "ONB-019",
+      "factType": "READINESS_CLAIM",
+      "subject": "Technical readiness",
+      "value": "PARTIALLY_READY",
+      "sourceRole": "EMPLOYEE",
+      "date": "2026-10-10",
+      "quote": "I can do the routine Halo reports alone, but I still need help with month-end closing.",
+      "confidence": "MEDIUM"
+    },
+    {
+      "evidenceId": "EV-M12",
+      "employeeCase": "ONB-020",
+      "factType": "REQUEST",
+      "subject": "Access accounts",
+      "value": "Create Nova VPN and Meridian CRM accounts before the 26 Oct start",
+      "sourceRole": "PROJECT_MANAGER",
+      "date": "2026-10-13",
+      "quote": "Please create Jae's Nova VPN and Meridian CRM accounts before his start on 26 Oct.",
+      "confidence": "HIGH"
+    },
+    {
+      "evidenceId": "EV-M12",
+      "employeeCase": "ONB-020",
+      "factType": "ACCESS_STATE",
+      "subject": "Nova VPN",
+      "value": "REQUESTED",
+      "sourceRole": "PROJECT_MANAGER",
+      "date": "2026-10-13",
+      "quote": "Please create Jae's Nova VPN and Meridian CRM accounts before his start on 26 Oct.",
+      "confidence": "HIGH"
+    },
+    {
+      "evidenceId": "EV-M12",
+      "employeeCase": "ONB-020",
+      "factType": "ACCESS_STATE",
+      "subject": "Meridian CRM",
+      "value": "REQUESTED",
+      "sourceRole": "PROJECT_MANAGER",
+      "date": "2026-10-13",
+      "quote": "Please create Jae's Nova VPN and Meridian CRM accounts before his start on 26 Oct.",
+      "confidence": "HIGH"
+    }
+  ]
+}
