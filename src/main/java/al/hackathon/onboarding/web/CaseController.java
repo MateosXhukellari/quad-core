@@ -43,9 +43,6 @@ public class CaseController {
 
     @PostMapping("/{id}/analyze")
     public CaseAnalysis analyze(@PathVariable String id) {
-        CaseAnalysis a = pipeline.reanalyze(id);
-        review.log("Coordinator", id, "REANALYZED", "suggested=" + a.readiness().suggestedLevel() + " ("
-                + a.readiness().confidence() + "), risk=" + a.risk() + ", aiMode=" + a.aiMode());
-        return a;
+        return pipeline.reanalyze(id, "Coordinator"); // clears cached extractions/traces and writes the REANALYZED audit entry
     }
 }
