@@ -949,3 +949,6 @@ mark { background: var(--highlight); color: var(--ink-900); padding: 1px 2px; bo
 .role-input { margin-block: 1rem; display: grid; gap: .5rem; }
 .role-input form { display: grid; gap: .4rem; max-width: 40rem; }
 .role-input textarea, .role-input select { font: inherit; padding: .4rem; }
+
+/* ---- role dashboards: an item that just changed live (#72); static, so reduced motion keeps it visible ---- */
+.flash, tr.flash > td { background-color: var(--accent-50) !important; box-shadow: inset 3px 0 0 var(--accent); }

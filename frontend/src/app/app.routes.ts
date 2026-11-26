@@ -14,7 +14,6 @@ export const routes: Routes = [
     ['tech-lead', 'TECH_LEAD', 'Technical Lead dashboard'],
     ['line-manager', 'LINE_MANAGER', 'Line Manager dashboard'],
     ['hr', 'HR', 'HR dashboard'],
-    ['management', 'MANAGEMENT', 'Management dashboard'],
     ['employee', 'EMPLOYEE', 'My onboarding'],
   ] as const).map(([path, role, title]) => ({
     path: `dashboard/${path}`,
@@ -23,5 +22,11 @@ export const routes: Routes = [
     loadComponent: () => import('./role-dashboards/role-dashboard').then((m) => m.RoleDashboard),
     title: `${title} · Onboarding Readiness Copilot`,
   })),
+  {
+    path: 'dashboard/management',
+    canActivate: [roleGuard('MANAGEMENT')],
+    loadComponent: () => import('./role-dashboards/management/management').then((m) => m.Management),
+    title: 'Onboarding readiness · Onboarding Readiness Copilot',
+  },
   { path: '**', redirectTo: '' },
 ];

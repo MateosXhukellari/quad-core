@@ -3,12 +3,12 @@ import { LucideCheck, LucideLock } from '@lucide/angular';
 import { MetaStore } from '../meta.store';
 
 /** The five readiness bands the coordinator reasons in; every backend level falls in exactly one. */
-const BANDS = [
-  { short: "Can't assess", levels: ['CANNOT_ASSESS'] },
-  { short: 'Not ready', levels: ['NOT_STARTED', 'PRE_ONBOARDING', 'SHADOWING'] },
-  { short: 'Supported', levels: ['SUPPORTED_EXECUTION', 'PARTIALLY_READY'] },
-  { short: 'With support', levels: ['READY_WITH_SUPPORT'] },
-  { short: 'Final', levels: ['FINAL_READY'] },
+export const BANDS = [
+  { short: "Can't assess", name: 'Cannot assess', levels: ['CANNOT_ASSESS'] },
+  { short: 'Not ready', name: 'Not ready', levels: ['NOT_STARTED', 'PRE_ONBOARDING', 'SHADOWING'] },
+  { short: 'Supported', name: 'Supported execution', levels: ['SUPPORTED_EXECUTION', 'PARTIALLY_READY'] },
+  { short: 'With support', name: 'Ready with support', levels: ['READY_WITH_SUPPORT'] },
+  { short: 'Final', name: 'Final ready', levels: ['FINAL_READY'] },
 ];
 /** Why a readiness rule caps the level (rule ids from RuleBasedReadinessAssessor). */
 export const CAP_TEXT = {
@@ -18,7 +18,7 @@ export const CAP_TEXT = {
   R6: 'Capped: no technical-owner validation, so at most Ready with Support (rule R6)',
 } as const;
 
-const band = (level: string | null | undefined) => (level ? BANDS.findIndex((b) => b.levels.includes(level)) : -1);
+export const band = (level: string | null | undefined) => (level ? BANDS.findIndex((b) => b.levels.includes(level)) : -1);
 
 /**
  * The readiness workflow: Cannot Assess → Not Ready → Supported Execution → Ready with Support → Final Ready, filled up
