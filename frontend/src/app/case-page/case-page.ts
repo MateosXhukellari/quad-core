@@ -84,12 +84,21 @@ export class CasePage {
   /** "Today", "1 day ago", "14 days ago", counted from the dataset's as-of date (not the wall clock). */
   protected readonly lastUpdateText = computed(() => {
     const last = this.detail()?.employee?.lastUpdate;
-    const asOf = this.store.meta()?.referenceDate;
-    if (!last || !asOf) {
+    const ago = last ? this.store.daysFromAsOf(last) : null;
+    if (ago === null) {
       return last ?? '';
     }
-    const days = Math.round((Date.parse(asOf) - Date.parse(last)) / 86_400_000);
-    return days <= 0 ? 'Today' : days === 1 ? '1 day ago' : `${days} days ago`;
+    return ago >= 0 ? 'Today' : ago === -1 ? '1 day ago' : `${-ago} days ago`;
+  });
+
+  /** Next actions with their due text and the findings or conflicts they come from. */
+  protected readonly actions = computed(() => {
+    const d = this.detail();
+    if (!d) {
+      return [];
+    }
+    const titles = new Map<string, string>([...d.findings.map((f) => [f.id, f.title] as const), ...d.conflicts.map((c) => [c.id, `${c.subject}: sources disagree`] as const)]);
+    return d.actions.map((x) => ({ x, due: this.store.dueText(x.dueDate), because: x.linkedFindingIds.map((id) => titles.get(id) ?? id).join('; ') }));
   });
 
   constructor() {
@@ -123,12 +132,10 @@ export class CasePage {
     return ACCESS_STEPS.indexOf(a.reached) >= ACCESS_STEPS.indexOf(step);
   }
 
-  protected findingTitle(d: CaseAnalysis, findingId: string): string {
-    return d.findings.find((f) => f.id === findingId)?.title ?? d.conflicts.find((c) => c.id === findingId)?.subject ?? findingId;
-  }
-
   protected copy(action: NextAction): void {
-    this.toasts.copy(action.draftMessage, document.getElementById('draft-' + action.id) as HTMLTextAreaElement | null);
+    const area = document.getElementById('draft-' + action.id) as HTMLTextAreaElement | null;
+    area?.closest('details')?.setAttribute('open', ''); // the fallback selects the draft, so it must be visible
+    this.toasts.copy(action.draftMessage, area);
   }
 
   private byFirstName(id: string): Observable<CaseAnalysis | null> {

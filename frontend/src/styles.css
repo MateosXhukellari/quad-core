@@ -492,14 +492,21 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 }
 .conflict-note svg { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--risk-medium); }
 
-/* next actions (reworked in the actions slice) */
-.action + .action { margin-top: var(--s-3); }
-.action-head { display: grid; grid-template-columns: 6.5rem 1fr; gap: var(--s-4); }
-.action-head > .badge { justify-self: start; align-self: start; }
-.action-head p { margin-top: var(--s-1); }
-.because { display: inline-block; margin-right: var(--s-2); }
-.draft-label { display: block; font-weight: 600; margin: var(--s-3) 0 var(--s-1); }
-.draft { width: 100%; font-family: var(--font-mono); font-size: var(--t-sm); white-space: pre-wrap; margin-bottom: var(--s-2); }
+/* next actions */
+.actions-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-3); }
+.action-main { display: flex; align-items: flex-start; gap: var(--s-3); }
+.action-main .badge { flex: none; margin-top: 2px; }
+.action-facts { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); margin: var(--s-3) 0 0; }
+.action-facts > div { display: flex; flex-direction: column; }
+.action-facts dt { font-size: var(--t-xs); color: var(--ink-500); }
+.action-facts dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.action-why { flex-basis: 100%; }
+.action-draft { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-2) var(--s-4); margin-top: var(--s-4); }
+.action-draft .btn svg { width: 16px; height: 16px; }
+.draft-box { flex: 1 1 18rem; }
+.draft-box summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-height: 44px; cursor: pointer; color: var(--accent-700); font-weight: 500; }
+.draft-box summary:hover { text-decoration: underline; }
+.draft { width: 100%; font-family: var(--font-mono); font-size: var(--t-sm); white-space: pre-wrap; margin-top: var(--s-2); resize: vertical; }
 
 /* access */
 .access { min-width: 640px; }
@@ -618,13 +625,13 @@ mark { background: var(--highlight); color: var(--ink-900); padding: 1px 2px; bo
 .audit-list { font-size: var(--t-sm); }
 .review h3 { margin-top: var(--s-5); }
 
-/* ---- actions board & audit (legacy until their rework) ---- */
-.owner-group > h2 { margin: var(--s-6) 0 var(--s-3); }
-.owner-group h2 .sub { font-weight: 400; margin-left: var(--s-2); font-family: var(--font-ui); }
-.actions-table td, .audit-table td { font-size: var(--t-sm); }
-.actions-table { table-layout: fixed; }
-.actions-table th:nth-child(1) { width: 8rem; }
-.actions-table th:nth-child(2) { width: 7.5rem; }
+/* ---- actions board ---- */
+.owner-jump { margin-bottom: var(--s-2); }
+.owner-group { margin-top: var(--s-6); }
+.actions-table { min-width: 760px; }
+.actions-table td { font-size: var(--t-sm); }
+.actions-table th:nth-child(1) { width: 7rem; }
+.actions-table th:nth-child(2) { width: 8.5rem; }
 .actions-table th:nth-child(3) { width: 11rem; }
-.actions-table th:nth-child(5) { width: 8.5rem; }
-.actions-table th:nth-child(6) { width: 8rem; }
+.actions-table th:nth-child(5) { width: 8rem; }
+.audit-table td { font-size: var(--t-sm); }

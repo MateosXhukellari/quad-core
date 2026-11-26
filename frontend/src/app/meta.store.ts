@@ -26,6 +26,20 @@ export class MetaStore {
     return this.lookup('movementTypes', code);
   }
 
+  /** Whole days from the dataset's as-of date to `date` (negative = in the past); null until meta has loaded. */
+  daysFromAsOf(date: string): number | null {
+    const asOf = this.meta()?.referenceDate;
+    return asOf ? Math.round((Date.parse(date) - Date.parse(asOf)) / 86_400_000) : null;
+  }
+
+  /** "due today", "due tomorrow", "due in 3 days", "2 days overdue". */
+  dueText(date: string): { text: string; overdue: boolean } {
+    const n = this.daysFromAsOf(date);
+    if (n === null) return { text: '', overdue: false };
+    if (n < 0) return { text: n === -1 ? '1 day overdue' : `${-n} days overdue`, overdue: true };
+    return { text: n === 0 ? 'due today' : n === 1 ? 'due tomorrow' : `due in ${n} days`, overdue: false };
+  }
+
   /** Readiness levels in rank order, for the override drop-down. */
   levels(): { code: string; label: string }[] {
     const m = this.meta()?.readinessLevels ?? {};

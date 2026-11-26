@@ -123,29 +123,40 @@
         </section>
       }
 
-      <!-- ===== next actions ===== -->
       <section id="actions" class="section" aria-labelledby="actions-h">
         <h2 id="actions-h">Next actions</h2>
-        @for (x of d.actions; track x.id) {
-          <article class="action card" [attr.data-owner]="x.ownerRole">
-            <div class="action-head">
-              <span class="badge" [class]="'sev-' + x.priority">{{ word[x.priority] }}</span>
-              <div>
-                <h3>{{ x.action }}</h3>
-                <p class="meta">
-                  Owner: <strong>{{ x.ownerLabel }}</strong>
-                  @if (x.ownerName) { ({{ x.ownerName }}) } @else { <span class="missing">(owner name unknown)</span> }
-                  , due <strong>{{ x.dueDate }}</strong>
-                </p>
-                <p class="meta">Because: @for (fid of x.linkedFindingIds; track fid) { <span class="because">{{ findingTitle(d, fid) }}</span> }</p>
-              </div>
-            </div>
-            <label class="draft-label" [for]="'draft-' + x.id">Draft message <span class="origin origin-rule">{{ origin(x.draftOrigin) }}, never sent automatically</span></label>
-            <textarea class="draft" [id]="'draft-' + x.id" readonly rows="8" tabindex="0">{{ x.draftMessage }}</textarea>
-            <button type="button" class="btn btn-secondary" (click)="copy(x)">Copy draft</button>
-          </article>
-        } @empty {
-          <p class="ok">No follow-up needed.</p>
+        @if (actions().length) {
+          <p class="section-lead">What to chase, and with whom. Drafts are never sent automatically: copy, check and send them yourself.</p>
+          <ol class="actions-list">
+            @for (a of actions(); track a.x.id) {
+              @let x = a.x;
+              <li class="action card" [attr.data-owner]="x.ownerRole">
+                <div class="action-main">
+                  <span class="badge" [class]="'sev-' + x.priority">{{ word[x.priority] }}<span class="sr-only"> priority</span></span>
+                  <h3>{{ x.action }}</h3>
+                </div>
+                <dl class="action-facts">
+                  <div><dt>Owner</dt><dd>{{ x.ownerLabel }}@if (x.ownerName) {, {{ x.ownerName }}} @else {<span class="meta"> (no name in the data)</span>}</dd></div>
+                  <div><dt>Due</dt><dd><time [attr.datetime]="x.dueDate">{{ x.dueDate | date: 'EEE d MMM' }}</time>
+                    <span class="tag" [class.tag-bad]="a.due.overdue">{{ a.due.text }}</span></dd></div>
+                  <div class="action-why"><dt>Because</dt><dd>{{ a.because }}</dd></div>
+                </dl>
+                <div class="action-draft">
+                  <button type="button" class="btn btn-secondary" (click)="copy(x)">
+                    <svg aria-hidden="true" viewBox="0 0 16 16"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 10.5V3.5A1 1 0 0 1 4 2.5h6.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+                    Copy draft
+                  </button>
+                  <details class="draft-box">
+                    <summary>Read the draft to {{ x.ownerLabel }} <span class="origin origin-rule">{{ origin(x.draftOrigin) }}</span></summary>
+                    <label class="sr-only" [for]="'draft-' + x.id">Draft message to {{ x.ownerLabel }}</label>
+                    <textarea class="draft" [id]="'draft-' + x.id" readonly rows="9" tabindex="0">{{ x.draftMessage }}</textarea>
+                  </details>
+                </div>
+              </li>
+            }
+          </ol>
+        } @else {
+          <p class="ok">No follow-up needed for {{ firstName() }}.</p>
         }
       </section>
 
