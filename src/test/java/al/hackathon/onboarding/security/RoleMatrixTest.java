@@ -36,7 +36,9 @@ import org.springframework.web.context.WebApplicationContext;
  * Keycloak-shaped OIDC logins (claims {@code preferred_username}, {@code roles}, {@code case_id}).
  * Writes only to ONB-003, ONB-007 and ONB-009 (other tests share the H2 database).
  */
-@SpringBootTest
+// Own in-memory database: this test records a TL validation and a blocker note, which must not leak into the
+// shared test database that GoldenCasesTest and the other pipeline tests read (order-dependent failures in CI).
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:role-matrix;DB_CLOSE_DELAY=-1")
 @ActiveProfiles("test")
 class RoleMatrixTest {
 

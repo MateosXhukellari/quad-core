@@ -22,7 +22,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 /** #24d: profile local-users works without Keycloak, with the same users, roles and case ids as the realm. */
-@SpringBootTest(properties = "app.auth.demo-password=local-test-password")
+// Own in-memory database, so the decision written here does not leak into other tests.
+@SpringBootTest(properties = {"app.auth.demo-password=local-test-password",
+        "spring.datasource.url=jdbc:h2:mem:local-users;DB_CLOSE_DELAY=-1"})
 @ActiveProfiles({"test", "local-users"})
 class LocalUsersFallbackTest {
 
