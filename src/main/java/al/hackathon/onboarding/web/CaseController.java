@@ -7,6 +7,7 @@ import al.hackathon.onboarding.domain.CaseAnalysis;
 import al.hackathon.onboarding.pipeline.OnboardingPipeline;
 import al.hackathon.onboarding.review.ReviewService;
 import java.util.List;
+import al.hackathon.onboarding.ingestion.IngestionAgent;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,11 +30,13 @@ public class CaseController {
     private final OnboardingPipeline pipeline;
     private final ReviewService review;
     private final CurrentUser current;
+    private final IngestionAgent ingestion;
 
-    public CaseController(OnboardingPipeline pipeline, ReviewService review, CurrentUser current) {
+    public CaseController(OnboardingPipeline pipeline, ReviewService review, CurrentUser current, IngestionAgent ingestion) {
         this.pipeline = pipeline;
         this.review = review;
         this.current = current;
+        this.ingestion = ingestion;
     }
 
     /** Every role; employees get only their own case (#24). */
@@ -41,8 +44,9 @@ public class CaseController {
     @PreAuthorize("hasAnyRole('PMO_COORDINATOR','TECH_LEAD','LINE_MANAGER','HR','MANAGEMENT','EMPLOYEE')")
     public List<CaseSummary> cases() {
         return pipeline.analyzeAll().stream()
-                .filter(a -> current.canSee(a.employee()))
-                .map(a -> CaseSummary.of(a, review.officialDecision(a.caseId()).orElse(null)))
+                .filter(a -> current.canSee(a.employee())) // employees: own case only (#24)
+                .map(a -> CaseSummary.of(a, review.officialDecision(a.caseId()).orElse(null),
+                        ingestion.mockCaseIds().contains(a.caseId())))
                 .toList();
     }
 
