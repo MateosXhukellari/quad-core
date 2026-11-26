@@ -1,0 +1,37 @@
+package al.hackathon.onboarding.web;
+
+import al.hackathon.onboarding.domain.CaseAnalysis;
+import java.time.LocalDate;
+
+/** One dashboard row for {@code GET /api/cases}: flat, display-ready (labels included), sorted by risk. */
+public record CaseSummary(
+        String caseId,
+        String employee,
+        String movement,
+        String project,
+        String manager,
+        String trackerStatus,
+        LocalDate lastUpdate,
+        String risk,
+        boolean stale,
+        boolean blocked,
+        boolean missingInfo,
+        String suggestedLevel,
+        String suggestedLevelLabel,
+        String confidence,
+        int findings,
+        int conflicts,
+        int actions,
+        long checklistConfirmed,
+        int checklistTotal,
+        String aiMode) {
+
+    static CaseSummary of(CaseAnalysis a) {
+        var e = a.employee();
+        var r = a.readiness();
+        return new CaseSummary(a.caseId(), e.name(), e.movement().label(), e.project(), e.manager(), e.trackerStatus(),
+                e.lastUpdate(), a.risk().name(), a.stale(), a.isBlocked(), a.hasMissingInfo(), r.suggestedLevel().name(),
+                r.suggestedLevel().label(), r.confidence().name(), a.findings().size(), a.conflicts().size(),
+                a.actions().size(), a.checklistConfirmed(), a.checklist().size(), a.aiMode());
+    }
+}

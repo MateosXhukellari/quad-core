@@ -9,7 +9,13 @@ import al.hackathon.onboarding.domain.NextAction;
 import al.hackathon.onboarding.domain.Severity;
 import al.hackathon.onboarding.domain.SourceRole;
 import al.hackathon.onboarding.rules.RuleBasedGapDetector;
+import al.hackathon.onboarding.domain.Confidence;
+import al.hackathon.onboarding.domain.Fact;
+import al.hackathon.onboarding.domain.FactOrigin;
+import al.hackathon.onboarding.domain.FactType;
+import al.hackathon.onboarding.rules.AccessIncompleteRule;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -77,5 +83,23 @@ class RuleBasedActionPlannerTest {
     void missingManagerGoesToHrWithoutAName() {
         var a = plan("ONB-004").stream().filter(x -> x.ownerRole() == SourceRole.HR).findFirst().orElseThrow();
         assertThat(a.ownerDisplay()).isEqualTo("HR (owner name unknown)");
+    }
+
+    /** #33: the planner finds the access record through AccessIncompleteRule.recordFor, not by rebuilding ids. */
+    @Test
+    void unusualSystemNamesStillMapBackToTheirAccessRecord() {
+        var base = context("ONB-001");
+        var facts = new ArrayList<>(base.facts());
+        facts.add(new Fact("X-1", "ONB-001", FactType.ACCESS_STATE, "Jira (Cloud) / Prod-EU #2", "AWAITING_APPROVAL",
+                SourceRole.ACCESS_SUPPORT, LocalDate.of(2026, 10, 13), "quote", Confidence.HIGH, FactOrigin.FIXTURE));
+        var ctx = base.withFacts(facts);
+        var findings = RuleBasedGapDetector.withAllRules().detect(ctx);
+        var access = findings.stream().filter(f -> f.type() == al.hackathon.onboarding.domain.FindingType.ACCESS_INCOMPLETE).findFirst().orElseThrow();
+        assertThat(new AccessIncompleteRule().recordFor(ctx, access)).hasValueSatisfying(r -> assertThat(r.system()).isEqualTo("Jira (Cloud) / Prod-EU #2"));
+        var actions = planner.plan(ctx, findings, List.of());
+        assertThat(actions).anySatisfy(a -> {
+            assertThat(a.action()).startsWith("Chase Access Support for Mila's Jira (Cloud) / Prod-EU #2 application-owner approval");
+            assertThat(a.linkedFindingIds()).containsExactly(access.id());
+        });
     }
 }

@@ -8,6 +8,7 @@ import al.hackathon.onboarding.domain.FindingType;
 import al.hackathon.onboarding.domain.Severity;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /**
@@ -40,6 +41,11 @@ public final class AccessIncompleteRule implements GapRule {
                     r.evidenceIds()));
         }
         return out;
+    }
+
+    /** The access record a finding of this rule was raised for. Single owner of the finding-id scheme (#33). */
+    public Optional<AccessRecord> recordFor(CaseContext ctx, Finding finding) {
+        return ctx.access().stream().filter(r -> findingId(ctx, r.system()).equals(finding.id())).findFirst();
     }
 
     static String describe(AccessGap gap) {
