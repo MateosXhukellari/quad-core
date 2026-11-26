@@ -4,6 +4,7 @@ import al.hackathon.onboarding.domain.EmployeeCase;
 import al.hackathon.onboarding.domain.EvidenceItem;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Agent 1 — Ingestion (deterministic). Loads the tracker and the evidence, normalises dates/names/roles,
@@ -19,6 +20,11 @@ public interface IngestionAgent {
     List<EvidenceItem> evidenceFor(String caseId);
 
     List<EvidenceItem> allEvidence();
+
+    /** Ids of the fictional test cases loaded from {@code data/mock/} (#54); empty unless enabled. */
+    default Set<String> mockCaseIds() {
+        return Set.of();
+    }
 
     /**
      * Problems found while loading (unparseable date, unknown case reference, missing front-matter field, …).
