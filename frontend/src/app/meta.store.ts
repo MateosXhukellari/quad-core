@@ -1,14 +1,23 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { Api, CaseSummary, DataQuality, Meta } from './api';
+import { catchError, of } from 'rxjs';
+import { Api, CaseSummary, DataQuality, Me, Meta } from './api';
 
 /** Loaded once: AI mode, as-of date, data-quality report and the server's display labels for enum values. */
 @Injectable({ providedIn: 'root' })
 export class MetaStore {
   private readonly api = inject(Api);
   readonly meta = toSignal<Meta | undefined>(this.api.meta());
+  /** The logged-in person (#24); the API enforces the same rules, this only hides what would be refused. */
+  readonly me = toSignal<Me | undefined>(this.api.me());
+
+  can(permission: string): boolean {
+    return this.me()?.permissions.includes(permission) ?? false;
+  }
+
   /** Ingestion problems (#32), shown as a banner in the header. */
-  readonly dataQuality = toSignal<DataQuality | undefined>(this.api.dataQuality());
+  /** Only coordinator and HR may read it (#24); for everyone else the banner simply stays hidden. */
+  readonly dataQuality = toSignal<DataQuality | undefined>(this.api.dataQuality().pipe(catchError(() => of(undefined))));
 
   level(code: string | null | undefined): string {
     return this.lookup('readinessLevels', code);
