@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   LucideChevronDown, LucideChevronUp, LucideChevronsUpDown, LucideClock, LucideEye, LucideFileQuestionMark, LucideGavel,
   LucideLock, LucideRefreshCw, LucideTriangleExclamationPoint,
@@ -9,6 +10,8 @@ import { RouterLink } from '@angular/router';
 import { Api, CaseSummary, LEVEL_WORD } from '../api';
 import { CaseStore, MetaStore, ToastStore, initials } from '../meta.store';
 import { CAP_TEXT, ReadinessStepper } from './readiness-stepper';
+import { LiveEvent, LiveEvents, changedCases } from '../role-dashboards/live';
+import { describeInput } from '../role-dashboards/coordinator/inbox-store';
 
 type Flag = 'high' | 'blocked' | 'stale' | 'missing' | 'undecided' | 'conflict' | 'mismatch';
 type SortKey = 'caseId' | 'employee' | 'project' | 'manager' | 'tracker' | 'lastUpdate' | 'risk' | 'readiness';
@@ -65,9 +68,24 @@ export class Dashboard {
   private readonly api = inject(Api);
   private readonly toasts = inject(ToastStore);
   protected readonly store = inject(MetaStore);
-  protected readonly cases = inject(CaseStore).cases;
+  private readonly caseStore = inject(CaseStore);
+  protected readonly cases = this.caseStore.cases;
+  private readonly live = inject(LiveEvents);
+  /** Rows that just changed live get a short highlight (#65). */
+  protected readonly changed = changedCases(this.live);
+  /** The latest stakeholder input per case, to say in the toast what changed it. */
+  private readonly lastInput = new Map<string, LiveEvent<'input.created'>['data']>();
 
-  /** Bound from the query string (withComponentInputBinding). */
+  constructor() {
+    // Live table (#65): rows update in place when any window changes a case; reconnects re-fetch (no replay).
+    this.live.on('input.created').pipe(takeUntilDestroyed()).subscribe(({ data }) => this.lastInput.set(data.caseId, data));
+    this.live
+      .on('case.updated', 'decision.recorded', 'open')
+      .pipe(takeUntilDestroyed())
+      .subscribe((e) => this.refresh(e.type === 'case.updated' ? (e.data as LiveEvent<'case.updated'>['data']) : null));
+  }
+
+  /** Bound from the query string (withComponentInputBinding), or by a role dashboard that embeds this table. */
   readonly q = input<string>();
   readonly flag = input<string>();
 
@@ -139,6 +157,23 @@ export class Dashboard {
   }
 
 
+  /** Re-fetches the list and, for a change made by a stakeholder input, says what changed in a toast. */
+  private refresh(updated: { caseId: string; reason: string } | null): void {
+    const before = this.all().find((c) => c.caseId === updated?.caseId);
+    this.api.cases().subscribe({
+      next: (list) => {
+        this.cases.set(list);
+        const after = list.find((c) => c.caseId === updated?.caseId);
+        const input = updated && this.lastInput.get(updated.caseId);
+        if (after && input && updated.reason === 'input') {
+          this.lastInput.delete(updated.caseId);
+          this.toasts.show(changeText(before, after, `${this.store.role(input.role)} ${input.authorName} ${describeInput(input, (l) => this.store.level(l))}`));
+        }
+      },
+      error: () => this.cases.reload(),
+    });
+  }
+
   /** Re-runs the pipeline for one case (audited as REANALYZED) and refreshes the list. */
   protected reanalyse(c: CaseSummary): void {
     this.analysing.set(c.caseId);
@@ -164,6 +199,15 @@ export class Dashboard {
       },
     });
   }
+}
+
+/** shortcut: the toast compares the row before and after from /api/cases; a richer diff needs the case.updated payload to carry it. */
+function changeText(before: CaseSummary | undefined, after: CaseSummary, who: string | null): string {
+  const parts = [`${after.employee}: ${who ?? 'the case was re-analysed'}.`];
+  if (before && before.suggestedLevel !== after.suggestedLevel) parts.push(`AI now suggests ${after.suggestedLevelLabel}.`);
+  if (before && before.conflicts > after.conflicts) parts.push(before.conflicts - after.conflicts > 1 ? 'Conflicts resolved.' : 'Conflict resolved.');
+  if (before && before.risk !== after.risk) parts.push(`Risk is now ${LEVEL_WORD[after.risk].toLowerCase()}.`);
+  return parts.join(' ');
 }
 
 function matches(c: CaseSummary, q: string): boolean {

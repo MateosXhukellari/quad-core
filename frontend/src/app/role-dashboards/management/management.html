@@ -49,7 +49,7 @@
 
   <nav class="kpis" aria-label="Headline numbers">
     <a class="kpi" [routerLink]="[]" [queryParams]="{ show: show() === 'ready' ? null : 'ready' }" [attr.aria-current]="show() === 'ready' ? 'true' : null">
-      <span class="kpi-icon" aria-hidden="true"><svg lucideGauge [size]="20"></svg></span>
+      <span class="kpi-icon" aria-hidden="true"><svg lucideCheck [size]="20"></svg></span>
       <span class="kpi-text"><span class="kpi-num">{{ ready().pct }}%</span>
         <span class="kpi-label">Ready with support or better ({{ ready().n }} of {{ o.totalCases }})</span></span>
     </a>
@@ -62,7 +62,7 @@
       <span class="kpi-text"><span class="kpi-num">{{ o.stale.length }}</span><span class="kpi-label">Stale tracker row</span></span>
     </a>
     <a class="kpi kpi-missing" [routerLink]="[]" [queryParams]="{ show: show() === 'nodate' ? null : 'nodate' }" [attr.aria-current]="show() === 'nodate' ? 'true' : null">
-      <span class="kpi-icon" aria-hidden="true"><svg lucideCalendarX [size]="20"></svg></span>
+      <span class="kpi-icon" aria-hidden="true"><svg lucideFileQuestionMark [size]="20"></svg></span>
       <span class="kpi-text"><span class="kpi-num">{{ o.missingReadinessDate.length }}</span><span class="kpi-label">No readiness date</span></span>
     </a>
   </nav>

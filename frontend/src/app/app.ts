@@ -5,6 +5,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { LucideBell, LucideCircleQuestionMark, LucideHistory, LucideLayoutDashboard, LucideListTodo, LucideMenu, LucideMoon, LucidePresentation, LucideSearch, LucideSun, LucideX } from '@lucide/angular';
 import { filter } from 'rxjs';
 import { CaseStore, MetaStore, ToastStore } from './meta.store';
+import { InboxStore } from './role-dashboards/coordinator/inbox-store';
 
 const THEME_KEY = 'copilot.theme';
 
@@ -97,10 +98,10 @@ const THEME_KEY = 'copilot.theme';
             <time [attr.datetime]="m.referenceDate">{{ m.referenceDate | date: 'd MMM y' }}</time></p>
         }
         <div class="top-tools">
-          <button type="button" class="icon-btn" popovertarget="attention" data-tip="Needs your decision"
-                  [attr.aria-label]="'Cases needing your decision: ' + cases.attention().length">
+          <button type="button" class="icon-btn" popovertarget="attention" data-tip="Needs you"
+                  [attr.aria-label]="'Needs you: ' + cases.attention().length + ' cases to decide, ' + inbox.list().length + ' inputs to acknowledge'">
             <svg lucideBell [size]="20"></svg>
-            @if (cases.attention().length; as n) { <span class="count-badge" aria-hidden="true">{{ n }}</span> }
+            @if (bellCount(); as n) { <span class="count-badge" aria-hidden="true">{{ n }}</span> }
           </button>
           <button type="button" class="icon-btn" (click)="openShortcuts()" aria-haspopup="dialog" aria-label="Keyboard shortcuts"
                   aria-keyshortcuts="?" data-tip="Shortcuts (?)">
@@ -111,7 +112,21 @@ const THEME_KEY = 'copilot.theme';
             @if (dark()) {<svg lucideSun [size]="20"></svg>} @else {<svg lucideMoon [size]="20"></svg>}
           </button>
         </div>
-        <div id="attention" class="popover" popover aria-label="High-risk cases awaiting your decision">
+        <div id="attention" class="popover" popover aria-label="Needs you: inputs to acknowledge and cases to decide">
+          @if (inbox.enabled()) {
+            <p class="popover-title">Inputs to acknowledge</p>
+            @for (i of inbox.list().slice(0, 4); track i.id) {
+              <a class="popover-item" routerLink="/dashboard/coordinator" fragment="inbox" (click)="closeAttention()">
+                <span class="avatar avatar-sm" aria-hidden="true">{{ i.authorName.slice(0, 1) }}</span>
+                <span><strong>{{ i.authorName }}</strong><span class="meta block">{{ store.role(i.role) }} on {{ i.caseId }}</span></span>
+              </a>
+            } @empty {
+              <p class="meta popover-empty">No open inputs.</p>
+            }
+            @if (inbox.list().length > 4) {
+              <a class="popover-item" routerLink="/dashboard/coordinator" fragment="inbox" (click)="closeAttention()">See all {{ inbox.list().length }} in the inbox</a>
+            }
+          }
           <p class="popover-title">Needs your decision</p>
           @for (c of cases.attention(); track c.caseId) {
             <a class="popover-item" [routerLink]="['/cases', c.caseId]" fragment="decision" (click)="closeAttention()">
@@ -171,6 +186,9 @@ export class App {
   protected readonly store = inject(MetaStore);
   protected readonly toasts = inject(ToastStore);
   protected readonly cases = inject(CaseStore);
+  /** The coordinator's inbox of stakeholder inputs (#65); empty and never loaded for other roles. */
+  protected readonly inbox = inject(InboxStore);
+  protected readonly bellCount = computed(() => this.cases.attention().length + this.inbox.list().length);
 
   /** Initials of the logged-in person for the avatar. */
   protected readonly initials = computed(() =>

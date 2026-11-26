@@ -2,12 +2,13 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { LucideCalendarX, LucideClock, LucideGauge, LucideTriangleExclamationPoint } from '@lucide/angular';
+import { LucideCheck, LucideClock, LucideFileQuestionMark, LucideTriangleExclamationPoint } from '@lucide/angular';
 import { tap } from 'rxjs';
 import { Api, CaseSummary, LEVEL_WORD, Severity } from '../../api';
 import { CaseStore, MetaStore } from '../../meta.store';
 import { BANDS, ReadinessStepper, band } from '../../dashboard/readiness-stepper';
-import { LiveBadge, LiveEvents, changedCases } from '../live';
+import { LiveEvents, changedCases } from '../live';
+import { LiveBadge } from '../live-badge';
 
 /** Shades of the one accent for the ordinal readiness bands (never a rainbow); band 0 is neutral. */
 const BAND_FILL = ['var(--neutral-bg)', 'color-mix(in srgb, var(--accent) 25%, var(--surface))', 'color-mix(in srgb, var(--accent) 50%, var(--surface))', 'color-mix(in srgb, var(--accent) 75%, var(--surface))', 'var(--accent)'];
@@ -21,7 +22,7 @@ const LOW_WORD: Record<Severity, string> = { HIGH: 'high', MEDIUM: 'medium', LOW
 @Component({
   selector: 'app-management',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, ReadinessStepper, LiveBadge, LucideCalendarX, LucideClock, LucideGauge, LucideTriangleExclamationPoint],
+  imports: [RouterLink, DatePipe, ReadinessStepper, LiveBadge, LucideCheck, LucideClock, LucideFileQuestionMark, LucideTriangleExclamationPoint],
   templateUrl: './management.html',
   styleUrl: './management.css',
 })

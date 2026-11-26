@@ -25,7 +25,8 @@ const gapText = (n: number) => (n === 1 ? '1 day later' : `${n} days later`);
           <span class="tl-dot" aria-hidden="true"></span>
           <time class="tl-date" [attr.datetime]="x.item.date">{{ x.item.date | date: 'd MMM' }}</time>
           <div class="tl-body">
-            <p class="tl-title">{{ x.item.title }} <app-ev [id]="x.item.id" /></p>
+            <p class="tl-title">{{ x.item.title }} <app-ev [id]="x.item.id" />
+              @if (x.human) { <span class="origin origin-human" title="Entered in the app by a signed-in stakeholder; no AI involved">Human input · {{ store.role(x.item.fromRole) }}</span> }</p>
             <p class="meta">{{ x.typeLabel }} from {{ store.role(x.item.fromRole) }}@if (x.item.toRole !== 'UNKNOWN') { to {{ store.role(x.item.toRole) }}}</p>
           </div>
         </li>
@@ -54,7 +55,9 @@ export class EvidenceTimeline {
     const sorted = [...this.evidence()].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
     return sorted.map((item, i) => {
       const gap = i ? days(sorted[i - 1].date, item.date) : 0;
-      return { item, gap, gapText: gapText(gap), gapSize: Math.min(gap, 30), typeLabel: EVIDENCE_TYPE[item.type] ?? 'Evidence' };
+      // Role inputs (#60, EV-IN-n) and main's technical validations / blocker notes (TV-n, LM-n) come from people.
+      const human = /^(EV-IN-|TV-|LM-)/.test(item.id);
+      return { item, gap, gapText: gapText(gap), gapSize: Math.min(gap, 30), typeLabel: EVIDENCE_TYPE[item.type] ?? 'Evidence', human };
     });
   });
 

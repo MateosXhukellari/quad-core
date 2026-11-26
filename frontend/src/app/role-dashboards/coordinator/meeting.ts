@@ -2,12 +2,13 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { LucideClipboardCopy, LucideGavel, LucideInbox, LucidePresentation, LucidePrinter, LucideShieldAlert, LucideShieldCheck } from '@lucide/angular';
+import { LucideCheck, LucideCopy, LucideGavel, LucideMail, LucidePresentation, LucidePrinter, LucideTriangleExclamationPoint } from '@lucide/angular';
 import { tap } from 'rxjs';
 import { Api, CaseSummary, LEVEL_WORD, NextAction, Overview } from '../../api';
 import { CaseStore, MetaStore, ToastStore, initials } from '../../meta.store';
 import { BANDS, ReadinessStepper, band } from '../../dashboard/readiness-stepper';
-import { LiveBadge, LiveEvents, changedCases } from '../live';
+import { LiveEvents, changedCases } from '../live';
+import { LiveBadge } from '../live-badge';
 import { AgendaItem, Present } from './present';
 
 type Group = 'blocked' | 'risk' | 'track' | 'ready';
@@ -39,7 +40,7 @@ export function followUpText(ov: Overview, role: (code: string) => string, date:
 @Component({
   selector: 'app-meeting',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, ReadinessStepper, LiveBadge, Present, LucideClipboardCopy, LucideGavel, LucideInbox, LucidePresentation, LucidePrinter, LucideShieldAlert, LucideShieldCheck],
+  imports: [RouterLink, DatePipe, ReadinessStepper, LiveBadge, Present, LucideCheck, LucideCopy, LucideGavel, LucideMail, LucidePresentation, LucidePrinter, LucideTriangleExclamationPoint],
   templateUrl: './meeting.html',
   styleUrl: './meeting.css',
 })

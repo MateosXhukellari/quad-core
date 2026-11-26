@@ -331,6 +331,21 @@ export interface Overview {
   activity: { at: string; kind: 'input' | 'decision' | 'analysis'; caseId: string | null; summary: string }[];
 }
 
+/** A stakeholder's input on a case (#60 contract, not on main yet); it becomes evidence EV-IN-<id>. */
+export interface RoleInput {
+  id: number;
+  caseId: string;
+  role: string;
+  authorName: string;
+  type: string;
+  payload: Record<string, unknown>;
+  note: string | null;
+  evidenceId: string;
+  createdAt: string;
+  acknowledgedAt: string | null;
+  acknowledgedBy: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class Api {
   private readonly http = inject(HttpClient);
@@ -400,6 +415,16 @@ export class Api {
   /** #62: since defaults (server side) to 7 days before the reference date. */
   overview(since?: string | null): Observable<Overview> {
     return this.http.get<Overview>('/api/overview', { params: since ? { since } : {} });
+  }
+
+  /** #60: the PMO inbox; open = not yet acknowledged. Newest first. */
+  inputs(open = true): Observable<RoleInput[]> {
+    return this.http.get<RoleInput[]>('/api/inputs', { params: { open } });
+  }
+
+  /** #60: PMO only; publishes input.acknowledged so every PMO window drops it. */
+  acknowledge(inputId: number): Observable<RoleInput> {
+    return this.http.post<RoleInput>(`/api/inputs/${inputId}/ack`, null);
   }
 
   audit(): Observable<AuditEvent[]> {

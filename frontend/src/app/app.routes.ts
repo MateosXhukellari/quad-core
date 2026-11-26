@@ -10,13 +10,18 @@ export const routes: Routes = [
   // #24: one dashboard per role. Owners replace the placeholder component; keep the path and the guard.
   { path: 'my-dashboard', canActivate: [toMyDashboard], children: [] },
   {
+    path: 'dashboard/coordinator',
+    canActivate: [roleGuard('PMO_COORDINATOR')],
+    loadComponent: () => import('./role-dashboards/coordinator/coordinator').then((m) => m.Coordinator),
+    title: 'Coordinator desk · Onboarding Readiness Copilot',
+  },
+  {
     path: 'dashboard/coordinator/meeting',
     canActivate: [roleGuard('PMO_COORDINATOR')],
     loadComponent: () => import('./role-dashboards/coordinator/meeting').then((m) => m.Meeting),
     title: 'Status meeting · Onboarding Readiness Copilot',
   },
   ...([
-    ['coordinator', 'PMO_COORDINATOR', 'PMO Coordinator dashboard'],
     ['tech-lead', 'TECH_LEAD', 'Technical Lead dashboard'],
     ['line-manager', 'LINE_MANAGER', 'Line Manager dashboard'],
     ['hr', 'HR', 'HR dashboard'],

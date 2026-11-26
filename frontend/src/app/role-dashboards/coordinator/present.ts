@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
-import { LucideChevronLeft, LucideChevronRight, LucideX } from '@lucide/angular';
+import { LucideArrowLeft, LucideArrowRight, LucideX } from '@lucide/angular';
 import { CaseSummary, LEVEL_WORD, NextAction } from '../../api';
 import { MetaStore } from '../../meta.store';
 import { ReadinessStepper } from '../../dashboard/readiness-stepper';
@@ -21,7 +21,7 @@ export interface AgendaItem {
 @Component({
   selector: 'app-present',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, ReadinessStepper, LucideChevronLeft, LucideChevronRight, LucideX],
+  imports: [DatePipe, ReadinessStepper, LucideArrowLeft, LucideArrowRight, LucideX],
   host: { '(document:fullscreenchange)': 'onFullscreen()' },
   template: `
     <dialog #dlg class="present" aria-labelledby="present-h" (keydown)="onKey($event)" (close)="closed()">
@@ -49,9 +49,9 @@ export interface AgendaItem {
           }
         </div>
         <div class="p-nav">
-          <button type="button" class="p-btn" (click)="go(-1)" [disabled]="i() === 0" aria-label="Previous agenda item (Left arrow)"><svg lucideChevronLeft [size]="32"></svg></button>
+          <button type="button" class="p-btn" (click)="go(-1)" [disabled]="i() === 0" aria-label="Previous agenda item (Left arrow)"><svg lucideArrowLeft [size]="32"></svg></button>
           <span class="p-hint">Left and right arrows to move, Esc to exit</span>
-          <button type="button" class="p-btn" (click)="go(1)" [disabled]="i() === items().length - 1" aria-label="Next agenda item (Right arrow)"><svg lucideChevronRight [size]="32"></svg></button>
+          <button type="button" class="p-btn" (click)="go(1)" [disabled]="i() === items().length - 1" aria-label="Next agenda item (Right arrow)"><svg lucideArrowRight [size]="32"></svg></button>
         </div>
       }
     </dialog>
