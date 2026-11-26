@@ -1,0 +1,5 @@
+{ "cases": [
+  { "caseId": "BAD-001", "employee": "Test Person", "startDate": "05-Oct-26", "movement": "New Hire", "project": "X", "manager": "Y", "status": "Shadowing", "lastUpdate": "2026-10-13" },
+  { "caseId": "BAD-002", "employee": "Other Person", "startDate": "2026-10-01", "movement": "Teleport", "project": "-", "manager": "", "status": "On Track", "lastUpdate": null },
+  { "caseId": "", "employee": "No Id", "startDate": "2026-10-01", "movement": "New Hire", "status": "On Track", "lastUpdate": "2026-10-01" }
+] }

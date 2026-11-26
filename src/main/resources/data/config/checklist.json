@@ -1,0 +1,16 @@
+{
+  "_source": "Starter Pack section 6 - Basic onboarding & KT checklist (11 items, wording verbatim)",
+  "items": [
+    { "id": "C01", "label": "Start date and movement type confirmed." },
+    { "id": "C02", "label": "Project and exact role confirmed." },
+    { "id": "C03", "label": "Line Manager / Technical Lead / KT Owner identified." },
+    { "id": "C04", "label": "Required applications, accounts and permissions identified." },
+    { "id": "C05", "label": "Access requests submitted and status tracked." },
+    { "id": "C06", "label": "KT topics and learning activities agreed." },
+    { "id": "C07", "label": "Shadowing / supported execution / independent execution evidence captured." },
+    { "id": "C08", "label": "Expected readiness date recorded." },
+    { "id": "C09", "label": "Final readiness status validated by the technical owner." },
+    { "id": "C10", "label": "Reusable KT documents or approved project-folder location recorded." },
+    { "id": "C11", "label": "Open blockers assigned to an owner and followed to closure." }
+  ]
+}
