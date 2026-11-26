@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, forkJoin, map } from 'rxjs';
 
 /** Shapes returned by the Spring Boot API (al.hackathon.onboarding.web). Enum values are their Java names. */
 
@@ -8,7 +8,7 @@ export type Severity = 'LOW' | 'MEDIUM' | 'HIGH';
 export type Confidence = 'LOW' | 'MEDIUM' | 'HIGH';
 
 export interface Meta {
-  aiMode: 'ONLINE' | 'OFFLINE';
+  aiMode: 'LIVE' | 'OFFLINE';
   aiOnline: boolean;
   aiModel: string;
   aiReason: string;
@@ -45,6 +45,8 @@ export interface CaseSummary {
   startDate: string;
   trackerLevel: string | null;
   mismatch: boolean;
+  /** Set by the coordinator's latest decision; null until a human has decided. */
+  officialLevel: string | null;
 }
 
 /** GET /api/data-quality (ingestion problems, issue #32). */
@@ -54,6 +56,213 @@ export interface DataQuality {
   problems: string[];
   problemCount: number;
   clean: boolean;
+}
+
+/** Where a piece of AI-assisted output came from (domain FactOrigin). */
+export type Origin = 'LLM' | 'FIXTURE' | 'FALLBACK' | 'TRACKER' | 'RULE';
+
+export interface Finding {
+  id: string;
+  caseId: string;
+  type: string;
+  qualifier: string | null;
+  severity: Severity;
+  title: string;
+  detail: string;
+  evidenceIds: string[];
+}
+
+export interface Claim {
+  level: string;
+  source: string;
+  weight: number;
+  date: string;
+  evidenceId: string;
+  quote: string;
+}
+
+export interface Conflict {
+  id: string;
+  domain: string;
+  subject: string;
+  resolvedLevel: string;
+  winning: Claim;
+  supporting: Claim[];
+  rejected: Claim[];
+  ruleApplied: string;
+  severity: Severity;
+  requiresHuman: boolean;
+  note: string | null;
+  explanation: string | null;
+  explanationOrigin: Origin | null;
+}
+
+export interface EvidenceRef {
+  evidenceId: string;
+  quote: string;
+  source: string;
+}
+
+export interface Readiness {
+  suggestedLevel: string;
+  confidence: Confidence;
+  basis: string;
+  supportingEvidence: EvidenceRef[];
+  contradictingEvidence: EvidenceRef[];
+  missingEvidence: string[];
+  rulesApplied: string[];
+  rationale: string | null;
+  rationaleOrigin: Origin | null;
+}
+
+export type AccessState = 'REQUESTED' | 'APPROVED' | 'PROVISIONED' | 'USABLE';
+
+export interface AccessRecord {
+  system: string;
+  requestedOn: string | null;
+  reached: AccessState;
+  latestSignal: string;
+  gap: 'NONE' | 'AWAITING_APPROVAL' | 'NOT_PROVISIONED' | 'UNCONFIRMED_USE' | 'UNKNOWN';
+  latestSource: string;
+  latestDate: string;
+  latestQuote: string;
+  selfReportedOnly: boolean;
+  evidenceIds: string[];
+  complete: boolean;
+}
+
+export interface ChecklistResult {
+  itemId: string;
+  label: string;
+  status: 'CONFIRMED' | 'MISSING' | 'UNKNOWN';
+  note: string | null;
+  evidenceIds: string[];
+}
+
+export interface NextAction {
+  id: string;
+  caseId: string;
+  employeeName: string;
+  action: string;
+  ownerRole: string;
+  ownerLabel: string;
+  ownerName: string | null;
+  dueDate: string;
+  priority: Severity;
+  linkedFindingIds: string[];
+  draftMessage: string;
+  draftOrigin: Origin;
+}
+
+export interface EvidenceItem {
+  id: string;
+  type: string;
+  date: string;
+  fromRole: string;
+  toRole: string;
+  title: string;
+  body: string;
+  inReplyTo: string | null;
+}
+
+export interface LlmTrace {
+  at: string;
+  agent: string;
+  model: string;
+  promptVersion: string;
+  latencyMs: number;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  outcome: string;
+  detail: string;
+}
+
+/** GET /api/cases/{id}: the full cached analysis (domain CaseAnalysis). */
+export interface CaseAnalysis {
+  employee: {
+    caseId: string;
+    name: string;
+    startDate: string;
+    movement: string;
+    project: string | null;
+    manager: string | null;
+    trackerStatus: string;
+    lastUpdate: string;
+  };
+  findings: Finding[];
+  conflicts: Conflict[];
+  readiness: Readiness;
+  access: AccessRecord[];
+  checklist: ChecklistResult[];
+  actions: NextAction[];
+  evidence: EvidenceItem[];
+  traces: LlmTrace[];
+  risk: Severity;
+  stale: boolean;
+  blocked: boolean;
+  aiMode: string;
+  analyzedAt: string;
+}
+
+/** An evidence item with its body split around the cited quote. */
+export interface EvidenceView {
+  id: string;
+  type: string;
+  date: string;
+  source: string;
+  title: string;
+  inReplyTo: string | null;
+  quote: string | null;
+  found: boolean;
+  before: string;
+  match: string;
+  after: string;
+}
+
+export type DecisionType = 'ACCEPT' | 'OVERRIDE' | 'REQUEST_INFO';
+
+export interface DecisionRequest {
+  type: DecisionType;
+  overrideLevel: string | null;
+  reason: string;
+  decidedBy: string;
+}
+
+export interface CoordinatorDecision {
+  id: number;
+  caseId: string;
+  decisionType: DecisionType;
+  decidedLevel: string | null;
+  reason: string;
+  decidedBy: string;
+  decidedAt: string;
+  aiSuggestedLevel: string;
+  aiConfidence: Confidence;
+  aiSnapshot: string;
+  trackerStatusAtDecision: string;
+}
+
+export interface AuditEvent {
+  id: number;
+  at: string;
+  actor: string;
+  caseId: string | null;
+  eventType: string;
+  details: string;
+}
+
+/** Decisions (GET /api/cases/{id}/decisions) and audit entries (GET /api/cases/{id}/audit) for one case. */
+export interface ReviewState {
+  official: CoordinatorDecision | null;
+  history: CoordinatorDecision[];
+  audit: AuditEvent[];
+}
+
+export interface ActionGroup {
+  ownerRole: string;
+  ownerLabel: string;
+  high: number;
+  actions: { action: NextAction; caseRisk: Severity; project: string | null }[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -71,4 +280,46 @@ export class Api {
   cases(): Observable<CaseSummary[]> {
     return this.http.get<CaseSummary[]>('/api/cases');
   }
+
+  case(caseId: string): Observable<CaseAnalysis> {
+    return this.http.get<CaseAnalysis>(`/api/cases/${encodeURIComponent(caseId)}`);
+  }
+
+  evidence(caseId: string, evidenceId: string, quote?: string | null): Observable<EvidenceView> {
+    const params: Record<string, string> = quote ? { quote } : {};
+    return this.http.get<EvidenceView>(
+      `/api/cases/${encodeURIComponent(caseId)}/evidence/${encodeURIComponent(evidenceId)}`,
+      { params },
+    );
+  }
+
+  review(caseId: string): Observable<ReviewState> {
+    const id = encodeURIComponent(caseId);
+    return forkJoin({
+      decisions: this.http.get<{ official: CoordinatorDecision | null; history: CoordinatorDecision[] }>(`/api/cases/${id}/decisions`),
+      audit: this.http.get<AuditEvent[]>(`/api/cases/${id}/audit`),
+    }).pipe(map(({ decisions, audit }) => ({ ...decisions, audit })));
+  }
+
+  /** Errors with status 400 and a problem body { detail } when a review rule is broken. */
+  decide(caseId: string, request: DecisionRequest): Observable<CoordinatorDecision> {
+    return this.http.post<CoordinatorDecision>(`/api/cases/${encodeURIComponent(caseId)}/decisions`, request);
+  }
+
+  actions(): Observable<ActionGroup[]> {
+    return this.http.get<ActionGroup[]>('/api/actions');
+  }
+
+  audit(): Observable<AuditEvent[]> {
+    return this.http.get<AuditEvent[]>('/api/audit');
+  }
 }
+
+/** Human wording for an output's origin; shown next to every AI-assisted text. */
+export const ORIGIN_LABEL: Record<Origin, string> = {
+  LLM: 'AI (validated)',
+  FIXTURE: 'AI fixture (offline)',
+  FALLBACK: 'fallback (AI output rejected)',
+  TRACKER: 'tracker',
+  RULE: 'rule',
+};
