@@ -34,10 +34,13 @@ jobs:
         run: docker build -t quad-core .
       - name: Run and smoke-test
         run: |
-          docker run -d --name app -p 8080:8080 quad-core
+          # #24: no Keycloak in this job, so the local-users fallback (same demo users) with HTTP Basic
+          DEMO_PASSWORD=$(openssl rand -hex 16)
+          docker run -d --name app -p 8080:8080 -e APP_AUTH_MODE=local -e DEMO_PASSWORD="$DEMO_PASSWORD" quad-core
           for i in $(seq 1 60); do curl -sf http://localhost:8080/actuator/health && break; sleep 2; done
           curl -sf http://localhost:8080/actuator/health | grep -q '"status":"UP"'
-          curl -sf http://localhost:8080/api/data-quality | grep -q '"clean":true'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/data-quality)" = 401
+          curl -sf -u "coordinator:$DEMO_PASSWORD" http://localhost:8080/api/data-quality | grep -q '"clean":true'
           echo "Container OK"
       - name: Logs on failure
         if: failure()
@@ -50,24 +53,64 @@ jobs:
     env:
       DB_PASSWORD: ci-only-password
       APP_AI_MODE: offline
+      # #24: this job checks persistence, not Keycloak: the app uses the local-users fallback (HTTP Basic)
+      APP_AUTH_MODE: local
+      DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD || 'ci-only-demo-password' }}
+      KC_ADMIN_PASSWORD: ${{ secrets.KC_ADMIN_PASSWORD || 'ci-only-admin-password' }}
+      KC_CLIENT_SECRET: ${{ secrets.KC_CLIENT_SECRET || 'ci-only-client-secret' }}
     steps:
       - uses: actions/checkout@v4
       - name: Start PostgreSQL + app
-        run: docker compose up -d --build
+        run: docker compose up -d --build postgres app
       - name: Wait for the app
         run: |
           for i in $(seq 1 90); do curl -sf http://localhost:8080/actuator/health | grep -q '"status":"UP"' && break; sleep 2; done
           curl -sf http://localhost:8080/actuator/health | grep -q '"status":"UP"'
       - name: Record a decision, restart the app, read it back
         run: |
-          curl -sf -X POST http://localhost:8080/api/cases/ONB-010/decisions -H 'Content-Type: application/json' \
-            -d '{"type":"ACCEPT","decidedBy":"CI coordinator"}'
+          curl -sf -u "coordinator:$DEMO_PASSWORD" -X POST http://localhost:8080/api/cases/ONB-010/decisions \
+            -H 'Content-Type: application/json' -d '{"type":"ACCEPT"}'
           docker compose restart app
           for i in $(seq 1 90); do curl -sf http://localhost:8080/actuator/health | grep -q '"status":"UP"' && break; sleep 2; done
-          curl -sf http://localhost:8080/api/cases/ONB-010/decisions | tee /dev/stderr | grep -q '"decidedBy":"CI coordinator"'
+          curl -sf -u "coordinator:$DEMO_PASSWORD" http://localhost:8080/api/cases/ONB-010/decisions | tee /dev/stderr \
+            | grep -q '"decidedBy":"coordinator (PMO_COORDINATOR)"'
           docker compose exec -T postgres psql -U copilot -d copilot -tAc \
             "SELECT version FROM flyway_schema_history WHERE success" | grep -qx 1
           echo "Decision persisted in PostgreSQL across a restart"
       - name: Logs on failure
         if: failure()
         run: docker compose logs || true
+
+  keycloak:
+    # #24e: start Keycloak from keycloak/realm-onboarding.json and check every demo user's token (roles, case_id).
+    # Informational: never blocks the main build (continue-on-error). Values come from repo secrets when set,
+    # otherwise random per run (the realm only needs them to be consistent within the job).
+    runs-on: ubuntu-latest
+    needs: verify
+    continue-on-error: true
+    env:
+      DB_PASSWORD: ci-only-password
+      KC_ADMIN_PASSWORD: ${{ secrets.KC_ADMIN_PASSWORD }}
+      KC_CLIENT_SECRET: ${{ secrets.KC_CLIENT_SECRET }}
+      DEMO_PASSWORD: ${{ secrets.DEMO_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fill missing secrets with random values for this run
+        run: |
+          for v in KC_ADMIN_PASSWORD KC_CLIENT_SECRET DEMO_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "$v=$(openssl rand -hex 16)" >> "$GITHUB_ENV"; fi
+          done
+      - name: Start Keycloak
+        run: docker compose up -d keycloak
+      - name: Wait for /health/ready
+        run: |
+          for i in $(seq 1 90); do curl -sf http://localhost:9001/health/ready && break; sleep 2; done
+          curl -sf http://localhost:9001/health/ready | grep -q '"status": *"UP"'
+      - name: Token smoke test for every demo user
+        run: ./scripts/keycloak-smoke.sh
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs keycloak || true
+      - name: Stop
+        if: always()
+        run: docker compose down -v

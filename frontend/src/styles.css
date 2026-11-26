@@ -939,3 +939,13 @@ mark { background: var(--highlight); color: var(--ink-900); padding: 1px 2px; bo
   .table-wrap { overflow: visible; }
   .cases, .access, .actions-table { min-width: 0; }
 }
+
+/* #24 login: role badge, auth-mode badge, logout, role inputs */
+.role-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--nav-hover, rgba(255,255,255,.12)); font-weight: 600; font-size: .8rem; }
+.auth-badge { font-size: .75rem; opacity: .85; }
+.auth-badge.fallback { color: #fbbf24; font-weight: 600; }
+.logout-form { margin-top: 6px; }
+.logout-btn { font-size: .8rem; padding: 2px 10px; }
+.role-input { margin-block: 1rem; display: grid; gap: .5rem; }
+.role-input form { display: grid; gap: .4rem; max-width: 40rem; }
+.role-input textarea, .role-input select { font: inherit; padding: .4rem; }

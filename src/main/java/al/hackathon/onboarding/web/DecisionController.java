@@ -1,5 +1,7 @@
 package al.hackathon.onboarding.web;
 
+import al.hackathon.onboarding.security.CurrentUser;
+import org.springframework.security.access.prepost.PreAuthorize;
 import al.hackathon.onboarding.domain.CoordinatorDecision;
 import al.hackathon.onboarding.domain.DecisionRequest;
 import al.hackathon.onboarding.pipeline.OnboardingPipeline;
@@ -31,21 +33,28 @@ public class DecisionController {
 
     private final OnboardingPipeline pipeline;
     private final ReviewService review;
+    private final CurrentUser current;
 
-    public DecisionController(OnboardingPipeline pipeline, ReviewService review) {
+    public DecisionController(OnboardingPipeline pipeline, ReviewService review, CurrentUser current) {
         this.pipeline = pipeline;
         this.review = review;
+        this.current = current;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('PMO_COORDINATOR')") // the final human decision; the Technical Lead validates, not decides
     public CoordinatorDecision decide(@PathVariable String id, @RequestBody DecisionRequest request) {
-        return review.decide(pipeline.analysis(id), request);
+        // "decided by" is the authenticated user + role, never a name typed into the request
+        DecisionRequest signed = new DecisionRequest(request.type(), request.overrideLevel(), request.reason(),
+                current.require().auditName());
+        return review.decide(pipeline.analysis(id), signed);
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('PMO_COORDINATOR','TECH_LEAD','LINE_MANAGER','MANAGEMENT','EMPLOYEE')")
     public Decisions decisions(@PathVariable String id) {
-        pipeline.analysis(id); // 404 for an unknown case
+        current.requireCase(pipeline.analysis(id).caseId()); // 404 for an unknown case, 403 for someone else's
         return new Decisions(review.officialDecision(id).orElse(null), review.history(id));
     }
 }

@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { RoleInput } from './role-input';
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
@@ -40,7 +41,7 @@ const CHECKLIST_WORD: Record<ChecklistResult['status'], string> = { CONFIRMED: '
  */
 @Component({
   selector: 'app-case-page',
-  imports: [RouterLink, DatePipe, LucideArrowLeft, LucideCopy, LucidePrinter, ReadinessStepper, AiTrace, OriginBadge, EvidencePanel, EvidenceTimeline, ReviewPanel, ReadinessLadder, ConflictCard, CitedText, EvChip],
+  imports: [RouterLink, DatePipe, LucideArrowLeft, LucideCopy, LucidePrinter, ReadinessStepper, AiTrace, OriginBadge, EvidencePanel, EvidenceTimeline, ReviewPanel, RoleInput, ReadinessLadder, ConflictCard, CitedText, EvChip],
   providers: [EvidenceRail],
   templateUrl: './case-page.html',
 })

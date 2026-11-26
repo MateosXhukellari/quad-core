@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, forkJoin, map } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 
 /** Shapes returned by the Spring Boot API (al.hackathon.onboarding.web). Enum values are their Java names. */
 
@@ -61,7 +61,24 @@ export interface DataQuality {
 }
 
 /** Where a piece of AI-assisted output came from (domain FactOrigin). */
-export type Origin = 'LLM' | 'FIXTURE' | 'FALLBACK' | 'TRACKER' | 'RULE';
+export type Origin = 'LLM' | 'FIXTURE' | 'FALLBACK' | 'TRACKER' | 'RULE' | 'HUMAN';
+
+/** The six stakeholder roles (Keycloak realm roles, #24). */
+export type Role = 'EMPLOYEE' | 'HR' | 'PMO_COORDINATOR' | 'TECH_LEAD' | 'LINE_MANAGER' | 'MANAGEMENT';
+
+/** GET /api/me: the logged-in person, their role badge, the login mode and what they may do. */
+export interface Me {
+  username: string;
+  displayName: string;
+  roles: Role[];
+  role: Role | null;
+  roleLabel: string | null;
+  caseId: string | null;
+  /** 'Keycloak' or 'Local fallback' */
+  authMode: string;
+  /** cases:read:all|hr|own, decisions:write, cases:reanalyze, actions:read, audit:read, validation:write, notes:write, ... */
+  permissions: string[];
+}
 
 export interface Finding {
   id: string;
@@ -285,6 +302,20 @@ export interface ActionGroup {
 export class Api {
   private readonly http = inject(HttpClient);
 
+  me(): Observable<Me> {
+    return this.http.get<Me>('/api/me');
+  }
+
+  /** TECH_LEAD: technical validation of readiness, recorded as evidence (not the final decision). */
+  validate(caseId: string, level: string, note: string): Observable<CaseAnalysis> {
+    return this.http.post<CaseAnalysis>(`/api/cases/${caseId}/technical-validations`, { level, note });
+  }
+
+  /** LINE_MANAGER: a note on a practical blocker. */
+  addNote(caseId: string, text: string): Observable<CaseAnalysis> {
+    return this.http.post<CaseAnalysis>(`/api/cases/${caseId}/notes`, { text });
+  }
+
   meta(): Observable<Meta> {
     return this.http.get<Meta>('/api/meta');
   }
@@ -312,8 +343,10 @@ export class Api {
   review(caseId: string): Observable<ReviewState> {
     const id = encodeURIComponent(caseId);
     return forkJoin({
-      decisions: this.http.get<{ official: CoordinatorDecision | null; history: CoordinatorDecision[] }>(`/api/cases/${id}/decisions`),
-      audit: this.http.get<AuditEvent[]>(`/api/cases/${id}/audit`),
+      decisions: this.http
+        .get<{ official: CoordinatorDecision | null; history: CoordinatorDecision[] }>(`/api/cases/${id}/decisions`)
+        .pipe(catchError(() => of({ official: null, history: [] as CoordinatorDecision[] }))),
+      audit: this.http.get<AuditEvent[]>(`/api/cases/${id}/audit`).pipe(catchError(() => of([] as AuditEvent[]))),
     }).pipe(map(({ decisions, audit }) => ({ ...decisions, audit })));
   }
 
@@ -343,6 +376,7 @@ export const ORIGIN_BADGE: Record<Origin, { label: string; tone: 'ai' | 'rule'; 
   FALLBACK: { label: 'Rule-based fallback', tone: 'rule', title: 'The AI output failed validation twice, so a deterministic template was used' },
   TRACKER: { label: 'From the tracker', tone: 'rule', title: 'Parsed by code from the PMO tracker row' },
   RULE: { label: 'Rule-based', tone: 'rule', title: 'Produced by deterministic rules and templates, no AI involved' },
+  HUMAN: { label: 'Entered by a person', tone: 'rule', title: 'Recorded in the app by a logged-in person (e.g. the Technical Lead’s validation)' },
 };
 
 /** Sentence-case wording for severity, risk and confidence values. */

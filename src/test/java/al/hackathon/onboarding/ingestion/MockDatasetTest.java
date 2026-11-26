@@ -1,5 +1,6 @@
 package al.hackathon.onboarding.ingestion;
 
+import org.springframework.security.test.context.support.WithMockUser;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import al.hackathon.onboarding.domain.CaseAnalysis;
@@ -42,6 +43,7 @@ class MockDatasetTest {
 
     @Nested
     @SpringBootTest(properties = "app.data.include-mock=true")
+    @WithMockUser(username = "coordinator", roles = "PMO_COORDINATOR") // #24: the case list needs a login
     @ActiveProfiles("test")
     class Pipeline {
 
