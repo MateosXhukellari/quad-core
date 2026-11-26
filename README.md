@@ -9,6 +9,7 @@
 ![Java](https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-6DB33F?logo=springboot&logoColor=white)
 ![Spring AI](https://img.shields.io/badge/Spring%20AI-2.1-6DB33F?logo=spring&logoColor=white)
+![Angular](https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white)
 ![Claude](https://img.shields.io/badge/LLM-Claude%20Sonnet%205.5-D97757?logo=anthropic&logoColor=white)
 ![CI](https://github.com/MateosXhukellari/quad-core/actions/workflows/ci.yml/badge.svg)
 ![Offline-first](https://img.shields.io/badge/runs-offline%20by%20default-informational)
@@ -93,6 +94,21 @@ Each action comes with a draft email that quotes the evidence. The coordinator r
 
 ---
 
+## 🖥️ The coordinator's screens
+
+An Angular 22 UI, served by the same Spring Boot app on http://localhost:8080. It is built for a projector: large type,
+high contrast, and colour is never the only signal.
+
+| | |
+|---|---|
+| ![Dashboard](docs/screenshots/01-dashboard.png) **Dashboard** `/`: all cases, highest risk first. Tracker status next to the AI suggestion and the official (human) level, with stale, mismatch and blocked flags, filters, and the data-quality banner. | ![Evidence trail](docs/screenshots/02-leo-evidence.png) **Evidence trail**: every citation opens the source email with the quote highlighted. |
+| ![Access and next actions](docs/screenshots/03-leo-access-actions.png) **Access matrix and next actions**: requested ≠ approved ≠ provisioned ≠ usable, per system. Each action has an owner, a due date and a copyable draft. | ![Conflict](docs/screenshots/04-eva-conflict.png) **Conflicts side by side**: the winning source, the rejected claim, the rule applied and the explanation. |
+| ![Decision](docs/screenshots/05-decision-validation.png) **Coordinator decision**: Accept / Override (reason required) / Request more info, with the decision history and the audit log. | ![Actions board](docs/screenshots/06-actions-board.png) **Next actions by owner** `/actions`: the chase list across all cases. The audit log is at `/audit`. |
+
+The 9-minute demo script is in [`DEMO.md`](DEMO.md), with slides in [`docs/demo/`](docs/demo/).
+
+---
+
 ## 📊 All 10 cases at a glance
 
 From `GET /api/cases`, highest risk first (offline mode, as-of date 2026-10-14):
@@ -149,7 +165,8 @@ flowchart LR
 | 6 | Next-Action Planner | Rules: `owner-mapping.json`; LLM only drafts emails | `planning` |
 | 7 | Human Review | **The coordinator**: decisions + audit log (JPA/H2) | `review` |
 
-The `OnboardingPipeline` (`pipeline`) orchestrates the agents and caches results per case.
+The `OnboardingPipeline` (`pipeline`) orchestrates the agents and caches results per case. The Angular UI
+(`frontend/`) talks only to the JSON API below. Maven builds it into the jar, so there is one process and one port.
 
 ---
 
@@ -166,13 +183,15 @@ The `OnboardingPipeline` (`pipeline`) orchestrates the agents and caches results
 | **Robust** | At most 3 concurrent LLM calls, provider retries on 429/5xx, graceful fallback. **Offline mode** needs no network at all. |
 | **Human-in-the-loop** | The tracker status changes only through a coordinator decision, stored with the AI suggestion snapshot. |
 
-Details: [`docs/spec/ai-agents.md`](docs/spec/ai-agents.md).
+Details: [`SPEC.md`](SPEC.md) (full specification: every agent, data model, guardrails, evaluation) and [`docs/spec/ai-agents.md`](docs/spec/ai-agents.md) (AI agents in depth).
 
 ---
 
 ## 🚀 Quick start
 
-**Requirements:** JDK 25. Nothing else: Maven comes with the wrapper, and the database is embedded H2.
+**Requirements:** JDK 25. Nothing else: Maven comes with the wrapper, the database is embedded H2, and the build
+downloads its own Node.js to compile the Angular UI (the first build needs internet access and takes a minute or two
+longer).
 
 ```bash
 git clone https://github.com/MateosXhukellari/quad-core.git
@@ -180,8 +199,9 @@ cd quad-core
 ./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
 ```
 
-The app starts on **http://localhost:8080** in **offline mode**, using hand-written fixtures. It gives the same results
-every time and needs no API key.
+Open **http://localhost:8080**. The app starts in **offline mode**, using hand-written fixtures. It gives the same
+results every time and needs no API key. Good first stops: the dashboard, then **Leo Marin** (`/cases/ONB-002`, access
+blocker) and **Eva Stone** (`/cases/ONB-005`, conflicting updates).
 
 **Turn on Claude (optional):**
 
@@ -202,6 +222,14 @@ docker run --rm -p 8080:8080 -e ANTHROPIC_API_KEY=... quad-core       # with Cla
 
 ```bash
 ./mvnw verify
+./mvnw verify -Dskip.installnodenpm -Dskip.npm    # backend only, skips the Angular build
+```
+
+**Work on the UI with live reload (needs Node 24+):**
+
+```bash
+./mvnw spring-boot:run                              # API on :8080
+cd frontend && npm install && npm start             # UI on http://localhost:4200, /api proxied to :8080
 ```
 
 ### Configuration
@@ -225,6 +253,11 @@ docker run --rm -p 8080:8080 -e ANTHROPIC_API_KEY=... quad-core       # with Cla
 | `GET` | `/api/cases` | All 10 cases, highest risk first (dashboard summary) |
 | `GET` | `/api/cases/{caseId}` | Full analysis: facts, findings, conflicts, access, checklist, readiness, actions, AI traces |
 | `POST` | `/api/cases/{caseId}/analyze` | Re-runs the pipeline for one case (writes an audit entry) |
+| `GET` | `/api/cases/{caseId}/evidence/{evidenceId}?quote=` | One evidence item, its body split around the cited quote (for highlighting) |
+| `GET` · `POST` | `/api/cases/{caseId}/decisions` | Official decision + history · record Accept / Override / Request more info (400 if a rule is broken) |
+| `GET` | `/api/cases/{caseId}/audit` · `/api/audit` | Audit entries for one case · the latest 200 overall |
+| `GET` | `/api/actions` | Every next action, grouped by owner role |
+| `GET` | `/api/meta` | AI mode, as-of date and display labels (used by the UI) |
 | `GET` | `/api/ai/status` | AI mode, model, reason (for the LIVE/OFFLINE badge) |
 | `GET` | `/api/ai/traces/{caseId}` | AI calls for a case: model, prompt version, latency, tokens, outcome |
 | `GET` | `/api/ai/evaluation` · `/api/ai/evaluation.md` | Per-agent pass / retry / fallback / rate-limit counts |
@@ -251,12 +284,14 @@ src/main/java/al/hackathon/onboarding/
 ├── review/        # agent 7: human decisions + audit log (JPA)
 ├── pipeline/      # orchestrator
 ├── ai/            # Spring AI gateway, prompts, guardrails, traces, evaluation, concurrency cap
-├── web/           # REST + Thymeleaf controllers
+├── web/           # JSON API for the UI, deep-link forwarding to Angular, /data-quality page (Thymeleaf)
 └── config/        # properties, JSON config loading
 src/main/resources/
 ├── data/          # employees.json, evidence/EV-01..08.md, config/*.json, fixtures/extractions.json
 ├── prompts/       # versioned prompt templates (*.st)
 └── schemas/       # fact.schema.json, the Evidence Extractor's output contract
+frontend/          # Angular 22 UI (built into target/classes/static by Maven)
+└── src/app/       # dashboard/, case-page/ (evidence panel, decision panel), actions/, audit/, api.ts
 docs/
 ├── brief/         # the hackathon starter pack
 └── spec/          # agent specifications
@@ -268,6 +303,8 @@ docs/
 
 - **Golden test:** the expected outcome for all 10 cases runs offline in CI.
 - **One test per rule**, plus tests for the conflict resolver, readiness caps, planner, human review and the API.
+- **Web-layer tests** (`WebLayerTest`, MockMvc) lock the demo path: Leo's blocker, Eva's conflict, the evidence
+  highlight, decision validation, the audit log and the actions board.
 - **AI guardrail tests** with a scripted LLM: fabricated quotes, invalid JSON, credentials, schema violations,
   rate limits, fallbacks, and "the LLM never changes a decision".
 - **Real-key smoke test** (`LiveAiEvaluationTest`): runs only when `ANTHROPIC_API_KEY` is set.
@@ -290,9 +327,11 @@ docs/
   miss a fact it does not mention.
 - The authority weights and owner mapping are our assumptions from the brief. They are configurable in
   `data/config/*.json` and are meant to be validated with the business owner.
-- No authentication or roles: it is a single-coordinator prototype.
-- The web dashboard, case page and decision panel are in progress (#17–#19). Everything they show is already
-  available through the REST API above.
+- No authentication or roles: it is a single-coordinator prototype. "Decided by" is a free-text name.
+- The UI has no component tests of its own. It is covered through the API it uses (`WebLayerTest`) and a scripted
+  browser walkthrough.
+- Our working assumptions (e.g. "VPN active" is not "usable", the tracker's "Manager" is the Line Manager) are listed in
+  [`ASSUMPTIONS.md`](ASSUMPTIONS.md), with the questions for the business owner.
 
 ## 🛣️ Next steps
 
@@ -310,7 +349,7 @@ docs/
 | Backend core & rules | [@MateosXhukellari](https://github.com/MateosXhukellari) | Scaffold, domain contract, dataset, ingestion, gap rules, golden test |
 | Decision logic & persistence | [@Orest-Z](https://github.com/Orest-Z) | Conflict resolver, readiness, planner, pipeline, human review |
 | AI integration | [@orgito1015](https://github.com/orgito1015) | Spring AI, LLM extractor, guardrails, explanations, traces, evaluation |
-| UI, docs & demo | [@Lediokll](https://github.com/Lediokll) | Dashboard, case page, decision panel, SPEC, demo |
+| UI, docs & demo | [@Lediokll](https://github.com/Lediokll) | Angular UI (dashboard, case page, decision panel, actions board), web tests, SPEC, demo |
 
 Mentor: Sonela Lici · Business owner: Erjon Rrumbullaku · Technical judge: Federico Memetaj
 
