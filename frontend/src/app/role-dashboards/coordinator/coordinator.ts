@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Api, CaseSummary } from '../../api';
+import { Api, CaseSummary, RoleInput } from '../../api';
 import { CaseStore, DecideStore, MetaStore, ToastStore, headline, initials, isNewInfo } from '../../meta.store';
 import { LiveEvents } from '../../session';
 import { CAP_SHORT, capOf } from '../../dashboard/readiness-stepper';
@@ -100,19 +100,20 @@ export class Coordinator {
     const open = this.inbox.list();
     const openEv = new Set(open.map((i) => i.evidenceId));
     const level = (l: string) => this.store.level(l);
+    const seen = this.prevSeen ? Date.parse(this.prevSeen) : 0; // first visit: everything is new
     const inputs = open.map((i) => ({
       key: `in-${i.id}`, at: i.createdAt, caseId: i.caseId, input: i,
       text: `${this.store.role(i.role)} ${i.authorName} ${describeInput(i, level)}`,
     }));
     const events = (this.decide.audit.value() ?? [])
-      .filter((e) => e.caseId && isNewInfo(e) && e.at > this.prevSeen && !openEv.has(e.details.split(' ')[0]))
+      .filter((e) => e.caseId && isNewInfo(e) && Date.parse(e.at) > seen && !openEv.has(e.details.split(' ')[0]))
       .map((e) => ({
         key: `ev-${e.id}`, at: e.at, caseId: e.caseId!, input: null,
         text: `${e.actor} ${describeInput({ type: e.eventType.replace(/^INPUT_/, '') }, level)}`,
       }));
     return [...inputs, ...events]
-      .sort((x, y) => y.at.localeCompare(x.at))
-      .map((x) => ({ ...x, employee: this.byId().get(x.caseId)?.employee ?? x.caseId, isNew: x.at > this.prevSeen }));
+      .sort((x, y) => Date.parse(y.at) - Date.parse(x.at))
+      .map((x) => ({ ...x, employee: this.byId().get(x.caseId)?.employee ?? x.caseId, isNew: Date.parse(x.at) > seen }));
   });
   protected readonly changesShown = computed(() => this.changes().slice(0, 5));
   protected readonly newCount = computed(() => this.changes().filter((x) => x.isNew).length);
@@ -136,6 +137,15 @@ export class Coordinator {
         );
       },
     });
+  }
+
+  /** Inbox-zero feel: the row slides out while the server records the acknowledgement; it comes back if that fails. */
+  protected acknowledge(key: string, i: RoleInput): void {
+    this.leaving.update((s) => new Set(s).add(key));
+    // after the 300ms slide-out, so the server's quick answer doesn't cut the animation short
+    setTimeout(() => this.inbox.acknowledge(i, i.authorName, (ok) => {
+      if (!ok) this.leaving.update((s) => { const n = new Set(s); n.delete(key); return n; });
+    }), 300);
   }
 
   protected copy(text: string): void {

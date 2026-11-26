@@ -90,7 +90,7 @@
       }
       <ul class="rows changes" aria-live="polite">
         @for (x of changesShown(); track x.key) {
-          <li class="row-wrap" [style.--i]="$index">
+          <li class="row-wrap" [class.leaving]="leaving().has(x.key)" [style.--i]="$index">
             <div class="row" [class.flash]="changedIds().has(x.caseId)">
               <time class="row-time mono" [attr.datetime]="x.at">{{ x.at | date: 'HH:mm' }}</time>
               <div class="row-main">
@@ -100,7 +100,7 @@
               </div>
               <div class="row-actions">
                 @if (x.input; as i) {
-                  <button type="button" class="btn btn-secondary btn-sm" (click)="inbox.acknowledge(i, i.authorName)" [disabled]="inbox.acking() === i.id"
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="acknowledge(x.key, i)" [disabled]="inbox.acking() === i.id"
                           [attr.aria-label]="'Acknowledge ' + i.authorName + '’s input on ' + x.employee">
                     {{ inbox.acking() === i.id ? 'Acknowledging…' : 'Acknowledge' }}</button>
                 } @else {

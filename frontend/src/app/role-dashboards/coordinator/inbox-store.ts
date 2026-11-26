@@ -63,16 +63,19 @@ export class InboxStore {
     this.lastSeen.set(now);
   }
 
-  acknowledge(i: RoleInput, who: string): void {
+  /** `done` lets a page animate the row out first; it is told whether the server accepted. */
+  acknowledge(i: RoleInput, who: string, done?: (ok: boolean) => void): void {
     this.acking.set(i.id);
     this.api.acknowledge(i.id).subscribe({
       next: () => {
         this.acking.set(null);
         this.drop(i.id);
+        done?.(true);
         this.toasts.show(`Acknowledged ${who}'s input. It is still evidence on the case.`);
       },
       error: (e: HttpErrorResponse) => {
         this.acking.set(null);
+        done?.(false);
         this.toasts.show(e.status === 0 || e.status >= 500 ? "Can't acknowledge: the server did not answer. Is the backend running?" : `Can't acknowledge this input (error ${e.status}).`, 'error');
       },
     });
