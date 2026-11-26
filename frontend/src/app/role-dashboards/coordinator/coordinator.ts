@@ -4,18 +4,12 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Api, CaseSummary } from '../../api';
-import { CaseStore, DecideStore, MetaStore, ToastStore, initials, isNewInfo } from '../../meta.store';
+import { CaseStore, DecideStore, MetaStore, ToastStore, headline, initials, isNewInfo } from '../../meta.store';
 import { LiveEvents } from '../../session';
 import { CAP_SHORT, capOf } from '../../dashboard/readiness-stepper';
 import { TodayGlance } from './glance';
 import { changedCases } from '../live';
 import { InboxStore, describeInput } from './inbox-store';
-
-/** "Ask Access Support to provision Leo's Helix account (requested 07-Oct, …)" → a ≤ 60-character headline. */
-export function headline(text: string): string {
-  const cut = text.split(/\s[(—–]|[.;]\s/)[0].trim();
-  return cut.length <= 60 ? cut : cut.slice(0, 57).replace(/\s+\S*$/, '') + '…';
-}
 
 /**
  * "Today" (#100 Part 1), the PMO coordinator's start page: one sentence on what to do, readiness at a glance, then

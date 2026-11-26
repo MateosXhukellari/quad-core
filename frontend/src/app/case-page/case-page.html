@@ -50,27 +50,7 @@
         </dl>
       </header>
 
-      <div class="verdicts">
-        <div class="verdict">
-          <span class="label-sm">Tracker says</span>
-          <strong class="verdict-value">{{ e.trackerStatus }}</strong>
-          <span class="meta">From the PMO tracker row</span>
-        </div>
-        <div class="verdict verdict-ai">
-          <span class="label-sm">AI suggests, {{ word[d.readiness.confidence].toLowerCase() }} confidence</span>
-          <app-readiness-stepper [level]="d.readiness.suggestedLevel" [official]="official()?.decidedLevel" [cap]="cap()" />
-        </div>
-        <div class="verdict verdict-you">
-          <span class="label-sm">Your decision</span>
-          @if (official()?.decidedLevel; as lvl) {
-            <strong class="verdict-value">{{ store.level(lvl) }}</strong>
-            <a class="meta" [routerLink]="[]" fragment="decision">See the decision record</a>
-          } @else {
-            <strong class="verdict-value">Not decided</strong>
-            <a class="btn btn-sm" [routerLink]="[]" fragment="decision">Review and decide</a>
-          }
-        </div>
-      </div>
+      <app-ai-brief [analysis]="d" [official]="official()" [cap]="cap()" (decided)="review.reload()" />
 
       <nav class="jump" aria-label="On this page">
         <a [routerLink]="[]" fragment="readiness">Readiness</a>

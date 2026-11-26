@@ -117,6 +117,12 @@ export class CaseStore {
   readonly list = computed<CaseSummary[]>(() => (this.cases.hasValue() ? this.cases.value() : []));
 }
 
+/** "Ask Access Support to provision Leo's Helix account (requested 07-Oct, …)" → a ≤ 60-character headline. */
+export function headline(text: string): string {
+  const cut = text.split(/\s[(—–]|[.;]\s/)[0].trim();
+  return cut.length <= 60 ? cut : cut.slice(0, 57).replace(/\s+\S*$/, '') + '…';
+}
+
 /** "Leo Marin" → "LM": the initials avatar (the demo has no photos). */
 export function initials(name: string): string {
   return name
