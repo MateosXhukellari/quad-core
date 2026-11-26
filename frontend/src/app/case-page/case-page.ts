@@ -10,6 +10,7 @@ import { MetaStore, ToastStore } from '../meta.store';
 import { firstQuote } from './cite.pipe';
 import { ConflictCard } from './conflict-card';
 import { EvidencePanel } from './evidence-panel';
+import { EvidenceTimeline } from './evidence-timeline';
 import { CitedText, EvChip, EvidenceRail } from './evidence-rail';
 import { ReadinessLadder } from './readiness-ladder';
 import { ReviewPanel } from './review-panel';
@@ -36,7 +37,7 @@ const CHECKLIST_WORD: Record<ChecklistResult['status'], string> = { CONFIRMED: '
  */
 @Component({
   selector: 'app-case-page',
-  imports: [RouterLink, DatePipe, EvidencePanel, ReviewPanel, ReadinessLadder, ConflictCard, CitedText, EvChip],
+  imports: [RouterLink, DatePipe, EvidencePanel, EvidenceTimeline, ReviewPanel, ReadinessLadder, ConflictCard, CitedText, EvChip],
   providers: [EvidenceRail],
   templateUrl: './case-page.html',
 })

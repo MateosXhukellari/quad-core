@@ -197,16 +197,9 @@
 
       <!-- ===== evidence ===== -->
       <section id="evidence" class="section" aria-labelledby="evidence-h">
-        <h2 id="evidence-h">Evidence</h2>
-        <ul class="evidence-list">
-          @for (ev of d.evidence; track ev.id) {
-            <li>
-              <app-ev [id]="ev.id" />
-              {{ ev.date }}: {{ ev.title }}
-              <span class="meta">{{ store.role(ev.fromRole) }}@if (ev.toRole && ev.toRole !== 'UNKNOWN') { → {{ store.role(ev.toRole) }} }</span>
-            </li>
-          }
-        </ul>
+        <h2 id="evidence-h">Evidence timeline</h2>
+        <p class="section-lead">Every source the analysis used, oldest first. Open any item to read it.</p>
+        <app-evidence-timeline [evidence]="d.evidence" [stale]="d.stale" />
         <details class="trace">
           <summary>AI trace ({{ d.traces.length }} calls, mode {{ d.aiMode }}, analysed {{ d.analyzedAt }})</summary>
           <div class="table-wrap">

@@ -3,14 +3,7 @@ import { Component, ElementRef, afterRenderEffect, computed, inject, input } fro
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Api } from '../api';
 import { MetaStore } from '../meta.store';
-import { EvChip, EvidenceRail } from './evidence-rail';
-
-const TYPE_LABEL: Record<string, string> = {
-  EMAIL: 'Email',
-  UPDATE: 'Status update',
-  TRACKER_NOTE: 'Tracker note',
-  TRACKER_ROW: 'Tracker row',
-};
+import { EVIDENCE_TYPE, EvChip, EvidenceRail } from './evidence-rail';
 
 /**
  * The evidence rail: the original source of a citation, its cited quote highlighted and scrolled into view. A docked
@@ -87,7 +80,7 @@ export class EvidencePanel {
   });
 
   protected readonly type = computed(() => (this.evidence.hasValue() ? this.evidence.value().type : 'EMAIL'));
-  protected readonly typeLabel = computed(() => (this.evidence.hasValue() ? TYPE_LABEL[this.type()] ?? 'Evidence' : 'Evidence'));
+  protected readonly typeLabel = computed(() => (this.evidence.hasValue() ? EVIDENCE_TYPE[this.type()] ?? 'Evidence' : 'Evidence'));
 
   constructor() {
     // Focus the rail when it opens (keyboard users land in it); scroll the highlight into view once loaded.

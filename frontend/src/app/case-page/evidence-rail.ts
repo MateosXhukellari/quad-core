@@ -1,6 +1,14 @@
 import { Component, Injectable, computed, inject, input, signal } from '@angular/core';
 import { CitePipe } from './cite.pipe';
 
+/** Evidence type (domain EvidenceType) in plain words. */
+export const EVIDENCE_TYPE: Record<string, string> = {
+  EMAIL: 'Email',
+  UPDATE: 'Status update',
+  TRACKER_NOTE: 'Tracker note',
+  TRACKER_ROW: 'Tracker row',
+};
+
 export interface EvidenceRequest {
   evidenceId: string;
   quote?: string | null;
