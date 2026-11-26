@@ -5,7 +5,7 @@ import al.hackathon.onboarding.domain.FindingType;
 import java.util.List;
 
 /**
- * A deterministic Gap Detector rule. Sealed: the set of rules is closed, documented in docs/SPEC.md,
+ * A deterministic Gap Detector rule. Sealed: the set of rules is closed, documented in SPEC.md (section 5.3),
  * and each rule has its own unit test.
  */
 public sealed interface GapRule

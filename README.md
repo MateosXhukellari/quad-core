@@ -181,7 +181,7 @@ The `OnboardingPipeline` (`pipeline`) orchestrates the agents and caches results
 | **Robust** | At most 3 concurrent LLM calls, provider retries on 429/5xx, graceful fallback. **Offline mode** needs no network at all. |
 | **Human-in-the-loop** | The tracker status changes only through a coordinator decision, stored with the AI suggestion snapshot. |
 
-Details: [`docs/spec/ai-agents.md`](docs/spec/ai-agents.md).
+Details: [`SPEC.md`](SPEC.md) (full specification: every agent, data model, guardrails, evaluation) and [`docs/spec/ai-agents.md`](docs/spec/ai-agents.md) (AI agents in depth).
 
 ---
 
