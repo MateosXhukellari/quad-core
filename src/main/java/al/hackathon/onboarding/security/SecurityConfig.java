@@ -30,6 +30,8 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUserAuthority;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
@@ -52,7 +54,11 @@ public class SecurityConfig {
 
     private static final RequestMatcher API = PathPatternRequestMatcher.withDefaults().matcher("/api/**");
 
-    private static void common(HttpSecurity http) throws Exception {
+    /**
+     * @param loginPage where a page request without a session is sent (Keycloak, or the local login form); API calls
+     *                  get a plain 401 instead so the UI can reload into the login
+     */
+    private static void common(HttpSecurity http, String loginPage) throws Exception {
         http
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/error", "/login", "/favicon.ico")
@@ -60,7 +66,9 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/**").denyAll()
                         .anyRequest().authenticated())
                 // the API answers 401 instead of redirecting to a login page (the UI reloads to log in)
-                .exceptionHandling(e -> e.defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), API))
+                .exceptionHandling(e -> e
+                        .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), API)
+                        .defaultAuthenticationEntryPointFor(new LoginUrlAuthenticationEntryPoint(loginPage), AnyRequestMatcher.INSTANCE))
                 .csrf(c -> c.spa().ignoringRequestMatchers(r -> r.getHeader("Authorization") != null));
     }
 
@@ -68,12 +76,13 @@ public class SecurityConfig {
 
     @Configuration
     @ConditionalOnExpression("'${app.auth.mode:keycloak}' != 'local'")
+    @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
     static class KeycloakLogin {
 
         @Bean
         SecurityFilterChain keycloakChain(HttpSecurity http, ClientRegistrationRepository clients,
                                           GrantedAuthoritiesMapper rolesMapper) throws Exception {
-            common(http);
+            common(http, "/oauth2/authorization/keycloak");
             OidcClientInitiatedLogoutSuccessHandler logout = new OidcClientInitiatedLogoutSuccessHandler(clients);
             logout.setPostLogoutRedirectUri("{baseUrl}/");
             http
@@ -141,11 +150,12 @@ public class SecurityConfig {
 
     @Configuration
     @ConditionalOnExpression("'${app.auth.mode:keycloak}' == 'local'")
+    @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
     static class LocalLogin {
 
         @Bean
         SecurityFilterChain localChain(HttpSecurity http) throws Exception {
-            common(http);
+            common(http, "/login");
             http
                     .formLogin(f -> f.defaultSuccessUrl("/", false))
                     .httpBasic(Customizer.withDefaults())

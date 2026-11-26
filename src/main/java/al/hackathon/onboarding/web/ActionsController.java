@@ -1,5 +1,6 @@
 package al.hackathon.onboarding.web;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import al.hackathon.onboarding.domain.CaseAnalysis;
 import al.hackathon.onboarding.domain.NextAction;
 import al.hackathon.onboarding.domain.Severity;
@@ -40,6 +41,7 @@ public class ActionsController {
     }
 
     @GetMapping("/api/actions")
+    @PreAuthorize("hasAnyRole('PMO_COORDINATOR','MANAGEMENT')")
     List<ActionGroup> actions() {
         Map<SourceRole, List<ActionItem>> byRole = new LinkedHashMap<>();
         for (CaseAnalysis a : pipeline.analyzeAll()) {
