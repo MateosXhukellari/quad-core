@@ -79,7 +79,9 @@ export class CasePage {
 
   protected readonly detail = computed(() => (this.analysis.hasValue() ? this.analysis.value() : null));
   protected readonly checklistDone = computed(() => this.detail()?.checklist.filter((c) => c.status === 'CONFIRMED').length ?? 0);
-  protected readonly official = computed(() => (this.review.hasValue() ? this.review.value().official : null));
+  /** value() throws while a resource is in error, so read it only when it has one. */
+  protected readonly reviewState = computed(() => (this.review.hasValue() ? this.review.value() : undefined));
+  protected readonly official = computed(() => this.reviewState()?.official ?? null);
   protected readonly firstName = computed(() => this.detail()?.employee?.name.split(' ')[0] ?? '');
 
   /** "Today", "1 day ago", "14 days ago", counted from the dataset's as-of date (not the wall clock). */
