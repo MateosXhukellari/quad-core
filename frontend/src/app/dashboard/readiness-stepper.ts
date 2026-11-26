@@ -1,5 +1,4 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { LucideCheck, LucideLock } from '@lucide/angular';
 import { CaseSummary } from '../api';
 import { MetaStore } from '../meta.store';
 
@@ -38,30 +37,24 @@ export function capOf(c: CaseSummary): string | null {
 export const band = (level: string | null | undefined) => (level ? BANDS.findIndex((b) => b.levels.includes(level)) : -1);
 
 /**
- * The readiness workflow: Cannot Assess → Not Ready → Supported Execution → Ready with Support → Final Ready, filled up
- * to the AI suggestion. A lock marks a rule cap (its reason in the tooltip and the label); a ring marks the
- * coordinator's official decision. Read by screen readers as one sentence.
+ * Compact readiness (#100 Part 2): one chip "Shadowing · 1/4" plus a tiny 4-segment bar for the bands Not ready →
+ * Final, filled up to the AI suggestion. Cannot Assess is not a level: it is a grey "Missing data" tag with its reason.
+ * A cap is a text tag ("Capped: access"); the coordinator's decision a "Decided" tag. The full ladder is on the case page.
+ * Read by screen readers as one sentence.
  */
 @Component({
   selector: 'app-readiness-stepper',
-  imports: [LucideCheck, LucideLock],
   template: `
-    <div class="stepper" role="img" [attr.aria-label]="label()" [title]="label()">
-      <span class="stepper-level">{{ currentLabel() }}</span>
-      <div class="steps">
-      @for (s of steps; track $index; let i = $index) {
-        <div class="step" [class.done]="i <= current()" [class.current]="i === current()" [class.decided]="i === decided()">
-          <span class="step-dot">
-            @if (i <= current()) { <svg lucideCheck [size]="12" [strokeWidth]="3"></svg> }
-          </span>
-          <span class="step-label">{{ s.short }}</span>
-        </div>
+    <span class="rchip" role="img" [attr.aria-label]="label()" [title]="label()">
+      @if (current() <= 0) {
+        <span class="tag">Missing data</span>
+      } @else {
+        <span class="rchip-label">{{ currentLabel() }} <span class="rchip-step mono">· {{ current() }}/4</span></span>
+        <span class="rbar" aria-hidden="true">@for (s of steps; track $index) {<span [class.on]="$index < current()"></span>}</span>
       }
-      </div>
-      @if (cap()) {
-        <span class="step-lock" [attr.data-tip]="cap()"><svg lucideLock [size]="12" [strokeWidth]="2.5"></svg></span>
-      }
-    </div>
+      @if (capShort()) { <span class="tag">{{ capShort() }}</span> }
+      @if (official()) { <span class="tag tag-accent">Decided</span> }
+    </span>
   `,
 })
 export class ReadinessStepper {
@@ -73,12 +66,15 @@ export class ReadinessStepper {
   /** Why the level is capped, if a rule caps it. */
   readonly cap = input<string | null>();
 
-  protected readonly steps = BANDS;
+  protected readonly steps = BANDS.slice(1);
   protected readonly current = computed(() => band(this.level()));
-  protected readonly decided = computed(() => band(this.official()));
+  protected readonly capShort = computed(() => {
+    const c = this.cap();
+    return c && this.current() > 0 ? (CAP_SHORT[c] ?? 'Capped') : null;
+  });
   protected readonly currentLabel = computed(() => this.store.level(this.level()));
   protected readonly label = computed(() => {
-    const parts = [`AI suggests ${this.currentLabel()}, step ${this.current() + 1} of 5`];
+    const parts = [this.current() <= 0 ? 'Missing data: the AI cannot assess readiness yet' : `AI suggests ${this.currentLabel()}, band ${this.current()} of 4`];
     if (this.official()) parts.push(`your decision: ${this.store.level(this.official())}`);
     if (this.cap()) parts.push(this.cap()!);
     return parts.join('. ') + '.';
