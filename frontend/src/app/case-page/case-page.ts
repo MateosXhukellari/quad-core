@@ -131,6 +131,11 @@ export class CasePage {
     return ACCESS_STEPS.indexOf(a.reached) >= ACCESS_STEPS.indexOf(step);
   }
 
+  /** Print stylesheet turns the page into a one-person summary (no navigation, forms or rail). */
+  protected print(): void {
+    window.print();
+  }
+
   protected copy(action: NextAction): void {
     const area = document.getElementById('draft-' + action.id) as HTMLTextAreaElement | null;
     area?.closest('details')?.setAttribute('open', ''); // the fallback selects the draft, so it must be visible

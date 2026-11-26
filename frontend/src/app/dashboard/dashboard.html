@@ -50,7 +50,7 @@
       Showing <strong class="tabular">{{ rows().length }}</strong> of {{ total() }} cases@if (activeLabel(); as l) {: {{ l }}}@if (q()) {, matching “{{ q() }}”}.
     } @else { Analysing cases… }
   </p>
-  <div class="table-wrap">
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Cases table, scrolls sideways on small screens">
     <table class="cases">
       <caption class="sr-only">Onboarding cases, highest risk first</caption>
       <thead>
