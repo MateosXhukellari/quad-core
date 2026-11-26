@@ -39,7 +39,7 @@ public final class StubLlm implements LlmGateway {
     public static AppProperties withMode(String mode) {
         AppProperties d = AppProperties.defaults();
         return new AppProperties(d.referenceDate(), d.staleDays(), d.unansweredBusinessDays(),
-                new AppProperties.Ai(mode, d.ai().model()));
+                new AppProperties.Ai(mode, d.ai().provider(), d.ai().model()));
     }
 
     public static AiModeService offline() {

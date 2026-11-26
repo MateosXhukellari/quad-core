@@ -25,7 +25,8 @@ public class AiController {
 
     @GetMapping("/status")
     public Map<String, String> status() {
-        return Map.of("mode", mode.mode().name(), "model", mode.model(), "reason", mode.reason(), "badge", mode.badge());
+        return Map.of("mode", mode.mode().name(), "provider", mode.provider().id(), "model", mode.model(), "reason", mode.reason(),
+                "badge", mode.badge());
     }
 
     /** Per-agent pass / retry / fallback / rate-limit counts, latency and tokens (#31). */

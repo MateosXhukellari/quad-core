@@ -203,12 +203,35 @@ Open **http://localhost:8080**. The app starts in **offline mode**, using hand-w
 results every time and needs no API key. Good first stops: the dashboard, then **Leo Marin** (`/cases/ONB-002`, access
 blocker) and **Eva Stone** (`/cases/ONB-005`, conflicting updates).
 
-**Turn on Claude (optional):**
+**Turn on a live LLM (optional, any provider):** pick a provider and give it its key. One provider is active at a time.
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...      # PowerShell: $env:ANTHROPIC_API_KEY="sk-ant-..."
-./mvnw spring-boot:run
+# Claude (default provider)
+export ANTHROPIC_API_KEY=sk-ant-...            # PowerShell: $env:ANTHROPIC_API_KEY="sk-ant-..."
+# OpenAI
+export APP_AI_PROVIDER=openai OPENAI_API_KEY=sk-...
+# Any OpenAI-compatible API (Groq, OpenRouter, DeepSeek, Together, LM Studio, vLLM ...)
+export APP_AI_PROVIDER=openai OPENAI_API_KEY=... OPENAI_BASE_URL=https://api.groq.com/openai/v1 APP_AI_MODEL=llama-3.3-70b-versatile
+# Google Gemini
+export APP_AI_PROVIDER=google-genai GEMINI_API_KEY=...
+# Mistral
+export APP_AI_PROVIDER=mistral MISTRAL_API_KEY=...
+# Local model with Ollama (no key; run `ollama pull llama3.1` first)
+export APP_AI_PROVIDER=ollama
+
+./mvnw spring-boot:run                          # badge shows e.g. "AI: LIVE (openai · gpt-4.1-mini)"
 ```
+
+| `APP_AI_PROVIDER` | Key variable | Default model |
+|---|---|---|
+| `anthropic` (default) | `ANTHROPIC_API_KEY` | `claude-sonnet-5-5` |
+| `openai` | `OPENAI_API_KEY` (+ optional `OPENAI_BASE_URL`) | `gpt-4.1-mini` |
+| `google-genai` | `GEMINI_API_KEY` or `GOOGLE_API_KEY` | `gemini-2.5-flash` |
+| `mistral` | `MISTRAL_API_KEY` | `mistral-small-latest` |
+| `ollama` | none (`OLLAMA_BASE_URL`, default `http://localhost:11434`) | `llama3.1` |
+
+`APP_AI_API_KEY` works as a provider-independent key for any of them. Prompts, guardrails, fallbacks and traces are the
+same for every provider; only the `ChatModel` behind Spring AI's `ChatClient` changes.
 
 **Or with Docker (no JDK needed):**
 
@@ -216,6 +239,7 @@ export ANTHROPIC_API_KEY=sk-ant-...      # PowerShell: $env:ANTHROPIC_API_KEY="s
 docker build -t quad-core .
 docker run --rm -p 8080:8080 quad-core                                # offline
 docker run --rm -p 8080:8080 -e ANTHROPIC_API_KEY=... quad-core       # with Claude
+docker run --rm -p 8080:8080 -e APP_AI_PROVIDER=openai -e OPENAI_API_KEY=... quad-core   # with OpenAI
 ```
 
 **Run the tests:**
@@ -236,9 +260,12 @@ cd frontend && npm install && npm start             # UI on http://localhost:420
 
 | Property / env var | Default | Meaning |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | (unset) | Enables LIVE mode. Never commit it. |
-| `APP_AI_MODE` (`app.ai.mode`) | `auto` | `auto` = LIVE if a key is set; `offline` forces fixtures |
-| `APP_AI_MODEL` (`app.ai.model`) | `claude-sonnet-5-5` | Anthropic model id |
+| `APP_AI_PROVIDER` (`app.ai.provider`) | `anthropic` | `anthropic`, `openai`, `google-genai`, `mistral` or `ollama` |
+| Provider key (see table above) or `APP_AI_API_KEY` | (unset) | Enables LIVE mode. Never commit it. |
+| `APP_AI_MODE` (`app.ai.mode`) | `auto` | `auto` = LIVE if the selected provider's key is set (Ollama needs none); `offline` forces fixtures |
+| `APP_AI_MODEL` (`app.ai.model`) | provider default | Model id for the selected provider |
+| `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Point the `openai` provider at any OpenAI-compatible API |
+| `APP_AI_TEMPERATURE` | `0.0` | Sampling temperature (some reasoning models only accept `1`) |
 | `APP_AI_MAX_CONCURRENT` | `3` | Max parallel LLM calls |
 | `app.reference-date` | `2026-10-14` | The "as-of" date of the dataset (the last day of the evidence) |
 | `app.stale-days` | `7` | A tracker row older than this is stale |
