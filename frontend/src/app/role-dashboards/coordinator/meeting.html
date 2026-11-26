@@ -115,7 +115,7 @@
                   <span class="badge" [class]="'badge sev-' + a.c.risk">{{ word[a.c.risk] }} risk</span>
                   @if (a.c.officialLevel) { <span class="tag tag-ok">Decided: {{ store.level(a.c.officialLevel) }}</span> }</p>
                 <p class="why">{{ a.why }}</p>
-                @if (a.next; as n) { <p class="meta">Next: {{ n.action }} <span class="owner">({{ n.ownerLabel }}, due {{ n.dueDate | date: 'd MMM' }})</span></p> }
+                @if (a.next; as n) { <p class="meta" [title]="n.action">Next: {{ n.action | headline }} <span class="owner">({{ n.ownerLabel }}, due {{ n.dueDate | date: 'd MMM' }})</span></p> }
               </div>
               <button type="button" class="btn btn-quiet btn-sm" (click)="openPresent(i)" [attr.aria-label]="'Present from ' + a.c.employee">Present</button>
             </li>
@@ -140,7 +140,7 @@
             <h3>{{ store.role(b.ownerRole) }} <span class="count">{{ b.open }} open</span></h3>
             <ul>
               @for (t of b.top; track t.caseId + t.title) {
-                <li><a [routerLink]="['/cases', t.caseId]">{{ t.employee }}</a>: {{ t.title }}
+                <li><a [routerLink]="['/cases', t.caseId]">{{ t.employee }}</a>: <span [title]="t.title">{{ t.title | headline }}</span>
                   <span class="meta">@if (t.dueDate) {due {{ t.dueDate | date: 'd MMM' }}, }{{ low[t.priority] }} priority</span></li>
               }
             </ul>
@@ -175,7 +175,7 @@
                     <td><span class="mini" aria-hidden="true"><span [style.width.%]="r.done"></span></span>
                       <span class="tabular">{{ r.c.checklistConfirmed }}/{{ r.c.checklistTotal }}</span></td>
                     <td class="num">{{ r.days }}</td>
-                    <td class="next">@if (r.next; as n) { {{ n.action }} <span class="meta block">{{ n.ownerLabel }}, due {{ n.dueDate | date: 'd MMM' }}</span> } @else { <span class="meta">No open action</span> }</td>
+                    <td class="next">@if (r.next; as n) { <span [title]="n.action">{{ n.action | headline }}</span> <span class="meta block">{{ n.ownerLabel }}, due {{ n.dueDate | date: 'd MMM' }}</span> } @else { <span class="meta">No open action</span> }</td>
                   </tr>
                 } @empty {
                   <tr><td colspan="5" class="meta">No case in this group.</td></tr>
@@ -193,7 +193,7 @@
           @for (u of upcoming(); track u.caseId + u.title) {
             <li [class.flash]="changed().has(u.caseId)">
               <span class="tag" [class.tag-bad]="u.overdue" [class.tag-accent]="!u.overdue">{{ u.overdue ? 'Overdue' : (u.dueDate | date: 'EEE d MMM') }}</span>
-              <span><a [routerLink]="['/cases', u.caseId]">{{ u.employee }}</a>: {{ u.title }}
+              <span><a [routerLink]="['/cases', u.caseId]">{{ u.employee }}</a>: <span [title]="u.title">{{ u.title | headline }}</span>
                 <span class="meta block">{{ store.role(u.ownerRole) }}@if (u.overdue) {, was due {{ u.dueDate | date: 'd MMM' }}}</span></span>
             </li>
           } @empty { <li class="meta">Nothing due in the next 5 business days.</li> }
