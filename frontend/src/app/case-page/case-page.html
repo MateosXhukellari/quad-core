@@ -160,7 +160,7 @@
         }
       </section>
 
-      <app-review-panel [caseId]="e.caseId" [suggestedLevel]="d.readiness.suggestedLevel" [state]="review.value()" (decided)="review.reload()" />
+      <app-review-panel [caseId]="e.caseId" [employee]="e.name" [suggestedLevel]="d.readiness.suggestedLevel" [state]="review.value()" (decided)="review.reload()" />
 
       <!-- ===== access ===== -->
       <section id="access" class="section" aria-labelledby="access-h">
