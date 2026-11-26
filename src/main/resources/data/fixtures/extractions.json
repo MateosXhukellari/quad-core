@@ -1,6 +1,6 @@
 {
   "_doc": "Pre-computed Evidence Extractor output, written by hand from Starter Pack section 5. Used in OFFLINE mode and as the FALLBACK when the LLM output is invalid twice. Every quote is a verbatim substring of the evidence body (enforced by FactValidator at load time).",
-  "promptVersion": "extraction-v1 (hand-authored fixture)",
+  "promptVersion": "extractor-v1 (hand-authored fixture)",
   "facts": [
     { "evidenceId": "EV-01", "employeeCase": "ONB-002", "factType": "REQUEST",         "subject": "Access accounts",       "value": "Create Nova VPN, Orion Portal and Helix Service Desk accounts before project start", "sourceRole": "PROJECT_MANAGER", "date": "2026-10-07", "quote": "Please create Leo's Nova VPN, Orion Portal and Helix Service Desk accounts before his project start.", "confidence": "HIGH" },
     { "evidenceId": "EV-01", "employeeCase": "ONB-002", "factType": "ACCESS_STATE",    "subject": "Nova VPN",              "value": "REQUESTED",           "sourceRole": "PROJECT_MANAGER", "date": "2026-10-07", "quote": "Please create Leo's Nova VPN, Orion Portal and Helix Service Desk accounts before his project start.", "confidence": "HIGH" },

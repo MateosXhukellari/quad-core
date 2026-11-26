@@ -13,15 +13,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Agent 7 — Human Review. The ONLY way the official readiness status changes: the tracker row is never written;
- * the official level is the latest ACCEPT / OVERRIDE {@link CoordinatorDecision}.
- * <ul>
- *   <li>ACCEPT → the AI-suggested level becomes official.</li>
- *   <li>OVERRIDE → needs a level and a reason of at least 10 characters.</li>
- *   <li>REQUEST_INFO → needs a reason (what, from whom); the official level does not change.</li>
- * </ul>
- * Each decision is stored (H2, JPA) with the coordinator, a timestamp and a snapshot of the AI suggestion it was made
- * against, and is mirrored by an append-only {@link AuditEvent}. Invalid input → {@link InvalidDecisionException}.
+ * Agent 7 — Human Review. The ONLY way the official readiness status changes. Validates the coordinator's input
+ * (override and request-info need a reason) and writes an immutable decision + audit entry, including the AI
+ * suggestion at the time of the decision.
  */
 @Service
 public class ReviewService implements HumanReview {
@@ -44,9 +38,6 @@ public class ReviewService implements HumanReview {
         }
         String who = req.decidedBy() == null || req.decidedBy().isBlank() ? "Coordinator" : req.decidedBy().strip();
         String reason = req.reason() == null ? "" : req.reason().strip();
-        if (who.length() > 120 || reason.length() > 2000) {
-            throw new InvalidDecisionException("Name (max 120) or reason (max 2000 characters) is too long.");
-        }
         ReadinessLevel suggested = analysis.readiness().suggestedLevel();
         ReadinessLevel decided = switch (req.type()) {
             case ACCEPT -> suggested;

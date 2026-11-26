@@ -23,3 +23,22 @@ jobs:
       - name: No secrets committed
         run: |
           if git grep -nE 'sk-ant-[A-Za-z0-9_-]{10,}' -- ':!*.md'; then echo "Possible API key committed"; exit 1; fi
+
+  docker:
+    # Issue #34: prove the optional Dockerfile builds and serves the app (offline mode, no key)
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t quad-core .
+      - name: Run and smoke-test
+        run: |
+          docker run -d --name app -p 8080:8080 quad-core
+          for i in $(seq 1 60); do curl -sf http://localhost:8080/actuator/health && break; sleep 2; done
+          curl -sf http://localhost:8080/actuator/health | grep -q '"status":"UP"'
+          curl -sf http://localhost:8080/api/data-quality | grep -q '"clean":true'
+          echo "Container OK"
+      - name: Logs on failure
+        if: failure()
+        run: docker logs app || true

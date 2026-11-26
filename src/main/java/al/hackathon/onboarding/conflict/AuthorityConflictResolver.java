@@ -17,14 +17,8 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /**
- * Agent 4 — Conflict Resolver. RULES decide (source-authority matrix → newer evidence → human); an LLM may only
- * fill {@link Conflict#explanation()} afterwards, never the resolved level.
- *
- * <p>Input: {@link CaseContext} (facts + tracker row). Output: zero or one TECHNICAL_READINESS {@link Conflict}.
- * Weights come from the TECHNICAL_READINESS column of {@code data/config/source-authority.json}
- * (TL / TM / KT Owner 100 &gt; Line Manager 60 &gt; PMO tracker 40 &gt; employee self-report 20).
- * Access-state disagreements use the ACCESS_STATE column (Access Support &gt; PM &gt; tracker &gt; employee) and are
- * folded per system by {@link al.hackathon.onboarding.rules.AccessLedger}.
+ * Agent 4 — Conflict Resolver. RULES decide (source-authority matrix → newer evidence → human); the LLM only
+ * explains afterwards ({@link ConflictExplainer}, which also owns the deterministic template).
  *
  * <ol>
  *   <li>Collect READINESS_CLAIM facts (one per evidence item; the tracker status counts as a PMO_TRACKER claim).</li>
@@ -108,25 +102,4 @@ public class AuthorityConflictResolver implements ConflictResolver {
         }
         return String.join(" ", parts);
     }
-
-    /** Deterministic explanation; used OFFLINE and as the fallback when the LLM text fails validation. */
-    public static String templateExplanation(CaseContext ctx, Conflict c) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(c.winning().source().label()).append("'s \"").append(c.resolvedLevel().label()).append("\" [")
-                .append(c.winning().evidenceId()).append("] stands: for technical readiness the ")
-                .append(c.winning().source().label()).append(" (weight ").append(c.winning().weight()).append(") outranks ");
-        sb.append(c.rejected().stream()
-                .map(r -> "the " + r.source().label() + " (" + r.weight() + ", \"" + r.level().label() + "\") [" + r.evidenceId() + "]")
-                .collect(Collectors.joining(" and ")));
-        sb.append(". ");
-        if (!c.supporting().isEmpty()) {
-            sb.append("It is consistent with ").append(c.supporting().stream()
-                    .map(s -> "the " + s.source().label() + " [" + s.evidenceId() + "]").collect(Collectors.joining(", "))).append(". ");
-        }
-        if (c.note() != null && !c.note().isBlank()) {
-            sb.append(c.note());
-        }
-        return sb.toString().strip();
-    }
-
 }

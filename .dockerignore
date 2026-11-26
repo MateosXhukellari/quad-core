@@ -1,0 +1,13 @@
+target/
+.h2/
+.git/
+.github/
+.idea/
+.vscode/
+*.iml
+.env
+.env.*
+docs/
+frontend/node_modules/
+frontend/.angular/
+frontend/dist/

@@ -22,14 +22,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import org.springframework.stereotype.Component;
 
 /**
- * Agent 5 — Readiness Assessor (rules; an LLM may only rewrite the rationale). Produces a SUGGESTION, never a
- * decision — the coordinator accepts or overrides it through {@link al.hackathon.onboarding.review.HumanReview}.
- *
- * <p>Inputs: case context, Gap Detector findings, resolved conflicts, checklist results. Output: suggested level,
- * confidence, basis, supporting / contradicting / missing evidence, the rules applied (R1–R7) and a template rationale.
+ * Agent 5 — Readiness Assessor (rules; the LLM only writes the rationale). Produces a SUGGESTION:
  * <ol>
  *   <li>Missing project (→ role unknown) → CANNOT_ASSESS.</li>
  *   <li>"Blocked" with no stated blocker and no independent evidence → CANNOT_ASSESS.</li>
@@ -41,7 +36,6 @@ import org.springframework.stereotype.Component;
  *   <li>Confidence −1 each for: stale status, no KT evidence, unverified status, unresolved conflict.</li>
  * </ol>
  */
-@Component
 public class RuleBasedReadinessAssessor implements ReadinessAssessor {
 
     @Override
