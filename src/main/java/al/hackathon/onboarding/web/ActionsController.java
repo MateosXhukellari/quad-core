@@ -11,6 +11,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import al.hackathon.onboarding.security.CaseAccess;
+import al.hackathon.onboarding.security.CurrentUserResolver;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -24,9 +26,13 @@ public class ActionsController {
             .thenComparing(NextAction::caseId);
 
     private final OnboardingPipeline pipeline;
+    private final CurrentUserResolver users;
+    private final CaseAccess access;
 
-    public ActionsController(OnboardingPipeline pipeline) {
+    public ActionsController(OnboardingPipeline pipeline, CurrentUserResolver users, CaseAccess access) {
         this.pipeline = pipeline;
+        this.users = users;
+        this.access = access;
     }
 
     /**
@@ -42,7 +48,11 @@ public class ActionsController {
     @GetMapping("/api/actions")
     List<ActionGroup> actions() {
         Map<SourceRole, List<ActionItem>> byRole = new LinkedHashMap<>();
+        var user = users.current();
         for (CaseAnalysis a : pipeline.analyzeAll()) {
+            if (!access.canSee(user, a.employee())) {
+                continue;
+            }
             for (NextAction x : a.actions()) {
                 byRole.computeIfAbsent(x.ownerRole(), r -> new ArrayList<>())
                         .add(new ActionItem(x, a.risk(), a.employee().project()));

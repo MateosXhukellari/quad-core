@@ -4,6 +4,9 @@ import al.hackathon.onboarding.domain.CaseAnalysis;
 import al.hackathon.onboarding.pipeline.OnboardingPipeline;
 import al.hackathon.onboarding.review.ReviewService;
 import java.util.List;
+import al.hackathon.onboarding.security.CaseAccess;
+import al.hackathon.onboarding.security.CurrentUserResolver;
+import al.hackathon.onboarding.security.Role;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,26 +28,36 @@ public class CaseController {
 
     private final OnboardingPipeline pipeline;
     private final ReviewService review;
+    private final CurrentUserResolver users;
+    private final CaseAccess access;
 
-    public CaseController(OnboardingPipeline pipeline, ReviewService review) {
+    public CaseController(OnboardingPipeline pipeline, ReviewService review, CurrentUserResolver users, CaseAccess access) {
         this.pipeline = pipeline;
         this.review = review;
+        this.users = users;
+        this.access = access;
     }
 
     @GetMapping
     public List<CaseSummary> cases() {
+        var user = users.current();
         return pipeline.analyzeAll().stream()
+                .filter(a -> access.canSee(user, a.employee()))
                 .map(a -> CaseSummary.of(a, review.officialDecision(a.caseId()).orElse(null)))
                 .toList();
     }
 
     @GetMapping("/{id}")
     public CaseAnalysis get(@PathVariable String id) {
+        access.requireCase(users.current(), id);
         return pipeline.analysis(id);
     }
 
     @PostMapping("/{id}/analyze")
     public CaseAnalysis analyze(@PathVariable String id) {
+        var user = users.current();
+        access.requireCase(user, id);
+        access.requireRole(user, Role.PMO_COORDINATOR);
         return pipeline.reanalyze(id, "Coordinator"); // clears cached extractions/traces and writes the REANALYZED audit entry
     }
 }

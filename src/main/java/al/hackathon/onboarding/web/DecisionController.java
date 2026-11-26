@@ -6,6 +6,10 @@ import al.hackathon.onboarding.pipeline.OnboardingPipeline;
 import al.hackathon.onboarding.review.ReviewService;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import al.hackathon.onboarding.security.CaseAccess;
+import al.hackathon.onboarding.security.CurrentUserResolver;
+import al.hackathon.onboarding.security.Role;
+import al.hackathon.onboarding.security.SecurityMode;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,21 +35,33 @@ public class DecisionController {
 
     private final OnboardingPipeline pipeline;
     private final ReviewService review;
+    private final CurrentUserResolver users;
+    private final CaseAccess access;
 
-    public DecisionController(OnboardingPipeline pipeline, ReviewService review) {
+    public DecisionController(OnboardingPipeline pipeline, ReviewService review, CurrentUserResolver users, CaseAccess access) {
         this.pipeline = pipeline;
         this.review = review;
+        this.users = users;
+        this.access = access;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CoordinatorDecision decide(@PathVariable String id, @RequestBody DecisionRequest request) {
-        return review.decide(pipeline.analysis(id), request);
+        var user = users.current();
+        access.requireCase(user, id);
+        access.requireRole(user, Role.PMO_COORDINATOR);
+        // #59: the decider is the authenticated user. In keycloak mode the body's decidedBy is ignored; in dev (off)
+        // mode it is kept unless an X-Dev-Name header names the user, so the offline UI keeps working.
+        String decidedBy = users.mode() == SecurityMode.KEYCLOAK || CurrentUserResolver.isNamed(user)
+                || request.decidedBy() == null || request.decidedBy().isBlank() ? user.name() : request.decidedBy();
+        var asUser = new DecisionRequest(request.type(), request.overrideLevel(), request.reason(), decidedBy);
+        return review.decide(pipeline.analysis(id), asUser);
     }
 
     @GetMapping
     public Decisions decisions(@PathVariable String id) {
-        pipeline.analysis(id); // 404 for an unknown case
+        access.requireCase(users.current(), id); // 404 unknown, 403 not visible
         return new Decisions(review.officialDecision(id).orElse(null), review.history(id));
     }
 }

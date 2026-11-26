@@ -3,6 +3,8 @@ package al.hackathon.onboarding.web;
 import al.hackathon.onboarding.domain.EvidenceItem;
 import al.hackathon.onboarding.pipeline.OnboardingPipeline;
 import java.util.NoSuchElementException;
+import al.hackathon.onboarding.security.CaseAccess;
+import al.hackathon.onboarding.security.CurrentUserResolver;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -17,14 +19,19 @@ import org.springframework.web.bind.annotation.RestController;
 public class EvidenceController {
 
     private final OnboardingPipeline pipeline;
+    private final CurrentUserResolver users;
+    private final CaseAccess access;
 
-    public EvidenceController(OnboardingPipeline pipeline) {
+    public EvidenceController(OnboardingPipeline pipeline, CurrentUserResolver users, CaseAccess access) {
         this.pipeline = pipeline;
+        this.users = users;
+        this.access = access;
     }
 
     @GetMapping("/api/cases/{id}/evidence/{evidenceId}")
     public EvidenceView evidence(@PathVariable String id, @PathVariable String evidenceId,
                                  @RequestParam(required = false) String quote) {
+        access.requireCase(users.current(), id);
         EvidenceItem item = pipeline.analysis(id).evidence(evidenceId);
         if (item == null) {
             throw new NoSuchElementException("No evidence " + evidenceId + " for case " + id);

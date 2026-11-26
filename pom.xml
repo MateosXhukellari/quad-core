@@ -83,6 +83,15 @@
             <artifactId>h2</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!-- #59: role-based access. APP_SECURITY_MODE=off (default, dev headers) | keycloak (JWT resource server) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
         <!-- #53: PostgreSQL (profile "postgres") with versioned Flyway migrations; H2 stays the zero-setup default -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -106,6 +115,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-test</artifactId>
             <scope>test</scope>
         </dependency>
         <!-- #53: real-PostgreSQL test; skipped automatically when Docker is not available -->
