@@ -1,5 +1,6 @@
 package al.hackathon.onboarding.web;
 
+import al.hackathon.onboarding.review.HumanReview;
 import java.util.NoSuchElementException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -13,5 +14,10 @@ public class ApiExceptionHandler {
     @ExceptionHandler(NoSuchElementException.class)
     ProblemDetail notFound(NoSuchElementException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler(HumanReview.InvalidDecisionException.class)
+    ProblemDetail invalidDecision(HumanReview.InvalidDecisionException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 }
