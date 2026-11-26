@@ -1,0 +1,16 @@
+{
+  "_source": "Starter Pack section 7 - Short reference A (Access setup)",
+  "states": [
+    { "id": "REQUESTED",   "order": 1, "description": "An access request has been submitted for the system." },
+    { "id": "APPROVED",    "order": 2, "description": "The application owner / approver has approved the request." },
+    { "id": "PROVISIONED", "order": 3, "description": "The account exists / is reported active by Access Support." },
+    { "id": "USABLE",      "order": 4, "description": "The employee has successfully used the account. Only now is the account complete." }
+  ],
+  "completeState": "USABLE",
+  "rules": [
+    "Requested, approved and usable are different access states.",
+    "An account should not be marked complete until the user can successfully use it.",
+    "For a delayed account, record the missing system, request date, owner and next follow-up.",
+    "Do not store passwords or credentials in the onboarding tracker."
+  ]
+}

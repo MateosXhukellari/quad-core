@@ -1,0 +1,21 @@
+{
+  "_doc": "Source-authority matrix used by the Conflict Resolver. Higher weight wins; on equal weight the newer evidence wins; equal weight AND equal date = unresolved, flagged for a human. Assumption to confirm with the Business Owner.",
+  "domains": {
+    "TECHNICAL_READINESS": {
+      "TECHNICAL_LEAD": 100, "TECHNICAL_MANAGER": 100, "KT_OWNER": 100,
+      "LINE_MANAGER": 60,
+      "PMO_COORDINATOR": 40, "PMO_TRACKER": 40,
+      "PROJECT_MANAGER": 40,
+      "EMPLOYEE": 20,
+      "ACCESS_SUPPORT": 10, "UNKNOWN": 0
+    },
+    "ACCESS_STATE": {
+      "ACCESS_SUPPORT": 100, "APPLICATION_OWNER": 100,
+      "PROJECT_MANAGER": 60,
+      "PMO_COORDINATOR": 40, "PMO_TRACKER": 40,
+      "TECHNICAL_LEAD": 30, "TECHNICAL_MANAGER": 30, "LINE_MANAGER": 30, "KT_OWNER": 30,
+      "EMPLOYEE": 20, "UNKNOWN": 0
+    }
+  },
+  "technicalOwnerRoles": ["TECHNICAL_LEAD", "TECHNICAL_MANAGER", "KT_OWNER"]
+}
