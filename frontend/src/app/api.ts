@@ -8,7 +8,7 @@ export type Severity = 'LOW' | 'MEDIUM' | 'HIGH';
 export type Confidence = 'LOW' | 'MEDIUM' | 'HIGH';
 
 export interface Meta {
-  aiMode: 'ONLINE' | 'OFFLINE';
+  aiMode: 'LIVE' | 'OFFLINE';
   aiOnline: boolean;
   aiModel: string;
   aiReason: string;
