@@ -46,4 +46,13 @@ if curl -s -d grant_type=password -d client_id=onboarding-ci --data-urlencode "u
 else
   echo "ok   wrong password refused"
 fi
+# #93: the login page is served with the "quadcore" theme
+AUTH="$KC/realms/onboarding/protocol/openid-connect/auth?client_id=onboarding-web&response_type=code&scope=openid"
+AUTH="$AUTH&redirect_uri=http%3A%2F%2Flocalhost%3A4200%2F&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256"
+page=$(curl -s "$AUTH")
+if printf '%s' "$page" | grep -q 'quadcore.css' && printf '%s' "$page" | grep -q 'Sign in to Onboarding Readiness Copilot'; then
+  echo "ok   login page uses the quadcore theme"
+else
+  echo "FAIL login page is not themed"; fail=1
+fi
 exit $fail

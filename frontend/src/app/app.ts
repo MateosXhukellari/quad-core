@@ -20,6 +20,9 @@ const THEME_KEY = 'copilot.theme';
   imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, LiveBadge, LucideBell, LucideCircleQuestionMark, LucideHistory, LucideLayoutDashboard, LucideListTodo, LucideMenu, LucideMoon, LucidePresentation, LucideSearch, LucideSun, LucideX],
   host: { '(document:keydown)': 'onKey($event)' },
   template: `
+    @if (publicPage()) {
+      <router-outlet />
+    } @else {
     <a class="skip-link" href="#main" (click)="skip($event)">Skip to main content</a>
 
     <aside id="sidebar" class="sidebar" [class.open]="navOpen()" aria-label="Navigation">
@@ -159,6 +162,8 @@ const THEME_KEY = 'copilot.theme';
       </footer>
     </div>
 
+    }
+
     <dialog #shortcuts class="dialog" aria-labelledby="shortcuts-h">
       <form method="dialog">
         <h2 id="shortcuts-h">Keyboard shortcuts</h2>
@@ -187,6 +192,9 @@ const THEME_KEY = 'copilot.theme';
 export class App {
   protected readonly store = inject(MetaStore);
   protected readonly toasts = inject(ToastStore);
+
+  /** #93: public pages (the landing page) render without the app shell and need no login. */
+  protected readonly publicPage = signal(window.location.pathname.startsWith('/welcome'));
   protected readonly cases = inject(CaseStore);
   /** The coordinator's inbox of stakeholder inputs (#65); empty and never loaded for other roles. */
   protected readonly inbox = inject(InboxStore);

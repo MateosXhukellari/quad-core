@@ -10,6 +10,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -40,7 +41,8 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
  * Login for the whole app (UI and API), in one of two modes ({@code app.auth.mode}):
  * <ul>
  *   <li><b>keycloak</b> (default): OIDC authorization-code login against realm {@code onboarding}; the {@code roles}
- *       claim becomes {@code ROLE_<name>}; logout ends the Keycloak session too (RP-initiated logout back to /).</li>
+ *       claim becomes {@code ROLE_<name>}; logout ends the Keycloak session too (RP-initiated logout back to
+ *       /welcome).</li>
  *   <li><b>local</b> (profile {@code local-users}): form login + HTTP Basic with the same demo users, roles and
  *       {@code case_id}, password {@code DEMO_PASSWORD}. No Keycloak needed, so the demo survives Keycloak being down.</li>
  * </ul>
@@ -55,23 +57,34 @@ public class SecurityConfig {
 
     private static final RequestMatcher API = PathPatternRequestMatcher.withDefaults().matcher("/api/**");
 
+    /** Where a page request without a session goes: the public landing page (#93), which has the Sign in button. */
+    static final String WELCOME = "/welcome";
+
+    /** After login everyone lands on their role's dashboard (#93), not on the case list. */
+    static final String AFTER_LOGIN = "/my-dashboard";
+
     /**
-     * @param loginPage where a page request without a session is sent (Keycloak, or the local login form); API calls
-     *                  get a plain 401 instead so the UI can reload into the login
+     * Public: the landing page, the sign-in redirect, the Angular shell and its static files (no data in them) and
+     * {@code GET /api/meta} (AI-mode badge). Everything else needs a login; API calls get a plain 401, pages are sent
+     * to {@link #WELCOME}.
      */
-    private static void common(HttpSecurity http, String loginPage) throws Exception {
+    private static void common(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(a -> a
                         // #61: the SSE stream's async/error dispatches belong to a request already authorised
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/error", "/login", "/favicon.ico")
                         .permitAll()
+                        // #93 public front door: landing page, sign-in redirect, Angular shell + static assets
+                        .requestMatchers(WELCOME, "/sign-in", "/index.html", "/*.js", "/*.css", "/media/**",
+                                "/3rdpartylicenses.txt").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/meta").permitAll()
                         .requestMatchers("/actuator/**").denyAll()
                         .anyRequest().authenticated())
                 // the API answers 401 instead of redirecting to a login page (the UI reloads to log in)
                 .exceptionHandling(e -> e
                         .defaultAuthenticationEntryPointFor(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), API)
-                        .defaultAuthenticationEntryPointFor(new LoginUrlAuthenticationEntryPoint(loginPage), AnyRequestMatcher.INSTANCE))
+                        .defaultAuthenticationEntryPointFor(new LoginUrlAuthenticationEntryPoint(WELCOME), AnyRequestMatcher.INSTANCE))
                 .csrf(c -> c.spa().ignoringRequestMatchers(r -> r.getHeader("Authorization") != null));
     }
 
@@ -85,11 +98,12 @@ public class SecurityConfig {
         @Bean
         SecurityFilterChain keycloakChain(HttpSecurity http, ClientRegistrationRepository clients,
                                           GrantedAuthoritiesMapper rolesMapper) throws Exception {
-            common(http, "/oauth2/authorization/keycloak");
+            common(http);
             OidcClientInitiatedLogoutSuccessHandler logout = new OidcClientInitiatedLogoutSuccessHandler(clients);
-            logout.setPostLogoutRedirectUri("{baseUrl}/");
+            logout.setPostLogoutRedirectUri("{baseUrl}" + WELCOME); // #93: logout ends on the landing page
             http
-                    .oauth2Login(o -> o.userInfoEndpoint(u -> u.userAuthoritiesMapper(rolesMapper)))
+                    .oauth2Login(o -> o.userInfoEndpoint(u -> u.userAuthoritiesMapper(rolesMapper))
+                            .defaultSuccessUrl(AFTER_LOGIN, true))
                     .logout(l -> l.logoutSuccessHandler(logout));
             return http.build();
         }
@@ -158,11 +172,11 @@ public class SecurityConfig {
 
         @Bean
         SecurityFilterChain localChain(HttpSecurity http) throws Exception {
-            common(http, "/login");
+            common(http);
             http
-                    .formLogin(f -> f.defaultSuccessUrl("/", false))
+                    .formLogin(f -> f.defaultSuccessUrl(AFTER_LOGIN, true))
                     .httpBasic(Customizer.withDefaults())
-                    .logout(l -> l.logoutSuccessUrl("/login?logout"));
+                    .logout(l -> l.logoutSuccessUrl(WELCOME));
             return http.build();
         }
 

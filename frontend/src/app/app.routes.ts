@@ -7,6 +7,8 @@ const placeholder = (): Promise<Type<unknown>> => import('./role-dashboards/role
 
 /** Every page is its own lazy chunk, so the dashboard does not download the case page. */
 export const routes: Routes = [
+  // #93: the public front door (no shell, no data); the server sends logged-in visitors to /my-dashboard
+  { path: 'welcome', loadComponent: () => import('./welcome/welcome').then((m) => m.Welcome), title: 'Welcome · Onboarding Readiness Copilot' },
   { path: '', loadComponent: () => import('./dashboard/dashboard').then((m) => m.Dashboard), title: 'Dashboard · Onboarding Readiness Copilot' },
   { path: 'cases/:id', loadComponent: () => import('./case-page/case-page').then((m) => m.CasePage), title: 'Case · Onboarding Readiness Copilot' },
   { path: 'actions', loadComponent: () => import('./actions/actions-board').then((m) => m.ActionsBoard), title: 'Next actions · Onboarding Readiness Copilot' },

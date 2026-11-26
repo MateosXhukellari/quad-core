@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="32" height="32" role="img" aria-label="Readiness Copilot">
+  <rect x="2" y="15" width="5" height="6" rx="1" fill="#5EA0FF" opacity=".6"/>
+  <rect x="9.5" y="9" width="5" height="12" rx="1" fill="#5EA0FF" opacity=".85"/>
+  <rect x="17" y="3" width="5" height="18" rx="1" fill="#FFFFFF"/>
+</svg>
