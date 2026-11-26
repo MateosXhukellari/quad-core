@@ -152,7 +152,7 @@ flowchart LR
     C -. explanation .-> L((Claude))
     R -. rationale .-> L
     P -. email drafts .-> L
-    H --> A[(Audit log<br/>H2)]
+    H --> A[(Audit log<br/>H2 / PostgreSQL)]
 ```
 
 | # | Agent | Decides with | Package |
@@ -163,7 +163,7 @@ flowchart LR
 | 4 | Conflict Resolver | Rules: `source-authority.json`; LLM only explains | `conflict` |
 | 5 | Readiness Assessor | Rules: caps and confidence; LLM only writes the rationale | `readiness` |
 | 6 | Next-Action Planner | Rules: `owner-mapping.json`; LLM only drafts emails | `planning` |
-| 7 | Human Review | **The coordinator**: decisions + audit log (JPA/H2) | `review` |
+| 7 | Human Review | **The coordinator**: decisions + audit log (JPA; H2 or PostgreSQL) | `review` |
 
 The `OnboardingPipeline` (`pipeline`) orchestrates the agents and caches results per case. The Angular UI
 (`frontend/`) talks only to the JSON API below. Maven builds it into the jar, so there is one process and one port.
@@ -189,7 +189,7 @@ Details: [`SPEC.md`](SPEC.md) (full specification: every agent, data model, guar
 
 ## 🚀 Quick start
 
-**Requirements:** JDK 25. Nothing else: Maven comes with the wrapper, the database is embedded H2, and the build
+**Requirements:** JDK 25. Nothing else: Maven comes with the wrapper, the database is embedded H2 by default (PostgreSQL via Docker Compose is optional), and the build
 downloads its own Node.js to compile the Angular UI (the first build needs internet access and takes a minute or two
 longer).
 
@@ -242,6 +242,17 @@ docker run --rm -p 8080:8080 -e ANTHROPIC_API_KEY=... quad-core       # with Cla
 docker run --rm -p 8080:8080 -e APP_AI_PROVIDER=openai -e OPENAI_API_KEY=... quad-core   # with OpenAI
 ```
 
+**Or with PostgreSQL (Docker Compose):**
+
+```bash
+cp .env.example .env              # set DB_PASSWORD; optionally ANTHROPIC_API_KEY
+docker compose up --build         # PostgreSQL 17 + the app on http://localhost:8080
+```
+
+Decisions and the audit log are stored in PostgreSQL (volume `pgdata`) and survive restarts. The schema comes from
+versioned Flyway migrations (`src/main/resources/db/migration`); Hibernate only validates it. To use your own
+PostgreSQL without Compose: `SPRING_PROFILES_ACTIVE=postgres DB_URL=jdbc:postgresql://host:5432/copilot DB_USER=... DB_PASSWORD=... ./mvnw spring-boot:run`.
+
 **More cases to test with (fictional):**
 
 ```bash
@@ -273,6 +284,8 @@ cd frontend && npm install && npm start             # UI on http://localhost:420
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | Point the `openai` provider at any OpenAI-compatible API |
 | `APP_AI_TEMPERATURE` | `0.0` | Sampling temperature (some reasoning models only accept `1`) |
 | `APP_AI_MAX_CONCURRENT` | `3` | Max parallel LLM calls |
+| `SPRING_PROFILES_ACTIVE` | (none) | `postgres` switches persistence from embedded H2 to PostgreSQL |
+| `DB_URL` / `DB_USER` / `DB_PASSWORD` | `jdbc:postgresql://localhost:5432/copilot` / `copilot` / (required) | PostgreSQL connection, `postgres` profile only. Never commit the password. |
 | `APP_DATA_INCLUDE_MOCK` (`app.data.include-mock`) | `false` | Also load 10 fictional test cases, ONB-011..ONB-020 ([`data/mock`](src/main/resources/data/mock/README.md)), shown with a **mock** chip |
 | `app.reference-date` | `2026-10-14` | The "as-of" date of the dataset (the last day of the evidence) |
 | `app.stale-days` | `7` | A tracker row older than this is stale |
@@ -352,7 +365,7 @@ docs/
 |---|---|
 | The full 7-agent pipeline, rules, conflict resolution, readiness caps, planning | The data: 10 fictional cases and 8 evidence items from the hackathon brief |
 | Claude integration through Spring AI (LIVE mode) | Offline mode uses hand-written fixtures in place of LLM extraction |
-| Coordinator decisions and audit log, persisted in H2 | No real email, HR, ticketing or identity systems; drafts are only copied, never sent |
+| Coordinator decisions and audit log, persisted in H2 or PostgreSQL (Flyway migrations) | No real email, HR, ticketing or identity systems; drafts are only copied, never sent |
 | REST API, data-quality report, AI trace & evaluation | Dates are evaluated "as of" 2026-10-14, the last day of the evidence |
 
 ## ⚠️ Known limitations

@@ -15,6 +15,7 @@ target/
 # Secrets
 .env
 .env.*
+!.env.example
 *.key
 
 # H2 database files

@@ -42,3 +42,32 @@ jobs:
       - name: Logs on failure
         if: failure()
         run: docker logs app || true
+
+  postgres:
+    # Issue #53: docker compose (PostgreSQL + app); a decision must survive an app restart.
+    runs-on: ubuntu-latest
+    needs: verify
+    env:
+      DB_PASSWORD: ci-only-password
+      APP_AI_MODE: offline
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start PostgreSQL + app
+        run: docker compose up -d --build
+      - name: Wait for the app
+        run: |
+          for i in $(seq 1 90); do curl -sf http://localhost:8080/actuator/health | grep -q '"status":"UP"' && break; sleep 2; done
+          curl -sf http://localhost:8080/actuator/health | grep -q '"status":"UP"'
+      - name: Record a decision, restart the app, read it back
+        run: |
+          curl -sf -X POST http://localhost:8080/api/cases/ONB-010/decisions -H 'Content-Type: application/json' \
+            -d '{"type":"ACCEPT","decidedBy":"CI coordinator"}'
+          docker compose restart app
+          for i in $(seq 1 90); do curl -sf http://localhost:8080/actuator/health | grep -q '"status":"UP"' && break; sleep 2; done
+          curl -sf http://localhost:8080/api/cases/ONB-010/decisions | tee /dev/stderr | grep -q '"decidedBy":"CI coordinator"'
+          docker compose exec -T postgres psql -U copilot -d copilot -tAc \
+            "SELECT version FROM flyway_schema_history WHERE success" | grep -qx 1
+          echo "Decision persisted in PostgreSQL across a restart"
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs || true

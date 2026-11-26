@@ -1,0 +1,54 @@
+{
+  "parts": {
+    "pages": {
+      "label": "UI pages",
+      "description": "Angular screens: dashboard, case page, actions board, audit log",
+      "paths": ["frontend/src/app/dashboard", "frontend/src/app/case-page", "frontend/src/app/actions", "frontend/src/app/audit"],
+      "uses": ["ui-data"]
+    },
+    "ui-data": {
+      "label": "UI data",
+      "description": "Typed REST client and client-side stores",
+      "paths": ["frontend/src/app/api.ts", "frontend/src/app/meta.store.ts"],
+      "uses": []
+    },
+    "web": {
+      "label": "REST API",
+      "description": "Spring controllers and JSON views the Angular UI calls",
+      "paths": ["src/main/java/al/hackathon/onboarding/web"],
+      "uses": ["pipeline", "agents", "ai", "shared"]
+    },
+    "pipeline": {
+      "label": "Pipeline",
+      "description": "Runs the agents in order per case, caches results",
+      "paths": ["src/main/java/al/hackathon/onboarding/pipeline"],
+      "uses": ["agents", "ai", "shared"]
+    },
+    "agents": {
+      "label": "Agents",
+      "description": "Ingestion, extraction, gap rules, conflict, readiness, planning, human review",
+      "paths": [
+        "src/main/java/al/hackathon/onboarding/ingestion",
+        "src/main/java/al/hackathon/onboarding/extraction",
+        "src/main/java/al/hackathon/onboarding/rules",
+        "src/main/java/al/hackathon/onboarding/conflict",
+        "src/main/java/al/hackathon/onboarding/readiness",
+        "src/main/java/al/hackathon/onboarding/planning",
+        "src/main/java/al/hackathon/onboarding/review"
+      ],
+      "uses": ["ai", "shared"]
+    },
+    "ai": {
+      "label": "AI gateway",
+      "description": "Guarded LLM access, offline fixtures, traces",
+      "paths": ["src/main/java/al/hackathon/onboarding/ai"],
+      "uses": ["shared"]
+    },
+    "shared": {
+      "label": "Domain & config",
+      "description": "Shared domain records and app configuration",
+      "paths": ["src/main/java/al/hackathon/onboarding/domain", "src/main/java/al/hackathon/onboarding/config"],
+      "uses": []
+    }
+  }
+}
