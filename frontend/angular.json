@@ -51,7 +51,7 @@
               }
             ],
             "styles": [
-              "node_modules/@fontsource-variable/geist/wght.css",
+              "node_modules/@fontsource-variable/plus-jakarta-sans/wght.css",
               "node_modules/@fontsource-variable/geist-mono/wght.css",
               "src/styles.css"
             ],
