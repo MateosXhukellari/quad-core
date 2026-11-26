@@ -105,6 +105,8 @@ high contrast, and colour is never the only signal.
 | ![Access and next actions](docs/screenshots/03-leo-access-actions.png) **Access matrix and next actions**: requested ≠ approved ≠ provisioned ≠ usable, per system. Each action has an owner, a due date and a copyable draft. | ![Conflict](docs/screenshots/04-eva-conflict.png) **Conflicts side by side**: the winning source, the rejected claim, the rule applied and the explanation. |
 | ![Decision](docs/screenshots/05-decision-validation.png) **Coordinator decision**: Accept / Override (reason required) / Request more info, with the decision history and the audit log. | ![Actions board](docs/screenshots/06-actions-board.png) **Next actions by owner** `/actions`: the chase list across all cases. The audit log is at `/audit`. |
 
+The 9-minute demo script is in [`DEMO.md`](DEMO.md), with slides in [`docs/demo/`](docs/demo/).
+
 ---
 
 ## 📊 All 10 cases at a glance
