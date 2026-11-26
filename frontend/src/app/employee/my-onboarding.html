@@ -1,0 +1,161 @@
+<div class="case-layout role-page" [class.rail-open]="rail.selected()">
+  <div class="case-main">
+    <header class="page-head">
+      <div>
+        <h1>Your onboarding@if (firstName()) {, {{ firstName() }}}</h1>
+        <p>Where you stand, who helps you, and what is still missing. Anything you send here goes to your onboarding coordinator.</p>
+      </div>
+      <app-live-badge [status]="live.status()" [lastEventAt]="live.lastEventAt()" />
+    </header>
+
+    @if (session.me() === undefined || (caseId() && analysis.isLoading() && !a())) {
+      <div aria-busy="true">
+        <span class="sr-only">Loading your onboarding…</span>
+        <div class="skeleton skeleton-block"></div>
+        <div class="skeleton skeleton-line" style="width: 60%"></div>
+        <div class="skeleton skeleton-block"></div>
+      </div>
+    } @else if (session.me() === null) {
+      <div class="state" role="alert">
+        <h2 class="state-title">We couldn't tell who you are</h2>
+        <p>Sign in again to see your onboarding. @if (isDev) {While sign-in is not ready, add <code>?as=EMPLOYEE&amp;case=ONB-002</code> to the address.}</p>
+      </div>
+    } @else if (!caseId()) {
+      <div class="state">
+        <h2 class="state-title">No onboarding case is linked to your account</h2>
+        <p>If you are starting or moving to a new project, ask your Line Manager or the PMO to add you to the onboarding tracker.</p>
+      </div>
+    } @else if (analysis.error()) {
+      <div class="state state-error" role="alert">
+        <h2 class="state-title">Your onboarding could not be loaded</h2>
+        <p>The server did not answer. Your data is safe; try again in a moment.</p>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="analysis.reload()">Retry</button>
+      </div>
+    } @else if (a(); as d) {
+      <app-needs-you-now [items]="needs()"
+        emptyText="Nothing needs you right now. Your coordinator is following up on everything that is still open." />
+
+      <!-- ===== who, what, when ===== -->
+      <section class="section card" aria-labelledby="about-h">
+        <h2 id="about-h">Your move</h2>
+        <dl class="facts about-facts">
+          <div><dt>Role</dt><dd>Not in the onboarding tracker yet</dd></div>
+          <div><dt>Project</dt><dd>@if (d.employee.project) {{{ d.employee.project }}} @else {<span class="missing">Not recorded yet</span>}</dd></div>
+          <div><dt>Start date</dt><dd><time [attr.datetime]="d.employee.startDate">{{ d.employee.startDate | date: 'd MMM y' }}</time></dd></div>
+          <div><dt>Movement</dt><dd>{{ store.movement(d.employee.movement) }}</dd></div>
+          <div><dt>Where you are now</dt><dd>{{ store.level(d.readiness.suggestedLevel) }}
+            @if (validated()) { <span class="tag tag-ok">confirmed by your Technical Lead</span> } @else { <span class="tag">not yet confirmed</span> }</dd></div>
+          <div><dt>Expected readiness date</dt><dd>
+            @if (readinessDate()?.status === 'CONFIRMED') { {{ readinessDate()?.note }} } @else { <span class="missing">Not set yet</span> <span class="meta">(your Technical Lead sets it)</span> }
+          </dd></div>
+        </dl>
+      </section>
+
+      <!-- ===== contacts ===== -->
+      <section class="section" aria-labelledby="contacts-h">
+        <h2 id="contacts-h">Who helps you</h2>
+        <ul class="contacts">
+          <li class="card contact">
+            <span class="contact-role">Line Manager</span>
+            @if (d.employee.manager) { <span class="contact-name">{{ d.employee.manager }}</span> } @else { <span class="contact-name missing">Not assigned yet</span> }
+            <span class="meta">Day-to-day questions and practical blockers.</span>
+          </li>
+          <li class="card contact">
+            <span class="contact-role">Technical Lead / KT owner</span>
+            <span class="contact-name muted">Name not in the onboarding data</span>
+            <span class="meta">Plans your knowledge transfer and confirms when you are ready.</span>
+          </li>
+          <li class="card contact">
+            <span class="contact-role">Access Support</span>
+            <span class="contact-name muted">Name not in the onboarding data</span>
+            <span class="meta">Accounts, permissions and VPN.</span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- ===== access ===== -->
+      <section id="access" class="section" aria-labelledby="access-h">
+        <div class="section-head">
+          <h2 id="access-h">Your access</h2>
+          <span class="meta">{{ ready() }} of {{ d.access.length }} accounts complete</span>
+        </div>
+        @if (d.access.length) {
+          <p class="meta section-lead">An account is complete only when you have used it. Telling us it works is recorded as your own report;
+            Access Support still confirms it.</p>
+          <ul class="stack">
+            @for (r of d.access; track r.system) {
+              <li>
+                <app-access-stepper [record]="r" [facts]="d.facts" (evidence)="openEvidence($event)" />
+                @if (!r.complete) {
+                  <div class="stepper-action">
+                    <app-role-input-dialog [caseId]="d.employee.caseId" type="ACCESS_CONFIRMED" [context]="ctx()"
+                      [prefill]="{ system: r.system }" label="I can use this system" (sent)="analysis.reload()" />
+                    <span class="meta">Sends a self-report to the PMO.</span>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="state">No access requests are recorded for you yet. If you need an account, ask your Line Manager.</p>
+        }
+      </section>
+
+      <!-- ===== KT and learning ===== -->
+      <section id="kt" class="section" aria-labelledby="kt-h">
+        <h2 id="kt-h">Knowledge transfer and learning</h2>
+        @if (ktGap(); as g) { <p class="callout callout-warn">{{ g.title }}. {{ g.detail }}</p> }
+        <ul class="check-list card">
+          @for (c of kt(); track c.itemId) {
+            <li class="check-item" [attr.data-status]="c.status">
+              <span class="check-mark" [class]="'check-mark check-' + c.status" aria-hidden="true">{{ c.status === 'CONFIRMED' ? '✓' : c.status === 'MISSING' ? '✗' : '?' }}</span>
+              <div>
+                <span class="check-label">{{ c.label }}</span>
+                <span class="meta block">{{ checkWord[c.status] }}@if (c.note) {: {{ c.note }}}</span>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <!-- ===== pending ===== -->
+      <section id="pending" class="section" aria-labelledby="pending-h">
+        <h2 id="pending-h">What is pending</h2>
+        @if (mine().length) {
+          <h3 class="sub-h">For you</h3>
+          <ul class="pending-list">
+            @for (x of mine(); track x.id) {
+              <li class="card pending"><span class="badge" [class]="'badge sev-' + x.priority">{{ x.priority === 'HIGH' ? 'High' : x.priority === 'MEDIUM' ? 'Medium' : 'Low' }}</span>
+                {{ x.action }} <span class="meta">· {{ store.dueText(x.dueDate).text }}</span></li>
+            }
+          </ul>
+        } @else {
+          <p class="ok">Nothing is waiting on you.</p>
+        }
+        @if (waiting().length) {
+          <h3 class="sub-h">Others are working on</h3>
+          <ul class="pending-list">
+            @for (x of waiting(); track x.id) {
+              <li class="card pending">
+                <span>{{ x.action }}</span>
+                <span class="meta block">{{ x.ownerLabel }}@if (x.ownerName) { ({{ x.ownerName }})} · {{ store.dueText(x.dueDate).text }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <!-- ===== ask ===== -->
+      <section id="ask" class="section card ask" aria-labelledby="ask-h">
+        <h2 id="ask-h">Stuck, or something unclear?</h2>
+        <p>Ask a question or report a blocker. It reaches your onboarding coordinator straight away and stays on your case.</p>
+        <app-role-input-dialog [caseId]="d.employee.caseId" type="QUESTION" [context]="ctx()" label="Ask a question or report a blocker"
+          triggerClass="btn" (sent)="analysis.reload()" />
+      </section>
+    }
+  </div>
+
+  @if (rail.selected(); as sel) {
+    @if (caseId(); as id) { <app-evidence-panel [caseId]="id" [request]="sel" /> }
+  }
+</div>

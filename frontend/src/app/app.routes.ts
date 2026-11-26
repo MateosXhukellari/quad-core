@@ -6,5 +6,6 @@ export const routes: Routes = [
   { path: 'cases/:id', loadComponent: () => import('./case-page/case-page').then((m) => m.CasePage), title: 'Case · Onboarding Readiness Copilot' },
   { path: 'actions', loadComponent: () => import('./actions/actions-board').then((m) => m.ActionsBoard), title: 'Next actions · Onboarding Readiness Copilot' },
   { path: 'audit', loadComponent: () => import('./audit/audit-log').then((m) => m.AuditLog), title: 'Audit log · Onboarding Readiness Copilot' },
+  { path: 'me', loadComponent: () => import('./employee/my-onboarding').then((m) => m.MyOnboarding), title: 'My onboarding · Onboarding Readiness Copilot' },
   { path: '**', redirectTo: '' },
 ];
