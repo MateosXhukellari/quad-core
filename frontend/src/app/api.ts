@@ -47,6 +47,8 @@ export interface CaseSummary {
   mismatch: boolean;
   /** Set by the coordinator's latest decision; null until a human has decided. */
   officialLevel: string | null;
+  /** Fictional test case from data/mock/ (#54), shown with a "mock" badge. */
+  mock: boolean;
 }
 
 /** GET /api/data-quality (ingestion problems, issue #32). */
