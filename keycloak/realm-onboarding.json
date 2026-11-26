@@ -37,6 +37,16 @@
       {
         "name": "MANAGEMENT",
         "description": "Management: dashboard and risk overview, read-only"
+      },
+      {
+        "name": "TECHNICAL_LEAD",
+        "description": "Technical Lead (role-dashboard contract, #58). Composite: includes TECH_LEAD, the authority the backend checks, so the token's roles claim carries both.",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "TECH_LEAD"
+          ]
+        }
       }
     ]
   },
@@ -47,7 +57,7 @@
         "subComponents": {},
         "config": {
           "kc.user.profile.config": [
-            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"Username\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"Email\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"firstName\",\"displayName\":\"First name\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"lastName\",\"displayName\":\"Last name\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"case_id\",\"displayName\":\"Onboarding case id (employees only)\",\"validations\":{\"pattern\":{\"pattern\":\"^ONB-[0-9]{3}$\",\"error-message\":\"Use a case id such as ONB-002\"}},\"permissions\":{\"view\":[\"admin\"],\"edit\":[\"admin\"]},\"multivalued\":false}],\"groups\":[{\"name\":\"user-metadata\",\"displayHeader\":\"User metadata\",\"displayDescription\":\"Attributes, which refer to user metadata\"}]}"
+            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"Username\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"Email\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"firstName\",\"displayName\":\"First name\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"lastName\",\"displayName\":\"Last name\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"case_id\",\"displayName\":\"Onboarding case id (employees only)\",\"validations\":{\"pattern\":{\"pattern\":\"^ONB-[0-9]{3}$\",\"error-message\":\"Use a case id such as ONB-002\"}},\"permissions\":{\"view\":[\"admin\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"display_name\",\"displayName\":\"Display name shown in the app\",\"validations\":{\"length\":{\"max\":120}},\"permissions\":{\"view\":[\"admin\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"manager_name\",\"displayName\":\"Tracker manager this Line Manager stands for (employees.json manager)\",\"validations\":{\"length\":{\"max\":120}},\"permissions\":{\"view\":[\"admin\"],\"edit\":[\"admin\"]},\"multivalued\":false}],\"groups\":[{\"name\":\"user-metadata\",\"displayHeader\":\"User metadata\",\"displayDescription\":\"Attributes, which refer to user metadata\"}]}"
           ]
         }
       }
@@ -109,6 +119,38 @@
             "jsonType.label": "String",
             "multivalued": "false"
           }
+        },
+        {
+          "name": "display_name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "user.attribute": "display_name",
+            "claim.name": "display_name",
+            "jsonType.label": "String",
+            "multivalued": "false"
+          }
+        },
+        {
+          "name": "manager_name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "user.attribute": "manager_name",
+            "claim.name": "manager_name",
+            "jsonType.label": "String",
+            "multivalued": "false"
+          }
         }
       ]
     },
@@ -157,6 +199,126 @@
             "jsonType.label": "String",
             "multivalued": "false"
           }
+        },
+        {
+          "name": "display_name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "user.attribute": "display_name",
+            "claim.name": "display_name",
+            "jsonType.label": "String",
+            "multivalued": "false"
+          }
+        },
+        {
+          "name": "manager_name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "user.attribute": "manager_name",
+            "claim.name": "manager_name",
+            "jsonType.label": "String",
+            "multivalued": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "onboarding-web",
+      "name": "Onboarding Copilot – Angular (public)",
+      "description": "Public client for the Angular app (authorization code + PKCE S256), e.g. the dev server on http://localhost:4200 (#58). No secret.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:4200/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      },
+      "fullScopeAllowed": true,
+      "protocolMappers": [
+        {
+          "name": "realm roles → roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "case_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "user.attribute": "case_id",
+            "claim.name": "case_id",
+            "jsonType.label": "String",
+            "multivalued": "false"
+          }
+        },
+        {
+          "name": "display_name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "user.attribute": "display_name",
+            "claim.name": "display_name",
+            "jsonType.label": "String",
+            "multivalued": "false"
+          }
+        },
+        {
+          "name": "manager_name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "user.attribute": "manager_name",
+            "claim.name": "manager_name",
+            "jsonType.label": "String",
+            "multivalued": "false"
+          }
         }
       ]
     }
@@ -178,7 +340,12 @@
           "value": "${DEMO_PASSWORD}",
           "temporary": false
         }
-      ]
+      ],
+      "attributes": {
+        "display_name": [
+          "PMO Coordinator"
+        ]
+      }
     },
     {
       "username": "techlead",
@@ -188,7 +355,7 @@
       "email": "techlead@onboarding.example",
       "emailVerified": true,
       "realmRoles": [
-        "TECH_LEAD"
+        "TECHNICAL_LEAD"
       ],
       "credentials": [
         {
@@ -196,13 +363,18 @@
           "value": "${DEMO_PASSWORD}",
           "temporary": false
         }
-      ]
+      ],
+      "attributes": {
+        "display_name": [
+          "Technical Lead"
+        ]
+      }
     },
     {
       "username": "linemanager",
       "enabled": true,
-      "firstName": "Line",
-      "lastName": "Manager",
+      "firstName": "Sara",
+      "lastName": "Neri",
       "email": "linemanager@onboarding.example",
       "emailVerified": true,
       "realmRoles": [
@@ -214,7 +386,15 @@
           "value": "${DEMO_PASSWORD}",
           "temporary": false
         }
-      ]
+      ],
+      "attributes": {
+        "manager_name": [
+          "Sara Neri"
+        ],
+        "display_name": [
+          "Sara Neri"
+        ]
+      }
     },
     {
       "username": "hr",
@@ -232,7 +412,12 @@
           "value": "${DEMO_PASSWORD}",
           "temporary": false
         }
-      ]
+      ],
+      "attributes": {
+        "display_name": [
+          "HR Partner"
+        ]
+      }
     },
     {
       "username": "management",
@@ -250,7 +435,12 @@
           "value": "${DEMO_PASSWORD}",
           "temporary": false
         }
-      ]
+      ],
+      "attributes": {
+        "display_name": [
+          "Management Viewer"
+        ]
+      }
     },
     {
       "username": "leo.marin",
@@ -272,6 +462,9 @@
       "attributes": {
         "case_id": [
           "ONB-002"
+        ],
+        "display_name": [
+          "Leo Marin"
         ]
       }
     },
@@ -295,6 +488,9 @@
       "attributes": {
         "case_id": [
           "ONB-005"
+        ],
+        "display_name": [
+          "Eva Stone"
         ]
       }
     }
