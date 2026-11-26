@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Build and test (offline AI mode — no API key needed)
+        run: ./mvnw -B -ntp clean verify
+        env:
+          APP_AI_MODE: offline
+      - name: No secrets committed
+        run: |
+          if git grep -nE 'sk-ant-[A-Za-z0-9_-]{10,}' -- ':!*.md'; then echo "Possible API key committed"; exit 1; fi
