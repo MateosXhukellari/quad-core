@@ -19,6 +19,7 @@ import al.hackathon.onboarding.domain.ReadinessAssessment;
 import al.hackathon.onboarding.domain.Severity;
 import al.hackathon.onboarding.input.CaseInputService;
 import al.hackathon.onboarding.inputs.RoleInputStore;
+import al.hackathon.onboarding.followup.FollowUpEvidence;
 import al.hackathon.onboarding.extraction.EvidenceExtractionAgent;
 import al.hackathon.onboarding.ingestion.IngestionAgent;
 import al.hackathon.onboarding.planning.DraftWriter;
@@ -72,13 +73,15 @@ public class OnboardingPipeline {
     private final OnboardingConfig config;
     private final CaseInputService inputs;
     private final RoleInputStore roleInputs;
+    private final FollowUpEvidence followUps;
     private final Map<String, CaseAnalysis> cache = new ConcurrentHashMap<>();
 
     public OnboardingPipeline(IngestionAgent ingestion, EvidenceExtractionAgent extractor, GapDetector gaps,
                               ChecklistEvaluator checklist, ConflictResolver resolver, ConflictExplainer explainer,
                               ReadinessAgent readiness, NextActionPlanner planner, DraftWriter drafts, TraceRecorder traces,
                               AiModeService ai, ReviewService review, AppProperties props, OnboardingConfig config,
-                              CaseInputService inputs, RoleInputStore roleInputs) {
+                              CaseInputService inputs, RoleInputStore roleInputs,
+                              FollowUpEvidence followUps) {
         this.ingestion = ingestion;
         this.extractor = extractor;
         this.gaps = gaps;
@@ -95,6 +98,7 @@ public class OnboardingPipeline {
         this.config = config;
         this.inputs = inputs;
         this.roleInputs = roleInputs;
+        this.followUps = followUps;
     }
 
     /**
@@ -171,10 +175,12 @@ public class OnboardingPipeline {
         List<EvidenceItem> files = ingestion.evidenceFor(caseId);
         //    + stakeholder inputs from the role dashboards (#60)
         RoleInputStore.CaseInputs roleIn = roleInputs.forCase(employee);
-        List<EvidenceItem> evidence = java.util.stream.Stream.of(files, inputs.evidenceFor(caseId), roleIn.evidence())
+        //    + notes of completed follow-ups (#98)
+        FollowUpEvidence.CaseFollowUps done = followUps.forCase(employee.caseId());
+        List<EvidenceItem> evidence = java.util.stream.Stream.of(files, inputs.evidenceFor(caseId), roleIn.evidence(), done.evidence())
                 .flatMap(List::stream).toList();
         // 2. Evidence Extractor (files only; app inputs are already structured claims)
-        List<Fact> facts = java.util.stream.Stream.of(extractor.extract(employee, files), inputs.factsFor(caseId), roleIn.facts())
+        List<Fact> facts = java.util.stream.Stream.of(extractor.extract(employee, files), inputs.factsFor(caseId), roleIn.facts(), done.facts())
                 .flatMap(List::stream).toList();
         CaseContext ctx = CaseContext.of(employee, evidence, facts, props, config);
         // 3. Gap Detector (+ checklist coverage)
