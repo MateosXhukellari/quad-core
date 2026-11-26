@@ -1,0 +1,211 @@
+<div class="page-head">
+  <div>
+    <h1>Status meeting</h1>
+    <p>Onboarding progress at a glance: what is ready, what is blocked and who owns it, what changed, and what to decide today.</p>
+  </div>
+  <div class="head-actions">
+    <button type="button" class="btn btn-secondary" (click)="print()"><svg lucidePrinter [size]="18" aria-hidden="true"></svg> Print summary</button>
+    <button type="button" class="btn" (click)="openPresent()">
+      <svg lucidePresentation [size]="18" aria-hidden="true"></svg> Present agenda</button>
+  </div>
+</div>
+
+<form class="since-bar" (submit)="$event.preventDefault()">
+  <label for="since">Changes since</label>
+  <input id="since" name="since" type="date" autocomplete="off" [value]="ov()?.since ?? since() ?? ''" [max]="ov()?.asOf ?? null"
+         (change)="setSince($any($event.target).value)">
+  @if (ov(); as o) { <span class="meta">to <time [attr.datetime]="o.asOf">{{ o.asOf | date: 'd MMM y' }}</time>, the dataset's today</span> }
+  @if (since()) { <button type="button" class="btn btn-quiet btn-sm" (click)="setSince('')">Last 7 days</button> }
+</form>
+
+@if (overview.error()) {
+  <div class="state state-error" role="alert">
+    <h2>Can't load the meeting overview</h2>
+    <p>Can't reach <code>/api/overview</code> on the server (:8080). Is the backend running, with the overview endpoint (#62)? Start it, then retry.</p>
+    <button type="button" class="btn" (click)="overview.reload()">Retry</button>
+  </div>
+} @else if (!ov()) {
+  <div aria-hidden="true">
+    <span class="skeleton now-skel"></span>
+    <div class="kpis">@for (k of [1, 2, 3, 4]; track k) { <span class="skeleton kpi-skel-card"></span> }</div>
+    <div class="layout"><span class="skeleton skeleton-block tall"></span><span class="skeleton skeleton-block tall"></span></div>
+  </div>
+  <p class="sr-only" role="status">Loading the meeting overview…</p>
+} @else if (ov()!.totalCases === 0) {
+  <div class="state">
+    <h2>No onboarding cases yet</h2>
+    <p>The PMO tracker lists no employees you can see. When cases arrive, their progress, blockers and agenda appear here.</p>
+  </div>
+} @else {
+  @let o = ov()!;
+  <section class="now" aria-labelledby="now-h">
+    <h2 id="now-h" class="sr-only">Needs you now</h2>
+    <p><a [routerLink]="[]" [queryParams]="{ group: 'ready' }" queryParamsHandling="merge" fragment="board"><strong>{{ ready() }} of {{ o.totalCases }}</strong> ready</a>.
+      <a [routerLink]="[]" queryParamsHandling="preserve" fragment="agenda"><strong>{{ decideToday() }}</strong> to decide today</a>.
+      @if (o.blocked.length) {
+        <a [routerLink]="[]" [queryParams]="{ group: 'blocked' }" queryParamsHandling="merge" fragment="board"><strong>{{ o.blocked.length }}</strong> blocked</a>@if (topChase(); as t) {; chase <strong>{{ store.role(t.ownerRole) }}</strong> first ({{ t.open }} open)}.
+      }
+    </p>
+  </section>
+
+  <nav class="kpis" aria-label="Changes since {{ o.since | date: 'd MMM' }}">
+    <a class="kpi kpi-high" [routerLink]="[]" [queryParams]="{ group: group() === 'blocked' ? null : 'blocked', feed: null }" queryParamsHandling="merge" [attr.aria-current]="group() === 'blocked' ? 'true' : null">
+      <span class="kpi-icon" aria-hidden="true"><svg lucideTriangleExclamationPoint [size]="20"></svg></span>
+      <span class="kpi-text"><span class="kpi-num">{{ o.deltas.newBlockers }}</span><span class="kpi-label">New blockers</span></span></a>
+    <a class="kpi kpi-ok" [routerLink]="[]" [queryParams]="{ feed: feed() === 'input' ? null : 'input', group: null }" queryParamsHandling="merge" fragment="changes" [attr.aria-current]="null">
+      <span class="kpi-icon" aria-hidden="true"><svg lucideCheck [size]="20"></svg></span>
+      <span class="kpi-text"><span class="kpi-num">{{ o.deltas.resolvedBlockers }}</span><span class="kpi-label">Blockers resolved</span></span></a>
+    <a class="kpi" [routerLink]="[]" [queryParams]="{ feed: feed() === 'decision' ? null : 'decision', group: null }" queryParamsHandling="merge" fragment="changes" [attr.aria-current]="feed() === 'decision' ? 'true' : null">
+      <span class="kpi-icon" aria-hidden="true"><svg lucideGavel [size]="20"></svg></span>
+      <span class="kpi-text"><span class="kpi-num">{{ o.deltas.decisionsMade }}</span><span class="kpi-label">Decisions made</span></span></a>
+    <a class="kpi" [routerLink]="[]" [queryParams]="{ feed: feed() === 'input' ? null : 'input', group: null }" queryParamsHandling="merge" fragment="changes" [attr.aria-current]="feed() === 'input' ? 'true' : null">
+      <span class="kpi-icon" aria-hidden="true"><svg lucideMail [size]="20"></svg></span>
+      <span class="kpi-text"><span class="kpi-num">{{ o.deltas.inputsReceived }}</span><span class="kpi-label">Inputs received</span></span></a>
+  </nav>
+
+  <div class="layout">
+      <section id="agenda" class="card" aria-labelledby="agenda-h">
+        <div class="section-head">
+          <h2 id="agenda-h">Meeting agenda</h2>
+          <span class="meta">High risk first, then awaiting your decision, then stale</span>
+        </div>
+        <ol class="agenda">
+          @for (a of agenda(); track a.c.caseId; let i = $index) {
+            <li [class.flash]="changed().has(a.c.caseId)">
+              <span class="agenda-n tabular" aria-hidden="true">{{ i + 1 }}</span>
+              <div class="agenda-body">
+                <p><a class="strong-link" [routerLink]="['/cases', a.c.caseId]">{{ a.c.employee }}</a>
+                  <span class="badge" [class]="'badge sev-' + a.c.risk">{{ word[a.c.risk] }} risk</span>
+                  @if (a.c.officialLevel) { <span class="tag tag-ok">Decided: {{ store.level(a.c.officialLevel) }}</span> }</p>
+                <p class="why">{{ a.why }}</p>
+                @if (a.next; as n) { <p class="meta">Next: {{ n.action }} <span class="owner">({{ n.ownerLabel }}, due {{ n.dueDate | date: 'd MMM' }})</span></p> }
+              </div>
+              <button type="button" class="btn btn-quiet btn-sm" (click)="openPresent(i)" [attr.aria-label]="'Present from ' + a.c.employee">Present</button>
+            </li>
+          } @empty {
+            <li class="meta">Nothing to discuss: no high-risk, undecided or stale case.</li>
+          }
+        </ol>
+      </section>
+
+      <section id="chase" class="card" aria-labelledby="chase-h">
+        <div class="section-head">
+          <h2 id="chase-h">Who to chase</h2>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="copyFollowUps()" [disabled]="!o.blockersByOwnerRole.length">
+            <svg lucideCopy [size]="16" aria-hidden="true"></svg> Copy follow-up list</button>
+        </div>
+        @if (copyFailed(); as text) {
+          <label class="field fallback">Follow-up list (select and copy)
+            <textarea #fallback readonly rows="6" [value]="text"></textarea></label>
+        }
+        @for (b of o.blockersByOwnerRole; track b.ownerRole) {
+          <div class="owner-block">
+            <h3>{{ store.role(b.ownerRole) }} <span class="count">{{ b.open }} open</span></h3>
+            <ul>
+              @for (t of b.top; track t.caseId + t.title) {
+                <li><a [routerLink]="['/cases', t.caseId]">{{ t.employee }}</a>: {{ t.title }}
+                  <span class="meta">@if (t.dueDate) {due {{ t.dueDate | date: 'd MMM' }}, }{{ low[t.priority] }} priority</span></li>
+              }
+            </ul>
+          </div>
+        } @empty { <p class="meta">Nobody to chase: no open blockers.</p> }
+      </section>
+
+  </div>
+
+      <section id="board" class="card" aria-labelledby="board-h">
+        <div class="section-head">
+          <h2 id="board-h">Progress board</h2>
+          <div class="chips" role="group" aria-label="Show group">
+            <a class="chip" [routerLink]="[]" [queryParams]="{ group: null }" queryParamsHandling="merge" [attr.aria-current]="!group() ? 'true' : null">All <span class="chip-count">{{ rows().length }}</span></a>
+            @for (g of groups; track g.key) {
+              <a class="chip" [routerLink]="[]" [queryParams]="{ group: g.key }" queryParamsHandling="merge" [attr.aria-current]="group() === g.key ? 'true' : null">{{ g.label }} <span class="chip-count">{{ count()[g.key] }}</span></a>
+            }
+          </div>
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Progress board table, scrolls sideways">
+          <table class="board">
+            <caption class="sr-only">Every case grouped by status: readiness, checklist, days since start and next action</caption>
+            <thead><tr><th scope="col">Employee</th><th scope="col">Readiness</th><th scope="col">Checklist</th><th scope="col" class="num">Day</th><th scope="col">Next action</th></tr></thead>
+            @for (g of board(); track g.key) {
+              <tbody>
+                <tr class="group-row"><th scope="rowgroup" colspan="5"><span class="group-dot" [class]="'group-dot g-' + g.key" aria-hidden="true"></span>{{ g.label }} <span class="meta">{{ g.rows.length }}, {{ g.hint }}</span></th></tr>
+                @for (r of g.rows; track r.c.caseId) {
+                  <tr [class.flash]="changed().has(r.c.caseId)">
+                    <td><a class="strong-link" [routerLink]="['/cases', r.c.caseId]">{{ r.c.employee }}</a>
+                      <span class="meta block"><span class="mono" translate="no">{{ r.c.caseId }}</span>, {{ r.c.project ?? 'no project' }}</span></td>
+                    <td><app-readiness-stepper [level]="r.c.suggestedLevel" [official]="r.c.officialLevel" /></td>
+                    <td><span class="mini" aria-hidden="true"><span [style.width.%]="r.done"></span></span>
+                      <span class="tabular">{{ r.c.checklistConfirmed }}/{{ r.c.checklistTotal }}</span></td>
+                    <td class="num">{{ r.days }}</td>
+                    <td class="next">@if (r.next; as n) { {{ n.action }} <span class="meta block">{{ n.ownerLabel }}, due {{ n.dueDate | date: 'd MMM' }}</span> } @else { <span class="meta">No open action</span> }</td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="5" class="meta">No case in this group.</td></tr>
+                }
+              </tbody>
+            }
+          </table>
+        </div>
+      </section>
+
+  <div class="trio">
+      <section class="card" aria-labelledby="due-h">
+        <h2 id="due-h">Upcoming and overdue</h2>
+        <ul class="due-list">
+          @for (u of upcoming(); track u.caseId + u.title) {
+            <li [class.flash]="changed().has(u.caseId)">
+              <span class="tag" [class.tag-bad]="u.overdue" [class.tag-accent]="!u.overdue">{{ u.overdue ? 'Overdue' : (u.dueDate | date: 'EEE d MMM') }}</span>
+              <span><a [routerLink]="['/cases', u.caseId]">{{ u.employee }}</a>: {{ u.title }}
+                <span class="meta block">{{ store.role(u.ownerRole) }}@if (u.overdue) {, was due {{ u.dueDate | date: 'd MMM' }}}</span></span>
+            </li>
+          } @empty { <li class="meta">Nothing due in the next 5 business days.</li> }
+        </ul>
+        @if (o.upcomingActions.length > upcoming().length) {
+          <a class="more" routerLink="/actions">See all {{ o.upcomingActions.length }} actions due soon</a>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="lvl-h">
+        <h2 id="lvl-h">Readiness by level</h2>
+        <svg class="hbars" [attr.viewBox]="'0 0 100 ' + levelBars().length * 10" preserveAspectRatio="none" aria-hidden="true">
+          @for (b of levelBars(); track b.i) { <rect x="0" [attr.y]="b.i * 10 + 2" [attr.width]="b.w" height="6" rx="1" [attr.class]="'lv lv' + b.i" /> }
+        </svg>
+        <ul class="bar-legend">
+          @for (b of levelBars(); track b.i) { <li><span class="tabular">{{ b.n }}</span> {{ b.name }}</li> }
+        </ul>
+        <h3 class="sub">By project</h3>
+        <ul class="proj">
+          @for (p of projectBars(); track p.name) {
+            <li><span>{{ p.name }}</span>
+              <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="0" [attr.width]="p.w" height="8" class="lv lv2" /><rect x="0" y="0" [attr.width]="p.hw" height="8" class="hi" /></svg>
+              <span class="meta tabular">{{ p.highRisk }}/{{ p.cases }} high risk</span></li>
+          }
+        </ul>
+      </section>
+
+      <section id="changes" class="card" aria-labelledby="chg-h">
+        <div class="section-head">
+          <h2 id="chg-h">What changed</h2>
+          <span class="meta">since {{ o.since | date: 'd MMM' }}</span>
+        </div>
+        <div class="chips" role="group" aria-label="Show changes">
+          <a class="chip" [routerLink]="[]" [queryParams]="{ feed: null }" queryParamsHandling="merge" [attr.aria-current]="!feed() ? 'true' : null">All</a>
+          @for (f of feeds; track f[0]) {
+            <a class="chip" [routerLink]="[]" [queryParams]="{ feed: f[0] }" queryParamsHandling="merge" [attr.aria-current]="feed() === f[0] ? 'true' : null">{{ f[1] }}</a>
+          }
+        </div>
+        <ol class="feed" aria-live="polite">
+          @for (a of activity(); track a.at + a.summary) {
+            <li [class.flash]="freshSince() && a.at > freshSince()">
+              <span class="tag" [class.tag-ok]="a.kind === 'decision'" [class.tag-info]="a.kind === 'input'">{{ a.kind === 'input' ? 'Input' : a.kind === 'decision' ? 'Decision' : 'Re-analysis' }}</span>
+              <span>{{ a.summary }}
+                <span class="meta block">@if (a.caseId) {<a [routerLink]="['/cases', a.caseId]" translate="no">{{ a.caseId }}</a>, }<time [attr.datetime]="a.at">{{ a.at | date: 'd MMM, HH:mm' }}</time></span></span>
+            </li>
+          } @empty { <li class="meta">No inputs, decisions or re-analyses since {{ o.since | date: 'd MMM' }}. Pick an earlier date to look further back.</li> }
+        </ol>
+      </section>
+  </div>
+}
+
+<app-present [items]="agenda()" />

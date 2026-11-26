@@ -1,0 +1,190 @@
+<div class="page-head">
+  <div>
+    <h1>Onboarding readiness</h1>
+    <p>Readiness, risks, delays and where to intervene, across every onboarding case. Read-only: every number opens the cases behind it.</p>
+  </div>
+  <div class="head-side">
+    @if (ov(); as o) { <span class="meta">As of <time [attr.datetime]="o.asOf">{{ o.asOf | date: 'd MMM y' }}</time></span> }
+  </div>
+</div>
+
+@if (overview.error()) {
+  <div class="state state-error" role="alert">
+    <h2>Can't load the readiness overview</h2>
+    <p>Can't reach <code>/api/overview</code> on the server (:8080). Is the backend running, with the overview endpoint (#62)? Start it, then retry.</p>
+    <button type="button" class="btn" (click)="retry()">Retry</button>
+  </div>
+} @else if (!ov()) {
+  <div aria-hidden="true">
+    <span class="skeleton now-skel"></span>
+    <div class="kpis">@for (k of [1, 2, 3, 4]; track k) { <span class="skeleton kpi-skel-card"></span> }</div>
+    <span class="skeleton skeleton-block"></span>
+    <div class="grid">@for (k of [1, 2, 3, 4]; track k) { <span class="skeleton skeleton-block"></span> }</div>
+  </div>
+  <p class="sr-only" role="status">Loading the readiness overview…</p>
+} @else if (ov()!.totalCases === 0) {
+  <div class="state">
+    <h2>No onboarding cases to report on</h2>
+    <p>The tracker has no cases you can see. Once the PMO tracker lists employees, their readiness appears here.</p>
+  </div>
+} @else {
+  @let o = ov()!;
+  <section class="now" aria-labelledby="now-h">
+    <h2 id="now-h" class="sr-only">Needs you now</h2>
+    <p>
+      <a [routerLink]="[]" [queryParams]="{ show: 'ready' }"><strong class="tabular">{{ ready().n }} of {{ o.totalCases }}</strong> ready</a>
+      to work with support or better.
+      @if (areas().length) {
+        Intervene first:
+        @for (a of topAreas(); track a.type; let last = $last) {
+          <a [routerLink]="[]" [queryParams]="{ show: 'area:' + a.type }">{{ a.label }} ({{ a.n }} {{ a.n === 1 ? 'case' : 'cases' }})</a>{{ last ? '.' : ',' }}
+        }
+      }
+      @if (o.blocked.length) {
+        <a [routerLink]="[]" [queryParams]="{ show: 'blocked' }"><span class="tabular">{{ o.blocked.length }}</span> blocked</a>.
+      }
+    </p>
+  </section>
+
+  <nav class="kpis" aria-label="Headline numbers">
+    <a class="kpi" [routerLink]="[]" [queryParams]="{ show: show() === 'ready' ? null : 'ready' }" [attr.aria-current]="show() === 'ready' ? 'true' : null">
+      <span class="kpi-icon" aria-hidden="true"><svg lucideCheck [size]="20"></svg></span>
+      <span class="kpi-text"><span class="kpi-num">{{ ready().pct }}%</span>
+        <span class="kpi-label">Ready with support or better ({{ ready().n }} of {{ o.totalCases }})</span></span>
+    </a>
+    <a class="kpi kpi-high" [routerLink]="[]" [queryParams]="{ show: show() === 'high' ? null : 'high' }" [attr.aria-current]="show() === 'high' ? 'true' : null">
+      <span class="kpi-icon" aria-hidden="true"><svg lucideTriangleExclamationPoint [size]="20"></svg></span>
+      <span class="kpi-text"><span class="kpi-num">{{ o.byRisk.HIGH ?? 0 }}</span><span class="kpi-label">High risk</span></span>
+    </a>
+    <a class="kpi kpi-stale" [routerLink]="[]" [queryParams]="{ show: show() === 'stale' ? null : 'stale' }" [attr.aria-current]="show() === 'stale' ? 'true' : null">
+      <span class="kpi-icon" aria-hidden="true"><svg lucideClock [size]="20"></svg></span>
+      <span class="kpi-text"><span class="kpi-num">{{ o.stale.length }}</span><span class="kpi-label">Stale tracker row</span></span>
+    </a>
+    <a class="kpi kpi-missing" [routerLink]="[]" [queryParams]="{ show: show() === 'nodate' ? null : 'nodate' }" [attr.aria-current]="show() === 'nodate' ? 'true' : null">
+      <span class="kpi-icon" aria-hidden="true"><svg lucideFileQuestionMark [size]="20"></svg></span>
+      <span class="kpi-text"><span class="kpi-num">{{ o.missingReadinessDate.length }}</span><span class="kpi-label">No readiness date</span></span>
+    </a>
+  </nav>
+
+  @if (drill(); as d) {
+    <section class="card drill" aria-labelledby="drill-h">
+      <div class="section-head">
+        <h2 id="drill-h" tabindex="-1">{{ d.label }}: {{ d.rows.length }} {{ d.rows.length === 1 ? 'case' : 'cases' }}</h2>
+        <a class="btn btn-quiet btn-sm" [routerLink]="[]">Close list</a>
+      </div>
+      @if (d.rows.length) {
+        <ul class="drill-list">
+          @for (c of d.rows; track c.caseId) {
+            <li [class.flash]="changed().has(c.caseId)">
+              <span><a [routerLink]="['/cases', c.caseId]" class="strong-link">{{ c.employee }}</a>
+                <span class="meta block"><span class="mono" translate="no">{{ c.caseId }}</span>, {{ c.project ?? 'no project' }}, {{ c.movement }}</span></span>
+              <span class="badge" [class]="'sev-' + c.risk">{{ word[c.risk] }} risk</span>
+              <app-readiness-stepper [level]="c.suggestedLevel" [official]="c.officialLevel" />
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="meta">No case falls in this group right now.</p>
+      }
+    </section>
+  }
+
+  <section class="card" aria-labelledby="dist-h">
+    <div class="section-head">
+      <h2 id="dist-h">Readiness distribution</h2>
+      <span class="meta">AI-suggested level per case, until the coordinator decides</span>
+    </div>
+    <svg class="dist" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+      @for (b of bands(); track b.i) {
+        @if (b.n) { <rect [attr.x]="b.x" y="0" [attr.width]="b.w" height="10" [attr.fill]="b.fill" class="seg" /> }
+      }
+    </svg>
+    <ul class="legend">
+      @for (b of bands(); track b.i) {
+        <li>
+          <a [routerLink]="[]" [queryParams]="{ show: 'band:' + b.i }" [attr.aria-current]="show() === 'band:' + b.i ? 'true' : null">
+            <span class="swatch" [style.background]="b.fill" aria-hidden="true"></span>
+            <span class="legend-n tabular">{{ b.n }}</span> {{ b.name }}
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="proj-h">
+      <h2 id="proj-h">Risk by project</h2>
+      <ul class="bars">
+        @for (p of projects(); track p.key) {
+          <li>
+            <a [routerLink]="[]" [queryParams]="{ show: 'project:' + p.key }">{{ p.project ?? 'No project' }}</a>
+            <span class="bar" aria-hidden="true"><span class="bar-all" [style.width.%]="p.w"></span><span class="bar-high" [style.width.%]="p.hw"></span></span>
+            <span class="bar-text tabular">{{ p.highRisk }} of {{ p.cases }} high risk</span>
+          </li>
+        }
+      </ul>
+      <h3 class="sub">By movement</h3>
+      <ul class="bars">
+        @for (m of movements(); track m.name) {
+          <li>
+            <a [routerLink]="[]" [queryParams]="{ show: 'movement:' + m.name }">{{ m.name }}</a>
+            <span class="bar" aria-hidden="true"><span class="bar-all" [style.width.%]="m.w"></span></span>
+            <span class="bar-text tabular">{{ m.n }} {{ m.n === 1 ? 'case' : 'cases' }}</span>
+          </li>
+        }
+      </ul>
+      <h3 class="sub">By risk</h3>
+      <p class="risk-row">
+        @for (r of risks; track r) {
+          <a [routerLink]="[]" [queryParams]="{ show: 'risk:' + r }" [class]="'badge sev-' + r">{{ o.byRisk[r] ?? 0 }} {{ low[r] }} risk</a>
+        }
+      </p>
+    </section>
+
+    <section class="card" aria-labelledby="int-h">
+      <h2 id="int-h">Areas requiring intervention</h2>
+      <p class="meta intro">Open findings by type, across cases. Each has a planned next action with an owner.</p>
+      @if (areas().length) {
+        <ul class="bars">
+          @for (a of areas(); track a.type) {
+            <li>
+              <a [routerLink]="[]" [queryParams]="{ show: 'area:' + a.type }">{{ a.label }}</a>
+              <span class="bar" aria-hidden="true"><span class="bar-area" [style.width.%]="a.w"></span></span>
+              <span class="bar-text tabular">{{ a.n }} {{ a.n === 1 ? 'case' : 'cases' }}</span>
+            </li>
+          }
+        </ul>
+      } @else if (actions.error()) {
+        <p class="meta">Can't load the open findings (<code>/api/actions</code>). <button type="button" class="btn btn-quiet btn-sm" (click)="retry()">Retry</button></p>
+      } @else {
+        <p class="meta">No open findings: nothing needs intervention right now.</p>
+      }
+    </section>
+
+    <section class="card wide" aria-labelledby="delay-h">
+      <h2 id="delay-h">Delays</h2>
+      <div class="delays">
+        <div>
+          <h3 class="sub">Tracker not updated</h3>
+          @for (r of delays(); track r.c.caseId) {
+            <p class="delay" [class.flash]="changed().has(r.c.caseId)">
+              <a [routerLink]="['/cases', r.c.caseId]" class="strong-link">{{ r.c.employee }}</a>
+              <span class="tag tag-warn">{{ r.days }} days since the last update</span>
+              <span class="meta block">{{ r.c.project ?? 'No project' }}, tracker says “{{ r.c.trackerStatus }}”</span>
+            </p>
+          } @empty { <p class="meta">Every tracker row is up to date.</p> }
+        </div>
+        <div>
+          <h3 class="sub">No expected readiness date</h3>
+          @for (c of noDate(); track c.caseId) {
+            <p class="delay" [class.flash]="changed().has(c.caseId)">
+              <a [routerLink]="['/cases', c.caseId]" class="strong-link">{{ c.employee }}</a>
+              <span class="tag tag-warn">No date</span>
+              <span class="meta block">{{ c.project ?? 'No project' }}, AI suggests {{ c.suggestedLevelLabel }}</span>
+            </p>
+          } @empty { <p class="meta">Every case has an expected readiness date.</p> }
+        </div>
+      </div>
+    </section>
+  </div>
+}

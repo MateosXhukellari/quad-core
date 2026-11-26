@@ -8,10 +8,12 @@ import { Observable, Subject, filter } from 'rxjs';
 
 /** Event names and payloads from #61. */
 export interface LiveEventMap {
-  'case.updated': { caseId: string; risk: string; suggestedLevel: string };
-  'input.created': { inputId: number; caseId: string; role: string; type: string; authorName: string };
-  'input.acknowledged': { inputId: number };
-  'decision.recorded': { caseId: string; type: string; decidedBy: string };
+  'case.updated': { caseId: string; risk: string; suggestedLevel: string; reason: string; at: string };
+  'input.created': { inputId: number; caseId: string; role: string; type: string; authorName: string; at: string };
+  'input.acknowledged': { inputId: number; caseId: string; acknowledgedBy: string; at: string };
+  'decision.recorded': { caseId: string; type: string; decidedLevel: string | null; decidedBy: string; at: string };
+  /** Emitted locally on every (re)connect: the stream has no replay, so pages re-fetch what they show. */
+  open: Record<string, never>;
 }
 export type LiveEventType = keyof LiveEventMap;
 export interface LiveEvent<T extends LiveEventType = LiveEventType> {
@@ -39,8 +41,8 @@ export class LiveEvents {
     void this.connect();
   }
 
-  on<T extends LiveEventType>(type: T): Observable<LiveEvent<T>> {
-    return this.events.pipe(filter((e): e is LiveEvent<T> => e.type === type));
+  on<T extends LiveEventType>(...types: T[]): Observable<LiveEvent<T>> {
+    return this.events.pipe(filter((e): e is LiveEvent<T> => types.includes(e.type as T)));
   }
 
   private async connect(): Promise<void> {
@@ -48,10 +50,12 @@ export class LiveEvents {
       const token = LiveEvents.token();
       const res = await fetch('/api/events', {
         headers: { Accept: 'text/event-stream', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        credentials: 'same-origin',
       });
       if (!res.ok || !res.body || !res.headers.get('content-type')?.includes('text/event-stream')) throw new Error(`HTTP ${res.status}`);
       this.failures = 0;
       this.status.set('connected');
+      this.events.next({ type: 'open', data: {}, at: Date.now() });
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
       let buffer = '';
       for (;;) {
@@ -80,7 +84,7 @@ export class LiveEvents {
       if (line.startsWith('event:')) type = line.slice(6).trim();
       else if (line.startsWith('data:')) data.push(line.slice(5).trimStart());
     }
-    if (!data.length) return;
+    if (!data.length || type === 'hello') return;
     try {
       const parsed = JSON.parse(data.join('\n'));
       const name = (type || parsed.type) as LiveEventType;

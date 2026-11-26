@@ -1,13 +1,15 @@
-<div class="page-head">
-  <div>
-    <h1>Onboarding cases</h1>
-    <p>Who needs your attention, highest risk first. Open a case to see the evidence and decide.</p>
+<ng-content select="[slot=head]">
+  <div class="page-head">
+    <div>
+      <h1>Onboarding cases</h1>
+      <p>Who needs your attention, highest risk first. Open a case to see the evidence and decide.</p>
+    </div>
   </div>
-</div>
+</ng-content>
 
 <nav class="kpis" aria-label="Triage filters">
   @for (k of kpis; track k.flag) {
-    <a class="kpi" [class]="'kpi kpi-' + k.flag" routerLink="/" [queryParams]="{ flag: active() === k.flag ? null : k.flag, q: q() || null }"
+    <a class="kpi" [class]="'kpi kpi-' + k.flag" [routerLink]="[]" [queryParams]="{ flag: active() === k.flag ? null : k.flag, q: q() || null }"
        [attr.aria-current]="active() === k.flag ? 'true' : null">
       <span class="kpi-icon" aria-hidden="true">
         @switch (k.flag) {
@@ -28,10 +30,10 @@
 
 <div class="toolbar">
   <div class="chips" role="group" aria-label="More filters">
-    <a class="chip" routerLink="/" [queryParams]="{ q: q() || null }" [attr.aria-current]="!active() ? 'true' : null">
+    <a class="chip" [routerLink]="[]" [queryParams]="{ q: q() || null }" [attr.aria-current]="!active() ? 'true' : null">
       All cases <span class="chip-count">{{ total() }}</span></a>
     @for (k of chips; track k.flag) {
-      <a class="chip" routerLink="/" [queryParams]="{ flag: active() === k.flag ? null : k.flag, q: q() || null }"
+      <a class="chip" [routerLink]="[]" [queryParams]="{ flag: active() === k.flag ? null : k.flag, q: q() || null }"
          [attr.aria-current]="active() === k.flag ? 'true' : null">
         {{ k.label }} <span class="chip-count">{{ counts()[k.flag] }}</span></a>
     }
@@ -91,7 +93,7 @@
         }
         @for (r of rows(); track r.c.caseId) {
           @let c = r.c;
-          <tr class="case-row" [attr.data-case]="c.caseId">
+          <tr class="case-row" [attr.data-case]="c.caseId" [class.flash]="changed().has(c.caseId)">
             <td data-label="Case ID"><span class="mono case-id" translate="no">{{ c.caseId }}</span></td>
             <td data-label="Employee">
               <div class="who">
@@ -142,7 +144,7 @@
       <div class="state table-empty">
         <h2>No case matches</h2>
         <p>Nothing fits @if (activeLabel(); as l) {“{{ l }}”}@if (q()) { with “{{ q() }}”}. Clear the filters to see all {{ total() }} cases.</p>
-        <a class="btn btn-secondary" routerLink="/">Clear filters</a>
+        <a class="btn btn-secondary" [routerLink]="[]">Clear filters</a>
       </div>
     }
   </div>

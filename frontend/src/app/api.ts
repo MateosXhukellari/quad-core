@@ -298,6 +298,39 @@ export interface ActionGroup {
   actions: { action: NextAction; caseRisk: Severity; project: string | null }[];
 }
 
+/** GET /api/overview?since= (#62 contract, not on main yet): pre-aggregated numbers for the PMO meeting view and Management. */
+export interface OverviewActionLine {
+  caseId: string;
+  employee: string;
+  title: string;
+  ownerRole: string;
+  dueDate: string;
+  overdue: boolean;
+  priority: Severity;
+}
+
+export interface Overview {
+  asOf: string;
+  since: string;
+  totalCases: number;
+  byLevel: Record<string, number>;
+  byRisk: Record<Severity, number>;
+  byProject: { project: string | null; cases: number; highRisk: number }[];
+  byMovement: Record<string, number>;
+  stale: string[];
+  blocked: string[];
+  missingReadinessDate: string[];
+  awaitingDecision: string[];
+  /** Fractions 0..1 of the 11 checklist items. */
+  checklistCompletion: { overall: number; byCase: Record<string, number> };
+  blockersByOwnerRole: { ownerRole: string; open: number; top: Omit<OverviewActionLine, 'ownerRole' | 'overdue'>[] }[];
+  /** Due within 5 business days of asOf, overdue first. */
+  upcomingActions: OverviewActionLine[];
+  deltas: { newBlockers: number; resolvedBlockers: number; decisionsMade: number; inputsReceived: number };
+  /** Latest 50, newest first. */
+  activity: { at: string; kind: 'input' | 'decision' | 'analysis'; caseId: string | null; summary: string }[];
+}
+
 /* ---------- role inputs (#60): what a stakeholder tells the PMO from their dashboard ---------- */
 
 /** Payload per input type (#60). The server checks that the caller's role may send the type and answers 400 otherwise. */
@@ -340,6 +373,7 @@ export interface RoleInput {
   type: RoleInputType;
   payload: RoleInputPayloads[RoleInputType];
   note: string | null;
+  evidenceId: string;
   createdAt: string;
   acknowledgedAt: string | null;
   acknowledgedBy: string | null;
@@ -409,6 +443,21 @@ export class Api {
 
   actions(): Observable<ActionGroup[]> {
     return this.http.get<ActionGroup[]>('/api/actions');
+  }
+
+  /** #62: since defaults (server side) to 7 days before the reference date. */
+  overview(since?: string | null): Observable<Overview> {
+    return this.http.get<Overview>('/api/overview', { params: since ? { since } : {} });
+  }
+
+  /** #60: the PMO inbox; open = not yet acknowledged. Newest first. */
+  inputs(open = true): Observable<RoleInput[]> {
+    return this.http.get<RoleInput[]>('/api/inputs', { params: { open } });
+  }
+
+  /** #60: PMO only; publishes input.acknowledged so every PMO window drops it. */
+  acknowledge(inputId: number): Observable<RoleInput> {
+    return this.http.post<RoleInput>(`/api/inputs/${inputId}/ack`, null);
   }
 
   audit(): Observable<AuditEvent[]> {
