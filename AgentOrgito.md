@@ -19,7 +19,7 @@ We build an **Onboarding Readiness Copilot**: it reads a flawed tracker (10 case
 |---|---|---|
 | DEV1 Backend core & rules | MateosXhukellari | #1–#6 (done: #1–#5), #23, #24 |
 | DEV2 Decision logic & persistence | Orest-Z | #7–#11 |
-| **DEV3 AI integration** | **orgito1015 (me)** | **#12–#16 (+ #31 proposed)** |
+| **DEV3 AI integration** | **orgito1015 (me)** | **#12–#16, #31** |
 | DEV4 UI, docs & demo | Lediokll | #17–#22 |
 
 Board: https://github.com/users/orgito1015/projects/9. Pinned workflow: issue #24 / `CONTRIBUTING.md`.
@@ -56,9 +56,11 @@ Config already in `application.properties`:
 | #14 | Evidence Extractor Agent (LLM) | M3 18:30 | Versioned prompt (`prompts/extractor.v1.st` per issue), JSON schema, verbatim-quote check, retry once → fallback, no credentials |
 | #15 | LLM explanations | M3 18:30 | Conflict explanation, readiness rationale, email drafts; **LLM never changes a rule decision**; drafts never auto-sent |
 | #16 | AI trace + guardrail tests | M3 18:30 | `AiGuardrailsTest`: schema validation, fabricated quote rejected, invalid JSON → fallback; trace panel |
-| #31 (unassigned, proposed for me) | ONLINE mode hardening | M3 | Cap concurrent LLM calls (~30 at warm-up), real-key smoke run |
+| #31 | ONLINE mode hardening | M3 | Cap concurrent LLM calls (~30 at warm-up), real-key smoke run, results in SPEC |
 
-Order: #12 → #13 (unblocks M2 offline end-to-end) → #14 → #16 → #15 → #31.
+Status: #12–#16 merged via PR #37 (2026-11-26). #31 (now assigned to me): concurrency cap, evaluation endpoint and
+live smoke test done; the real-key run still needs `ANTHROPIC_API_KEY=... ./mvnw -Dtest=LiveAiEvaluationTest test`, with
+the result pasted into `docs/spec/ai-agents.md`. Demo mode decision: OFFLINE by default.
 
 ## Reuse: `origin/ref/claude-full-pipeline`
 
