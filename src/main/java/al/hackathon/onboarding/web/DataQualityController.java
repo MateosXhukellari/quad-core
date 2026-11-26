@@ -1,5 +1,6 @@
 package al.hackathon.onboarding.web;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import al.hackathon.onboarding.ingestion.DataQualityReport;
 import al.hackathon.onboarding.ingestion.IngestionAgent;
 import org.springframework.http.MediaType;
@@ -22,12 +23,14 @@ public class DataQualityController {
     }
 
     @GetMapping(path = "/api/data-quality", produces = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("hasAnyRole('PMO_COORDINATOR','HR')")
     @ResponseBody
     public DataQualityReport report() {
         return DataQualityReport.of(ingestion);
     }
 
     @GetMapping("/data-quality")
+    @PreAuthorize("hasAnyRole('PMO_COORDINATOR','HR')")
     public String page(Model model) {
         model.addAttribute("report", DataQualityReport.of(ingestion));
         return "data-quality";

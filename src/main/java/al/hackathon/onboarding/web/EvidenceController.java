@@ -1,5 +1,7 @@
 package al.hackathon.onboarding.web;
 
+import al.hackathon.onboarding.security.CurrentUser;
+import org.springframework.security.access.prepost.PreAuthorize;
 import al.hackathon.onboarding.domain.EvidenceItem;
 import al.hackathon.onboarding.pipeline.OnboardingPipeline;
 import java.util.NoSuchElementException;
@@ -17,15 +19,20 @@ import org.springframework.web.bind.annotation.RestController;
 public class EvidenceController {
 
     private final OnboardingPipeline pipeline;
+    private final CurrentUser current;
 
-    public EvidenceController(OnboardingPipeline pipeline) {
+    public EvidenceController(OnboardingPipeline pipeline, CurrentUser current) {
         this.pipeline = pipeline;
+        this.current = current;
     }
 
     @GetMapping("/api/cases/{id}/evidence/{evidenceId}")
+    @PreAuthorize("hasAnyRole('PMO_COORDINATOR','TECH_LEAD','LINE_MANAGER','MANAGEMENT','EMPLOYEE')")
     public EvidenceView evidence(@PathVariable String id, @PathVariable String evidenceId,
                                  @RequestParam(required = false) String quote) {
-        EvidenceItem item = pipeline.analysis(id).evidence(evidenceId);
+        var analysis = pipeline.analysis(id);
+        current.requireCase(analysis.caseId());
+        EvidenceItem item = analysis.evidence(evidenceId);
         if (item == null) {
             throw new NoSuchElementException("No evidence " + evidenceId + " for case " + id);
         }

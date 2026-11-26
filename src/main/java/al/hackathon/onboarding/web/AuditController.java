@@ -1,5 +1,6 @@
 package al.hackathon.onboarding.web;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import al.hackathon.onboarding.pipeline.OnboardingPipeline;
 import al.hackathon.onboarding.review.AuditEvent;
 import al.hackathon.onboarding.review.AuditRepository;
@@ -31,11 +32,13 @@ public class AuditController {
     }
 
     @GetMapping("/api/audit")
+    @PreAuthorize("hasAnyRole('PMO_COORDINATOR','MANAGEMENT')")
     public List<AuditEvent> recent() {
         return review.recentAudit();
     }
 
     @GetMapping("/api/cases/{id}/audit")
+    @PreAuthorize("hasAnyRole('PMO_COORDINATOR','MANAGEMENT','TECH_LEAD')")
     public List<AuditEvent> forCase(@PathVariable String id) {
         String caseId = pipeline.analysis(id).caseId(); // 404 for an unknown case
         return audit.findByCaseIdOrderByAtDescIdDesc(caseId);

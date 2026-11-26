@@ -196,10 +196,25 @@ longer).
 ```bash
 git clone https://github.com/MateosXhukellari/quad-core.git
 cd quad-core
-./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
+cp .env.example .env              # fill in KC_ADMIN_PASSWORD, KC_CLIENT_SECRET, DEMO_PASSWORD (ask the auth owner)
+docker compose up -d keycloak     # login server on http://localhost:8081 (realm: keycloak/realm-onboarding.json)
+set -a; . ./.env; set +a          # PowerShell: Get-Content .env | % { if ($_ -match '^([^#=]+)=(.*)$') { Set-Item "env:$($matches[1])" $matches[2] } }
+./mvnw spring-boot:run            # Windows: mvnw.cmd spring-boot:run
 ```
 
-Open **http://localhost:8080**. The app starts in **offline mode**, using hand-written fixtures. It gives the same
+Open **http://localhost:8080** and log in with a demo user, password `DEMO_PASSWORD`. Each user has one role:
+`coordinator` (PMO Coordinator, makes the decisions), `techlead`, `linemanager`, `hr`, `management`, and the employees
+`leo.marin` / `eva.stone` (they see only their own case). Roles, permissions and the security design:
+[docs/spec/identity-access.md](docs/spec/identity-access.md).
+
+**Without Docker / Keycloak (fallback, one line):**
+`APP_AUTH_MODE=local DEMO_PASSWORD=<pick one> ./mvnw spring-boot:run` uses form login with the same users and roles;
+the sidebar then shows "Auth: Local fallback".
+
+> **Realm rule:** only the auth owner edits `keycloak/realm-onboarding.json`. After pulling a realm change run
+> `scripts/keycloak-reset.sh`.
+
+After logging in: The app starts in **offline mode**, using hand-written fixtures. It gives the same
 results every time and needs no API key. Good first stops: the dashboard, then **Leo Marin** (`/cases/ONB-002`, access
 blocker) and **Eva Stone** (`/cases/ONB-005`, conflicting updates).
 
@@ -237,9 +252,9 @@ same for every provider; only the `ChatModel` behind Spring AI's `ChatClient` ch
 
 ```bash
 docker build -t quad-core .
-docker run --rm -p 8080:8080 quad-core                                # offline
-docker run --rm -p 8080:8080 -e ANTHROPIC_API_KEY=... quad-core       # with Claude
-docker run --rm -p 8080:8080 -e APP_AI_PROVIDER=openai -e OPENAI_API_KEY=... quad-core   # with OpenAI
+# a single container has no Keycloak, so use the local login fallback (same demo users)
+docker run --rm -p 8080:8080 -e APP_AUTH_MODE=local -e DEMO_PASSWORD=... quad-core                         # offline
+docker run --rm -p 8080:8080 -e APP_AUTH_MODE=local -e DEMO_PASSWORD=... -e ANTHROPIC_API_KEY=... quad-core # with Claude
 ```
 
 **Or with PostgreSQL (Docker Compose):**
@@ -252,6 +267,12 @@ docker compose up --build         # PostgreSQL 17 + the app on http://localhost:
 Decisions and the audit log are stored in PostgreSQL (volume `pgdata`) and survive restarts. The schema comes from
 versioned Flyway migrations (`src/main/resources/db/migration`); Hibernate only validates it. To use your own
 PostgreSQL without Compose: `SPRING_PROFILES_ACTIVE=postgres DB_URL=jdbc:postgresql://host:5432/copilot DB_USER=... DB_PASSWORD=... ./mvnw spring-boot:run`.
+
+**More cases to test with (fictional):**
+
+```bash
+APP_DATA_INCLUDE_MOCK=true ./mvnw spring-boot:run   # adds ONB-011..ONB-020, each exercising one rule path
+```
 
 **Run the tests:**
 
@@ -280,6 +301,7 @@ cd frontend && npm install && npm start             # UI on http://localhost:420
 | `APP_AI_MAX_CONCURRENT` | `3` | Max parallel LLM calls |
 | `SPRING_PROFILES_ACTIVE` | (none) | `postgres` switches persistence from embedded H2 to PostgreSQL |
 | `DB_URL` / `DB_USER` / `DB_PASSWORD` | `jdbc:postgresql://localhost:5432/copilot` / `copilot` / (required) | PostgreSQL connection, `postgres` profile only. Never commit the password. |
+| `APP_DATA_INCLUDE_MOCK` (`app.data.include-mock`) | `false` | Also load 10 fictional test cases, ONB-011..ONB-020 ([`data/mock`](src/main/resources/data/mock/README.md)), shown with a **mock** chip |
 | `app.reference-date` | `2026-10-14` | The "as-of" date of the dataset (the last day of the evidence) |
 | `app.stale-days` | `7` | A tracker row older than this is stale |
 | `app.unanswered-business-days` | `3` | A request with no reply after this many business days is unanswered |

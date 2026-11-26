@@ -25,3 +25,6 @@ target/
 
 # Logs
 *.log
+
+# Local Keycloak distribution for runs without Docker (not committed)
+.keycloak/

@@ -1,10 +1,44 @@
-# PostgreSQL + the copilot (#53).
-#   cp .env.example .env      # set DB_PASSWORD (and optionally ANTHROPIC_API_KEY); .env is gitignored
-#   docker compose up --build
-# Then open http://localhost:8080. Decisions and the audit log live in the "pgdata" volume and survive restarts.
+# Keycloak (#24) + PostgreSQL (#53) + the copilot.
+#   cp .env.example .env      # fill in every value; .env is gitignored
+#   docker compose up -d keycloak && ./mvnw spring-boot:run     # app on the host, login via Keycloak
+#   docker compose up --build                                   # or everything in containers
+# Then open http://localhost:8080 and log in with a demo user (password = DEMO_PASSWORD).
+# Keycloak: http://localhost:8081 (admin console /admin, user admin / KC_ADMIN_PASSWORD), health on :9001.
+# The realm is code: keycloak/realm-onboarding.json, imported on start. Only the auth owner edits it;
+# after pulling a realm change run scripts/keycloak-reset.sh.
 # Without docker compose, the default ./mvnw spring-boot:run still uses embedded H2.
 
 services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm"]
+    env_file:
+      - path: .env
+        required: false   # CI passes the values as environment variables instead
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:?Set KC_ADMIN_PASSWORD in .env (see .env.example)}
+      KC_HEALTH_ENABLED: "true"
+      # Tokens always say http://localhost:8081 (what the browser uses); the app container may still call
+      # Keycloak as http://keycloak:8080 on the back channel.
+      KC_HOSTNAME: http://localhost:8081
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      # resolved inside realm-onboarding.json at import (${KC_CLIENT_SECRET}, ${DEMO_PASSWORD})
+      KC_CLIENT_SECRET: ${KC_CLIENT_SECRET:?Set KC_CLIENT_SECRET in .env}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?Set DEMO_PASSWORD in .env}
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    ports:
+      - "8081:8080"   # Keycloak (the app keeps 8080)
+      - "9001:9000"   # management: /health/ready
+    healthcheck:
+      # the image has no curl: plain HTTP over bash /dev/tcp
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"status\": *\"UP\"' <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+
   postgres:
     image: postgres:17-alpine
     environment:
@@ -27,6 +61,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      keycloak:
+        condition: service_healthy
+        required: false
     environment:
       SPRING_PROFILES_ACTIVE: postgres
       DB_URL: jdbc:postgresql://postgres:5432/copilot
@@ -36,6 +73,12 @@ services:
       APP_AI_MODE: ${APP_AI_MODE:-auto}
       APP_AI_PROVIDER: ${APP_AI_PROVIDER:-anthropic}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Login: keycloak (default) or local (form login with the same demo users, no Keycloak)
+      APP_AUTH_MODE: ${APP_AUTH_MODE:-keycloak}
+      KEYCLOAK_URL: http://localhost:8081
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
+      KC_CLIENT_SECRET: ${KC_CLIENT_SECRET:-}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
     ports:
       - "8080:8080"
 
