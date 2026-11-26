@@ -1,0 +1,27 @@
+{
+  "_doc": "Owner-mapping table used by the Next-Action Planner. The planner may only assign these roles. A person's name is attached only when the dataset contains it (tracker 'Manager' column = Line Manager, assumption A4); otherwise the action is flagged 'owner name unknown'.",
+  "mappings": [
+    { "finding": "ACCESS_INCOMPLETE:NOT_PROVISIONED",  "ownerRole": "ACCESS_SUPPORT",        "why": "Access Support provisions accounts." },
+    { "finding": "ACCESS_INCOMPLETE:AWAITING_APPROVAL","ownerRole": "ACCESS_SUPPORT", "approver": "APPLICATION_OWNER", "why": "Only the application owner can approve; Access Support owns the follow-up and chases the application owner." },
+    { "finding": "ACCESS_INCOMPLETE:UNCONFIRMED_USE",  "ownerRole": "LINE_MANAGER",          "why": "Line Manager removes practical blockers and can confirm with the employee that the account works." },
+    { "finding": "ACCESS_INCOMPLETE:UNKNOWN",          "ownerRole": "ACCESS_SUPPORT",        "why": "Access Support is the authoritative source for access state." },
+    { "finding": "MISSING_PROJECT",                    "ownerRole": "TECHNICAL_MANAGER",     "why": "Technical Manager assigns project and exact role." },
+    { "finding": "MISSING_MANAGER",                    "ownerRole": "HR",                    "why": "HR owns start/movement information including the reporting line." },
+    { "finding": "UNANSWERED_REQUEST",                 "ownerRole": "TECHNICAL_MANAGER",     "why": "The request was addressed to the Technical Manager (role, KT owner, readiness date)." },
+    { "finding": "STALE_STATUS",                       "ownerRole": "PMO_COORDINATOR",       "why": "PMO owns the tracker and its freshness." },
+    { "finding": "UNVERIFIED_STATUS:BLOCKED",          "ownerRole": "LINE_MANAGER",          "why": "Practical blockers are removed by the Line Manager, who must first state the blocker." },
+    { "finding": "UNVERIFIED_STATUS:ON_TRACK",         "ownerRole": "TECHNICAL_LEAD",        "why": "Only the technical owner can evidence KT progress." },
+    { "finding": "NO_KT_EVIDENCE",                     "ownerRole": "TECHNICAL_LEAD",        "why": "Technical Lead defines KT activities and records observed execution." },
+    { "finding": "NO_READINESS_DATE",                  "ownerRole": "TECHNICAL_LEAD",        "why": "Technical Lead schedules the final readiness review." },
+    { "finding": "READINESS_CONFLICT",                 "ownerRole": "TECHNICAL_LEAD",        "why": "Readiness validation belongs to the technical owner." }
+  ],
+  "roleLabels": {
+    "ACCESS_SUPPORT": "Access Support",
+    "APPLICATION_OWNER": "Application Owner",
+    "LINE_MANAGER": "Line Manager",
+    "TECHNICAL_MANAGER": "Technical Manager",
+    "TECHNICAL_LEAD": "Technical Lead",
+    "PMO_COORDINATOR": "PMO Coordinator",
+    "HR": "HR"
+  }
+}

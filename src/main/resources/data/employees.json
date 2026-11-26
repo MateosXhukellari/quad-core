@@ -1,0 +1,16 @@
+{
+  "_source": "Hackathon Student Starter Pack, section 4 (Fictional onboarding dataset). Encoded verbatim, flaws included: missing project/manager values are null on purpose and must be detected, not fixed.",
+  "_dateFormatInPdf": "Start = dd-MMM-yy, Last update = dd-MMM (year 2026 implied)",
+  "cases": [
+    { "caseId": "ONB-001", "employee": "Mila Rowan", "startDate": "2026-10-05", "movement": "New Hire",     "project": "Aurora", "manager": "Jon Vale",    "status": "Shadowing",          "lastUpdate": "2026-10-13" },
+    { "caseId": "ONB-002", "employee": "Leo Marin",  "startDate": "2026-10-07", "movement": "Reallocation", "project": "Nimbus", "manager": "Sara Neri",   "status": "Access Pending",     "lastUpdate": "2026-10-14" },
+    { "caseId": "ONB-003", "employee": "Nora Venn",  "startDate": "2026-09-28", "movement": "New Hire",     "project": null,     "manager": "Tomas Reed",  "status": "On Track",           "lastUpdate": "2026-09-30" },
+    { "caseId": "ONB-004", "employee": "Aron Bell",  "startDate": "2026-10-01", "movement": "Reallocation", "project": "Helios", "manager": null,          "status": "KT Started",         "lastUpdate": "2026-10-11" },
+    { "caseId": "ONB-005", "employee": "Eva Stone",  "startDate": "2026-09-21", "movement": "New Hire",     "project": "Orion",  "manager": "Luca Gray",   "status": "Ready with Support", "lastUpdate": "2026-10-13" },
+    { "caseId": "ONB-006", "employee": "Noah Lane",  "startDate": "2026-10-12", "movement": "New Hire",     "project": "Atlas",  "manager": "Maya Ford",   "status": "Pre-Onboarding",     "lastUpdate": "2026-10-12" },
+    { "caseId": "ONB-007", "employee": "Iris Moon",  "startDate": "2026-09-15", "movement": "Reallocation", "project": "Nova",   "manager": "Rita Cole",   "status": "On Track",           "lastUpdate": "2026-09-20" },
+    { "caseId": "ONB-008", "employee": "Theo Park",  "startDate": "2026-10-03", "movement": "New Hire",     "project": "Pulse",  "manager": "Mark Hale",   "status": "Blocked",            "lastUpdate": "2026-10-14" },
+    { "caseId": "ONB-009", "employee": "Lina West",  "startDate": "2026-10-06", "movement": "Reallocation", "project": null,     "manager": "Nina Cross",  "status": "KT Started",         "lastUpdate": "2026-10-09" },
+    { "caseId": "ONB-010", "employee": "Owen Hart",  "startDate": "2026-09-29", "movement": "New Hire",     "project": "Vega",   "manager": "Alex North",  "status": "Partially Ready",    "lastUpdate": "2026-10-14" }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "_source": "Starter Pack section 8 - Short reference B (KT progress & readiness). Levels marked 'copilot' are additions for states the brief does not name.",
+  "levels": [
+    { "id": "NOT_STARTED",         "rank": 0, "label": "Not Started",              "origin": "copilot", "definition": "No onboarding or KT activity has started." },
+    { "id": "PRE_ONBOARDING",      "rank": 1, "label": "Pre-Onboarding",           "origin": "copilot", "definition": "Administrative set-up (access, equipment, project assignment) in progress; no KT activity yet." },
+    { "id": "SHADOWING",           "rank": 2, "label": "Shadowing",                "origin": "brief",   "definition": "The employee observes an experienced colleague performing the activity and asks questions." },
+    { "id": "SUPPORTED_EXECUTION", "rank": 3, "label": "Supported Execution",      "origin": "brief",   "definition": "The employee performs the activity while the experienced colleague guides or reviews the work." },
+    { "id": "PARTIALLY_READY",     "rank": 4, "label": "Partially Ready",          "origin": "brief",   "definition": "The employee is autonomous only for part of the expected scope; additional KT or experience is still required." },
+    { "id": "READY_WITH_SUPPORT",  "rank": 5, "label": "Ready with Support",       "origin": "brief",   "definition": "The employee is operational for the agreed scope but may still need occasional support for exceptions or complex cases." },
+    { "id": "FINAL_READY",         "rank": 6, "label": "Independent / Final Ready","origin": "brief",   "definition": "Independent execution: performs the agreed activity without step-by-step support and knows when to escalate. Final readiness must be based on observed execution AND technical-owner validation, not only on the number of training sessions completed." },
+    { "id": "CANNOT_ASSESS",       "rank": -1,"label": "Cannot Assess",            "origin": "copilot", "definition": "Basic facts (project or role) are missing or the status is unexplained; any readiness level would be a guess." }
+  ]
+}
