@@ -60,6 +60,9 @@ export class Meeting {
   readonly since = input<string>();
   readonly group = input<string>();
   readonly feed = input<string>();
+  /** ?tab=overview: the long prep view (#100 Part 4); the default tab is the meeting itself (agenda, chase, minutes). */
+  readonly tab = input<string>();
+  protected readonly overviewTab = computed(() => this.tab() === 'overview');
   /** ?start=1 (Today's "Start meeting"): open the meeting flow as soon as the agenda is ready. */
   readonly start = input<string>();
 
