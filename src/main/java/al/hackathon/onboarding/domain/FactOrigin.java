@@ -13,5 +13,7 @@ public enum FactOrigin {
     /** Deterministic rule / template. */
     RULE,
     /** Entered by a logged-in person in the app (e.g. the Technical Lead's technical validation, #24). */
-    HUMAN
+    HUMAN,
+    /** Structured input a stakeholder entered in their role dashboard (#60); no LLM involved. */
+    HUMAN_INPUT
 }
