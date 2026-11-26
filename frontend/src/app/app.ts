@@ -1,48 +1,63 @@
+import { DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MetaStore, ToastStore } from './meta.store';
 
-/** Page chrome: top bar with navigation, the "as-of" date and the AI-mode badge. */
+/** Page chrome: skip link, dark header with navigation, as-of date and AI mode, the toast live region and the footer. */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe],
   template: `
-    <header class="topbar">
-      <a class="brand" routerLink="/">Onboarding Readiness Copilot</a>
-      <nav class="nav">
-        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }">Dashboard</a>
-        <a routerLink="/actions" routerLinkActive="active">Next actions</a>
-        <a routerLink="/audit" routerLinkActive="active">Audit log</a>
+    <a class="skip-link" href="#main" (click)="skip($event)">Skip to main content</a>
+    <header class="app-header">
+      <a class="brand" routerLink="/">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="15" width="5" height="6" rx="1" fill="currentColor" opacity=".45" />
+          <rect x="9.5" y="9" width="5" height="12" rx="1" fill="currentColor" opacity=".7" />
+          <rect x="17" y="3" width="5" height="18" rx="1" fill="currentColor" />
+        </svg>
+        Readiness Copilot
+      </a>
+      <nav class="app-nav" aria-label="Main">
+        <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page"
+           [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }">Dashboard</a>
+        <a routerLink="/actions" routerLinkActive="active" ariaCurrentWhenActive="page">Next actions</a>
+        <a routerLink="/audit" routerLinkActive="active" ariaCurrentWhenActive="page">Audit log</a>
       </nav>
       @if (store.meta(); as m) {
-        <div class="topbar-meta">
-          <span class="asof">As of <strong>{{ m.referenceDate }}</strong></span>
-          <span class="ai-badge" [class.ai-online]="m.aiOnline" [class.ai-offline]="!m.aiOnline"
-                [title]="m.aiReason" data-testid="ai-mode">
-            AI <strong>{{ m.aiMode }}</strong>
-            <small>{{ m.aiOnline ? m.aiModel : 'fixtures' }}</small>
+        <div class="header-meta">
+          <span>As of <strong><time [attr.datetime]="m.referenceDate">{{ m.referenceDate | date: 'd MMM y' }}</time></strong></span>
+          @if (store.dataQuality()?.clean) { <span>Input data <strong>OK</strong></span> }
+          <span class="mode-badge" [class.live]="m.aiOnline" [title]="m.aiReason" data-testid="ai-mode">
+            <span class="mode-dot" aria-hidden="true"></span>
+            <span class="sr-only">AI mode:</span>
+            {{ m.aiOnline ? 'Live · Claude' : 'Offline · fixtures' }}
           </span>
         </div>
       }
     </header>
     @if (store.dataQuality(); as dq) {
-      <div class="dq-banner" [class.dq-ok]="dq.clean" [class.dq-warn]="!dq.clean" role="status">
-        <strong>{{ dq.clean ? 'Input data: OK' : 'Input data: ' + dq.problemCount + ' problem(s)' }}</strong>
-        <span> · {{ dq.casesLoaded }} tracker rows, {{ dq.evidenceLoaded }} evidence items loaded.</span>
-        @if (!dq.clean) { <a href="/data-quality">See details</a> }
-      </div>
+      @if (!dq.clean) {
+        <div class="dq-banner" role="status">
+          <strong>Input data: {{ dq.problemCount }} problem(s).</strong>
+          <span>{{ dq.casesLoaded }} tracker rows and {{ dq.evidenceLoaded }} evidence items loaded; some rows may be incomplete.</span>
+          <a href="/data-quality">See the problems</a>
+        </div>
+      }
     }
-    <main class="page">
+    <main id="main" class="page" tabindex="-1">
       <router-outlet />
     </main>
-    <footer class="footer">
-      Suggestions only. The official readiness status changes only through a coordinator decision.
-      Every claim cites its evidence.
+    <footer class="app-footer">
+      The AI suggests; you decide. The official readiness status changes only through your decision, and the tracker is
+      never changed automatically. Every claim cites its evidence.
     </footer>
     <div class="toasts" role="status" aria-live="polite">
       @for (t of toasts.toasts(); track t.id) {
-        <p class="toast" [class.toast-error]="t.tone === 'error'">{{ t.text }}
-          <button type="button" class="toast-close" (click)="toasts.dismiss(t.id)" aria-label="Dismiss">✕</button></p>
+        <p class="toast" [class.toast-error]="t.tone === 'error'">
+          <span>{{ t.text }}</span>
+          <button type="button" class="toast-close" (click)="toasts.dismiss(t.id)" aria-label="Dismiss message">✕</button>
+        </p>
       }
     </div>
   `,
@@ -50,4 +65,10 @@ import { MetaStore, ToastStore } from './meta.store';
 export class App {
   protected readonly store = inject(MetaStore);
   protected readonly toasts = inject(ToastStore);
+
+  /** A plain #main link would resolve against <base href="/"> and leave the page, so focus main directly. */
+  protected skip(event: Event): void {
+    event.preventDefault();
+    document.getElementById('main')?.focus();
+  }
 }
