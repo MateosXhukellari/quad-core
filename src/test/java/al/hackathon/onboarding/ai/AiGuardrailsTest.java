@@ -123,7 +123,7 @@ class AiGuardrailsTest {
 
     @Test
     void gatewayRefusesEveryCallWhenOffline() {
-        AnthropicLlmGateway gw = new AnthropicLlmGateway(StubLlm.offline(), traces, null);
+        SpringAiLlmGateway gw = new SpringAiLlmGateway(StubLlm.offline(), traces, null);
         var prompt = new PromptLibrary.RenderedPrompt("x", "v", "s", "u");
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> gw.complete("ONB-002", "test", prompt))
                 .isInstanceOf(LlmGateway.LlmUnavailableException.class);

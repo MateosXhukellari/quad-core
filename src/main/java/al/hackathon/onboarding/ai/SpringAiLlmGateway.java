@@ -11,12 +11,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
- * Spring AI {@link ChatClient} (Anthropic) implementation. In OFFLINE mode it refuses every call.
- * Calls go through {@link LlmConcurrencyLimiter} (#31); provider retries for 429/5xx are configured with
- * {@code spring.ai.anthropic.max-retries}. A call that still fails on a rate limit is traced as {@code RATE_LIMITED}.
+ * Spring AI {@link ChatClient} implementation, provider-neutral: the {@code ChatClient.Builder} wraps whichever
+ * {@code ChatModel} {@link AiProvider} selected (Anthropic, OpenAI-compatible, Gemini, Mistral, Ollama). In OFFLINE
+ * mode it refuses every call.
+ * Calls go through {@link LlmConcurrencyLimiter} (#31); provider retries for 429/5xx are configured per provider (e.g.
+ * {@code spring.ai.anthropic.max-retries}). A call that still fails on a rate limit is traced as {@code RATE_LIMITED}.
  */
 @Component
-public class AnthropicLlmGateway implements LlmGateway {
+public class SpringAiLlmGateway implements LlmGateway {
 
     static final long QUEUE_NOTE_MS = 100;
 
@@ -27,7 +29,7 @@ public class AnthropicLlmGateway implements LlmGateway {
     private volatile ChatClient client;
 
     @Autowired
-    public AnthropicLlmGateway(AiModeService mode, TraceRecorder traces, ObjectProvider<ChatClient.Builder> builderProvider,
+    public SpringAiLlmGateway(AiModeService mode, TraceRecorder traces, ObjectProvider<ChatClient.Builder> builderProvider,
                                LlmConcurrencyLimiter limiter) {
         this.mode = mode;
         this.traces = traces;
@@ -35,7 +37,7 @@ public class AnthropicLlmGateway implements LlmGateway {
         this.limiter = limiter;
     }
 
-    public AnthropicLlmGateway(AiModeService mode, TraceRecorder traces, ObjectProvider<ChatClient.Builder> builderProvider) {
+    public SpringAiLlmGateway(AiModeService mode, TraceRecorder traces, ObjectProvider<ChatClient.Builder> builderProvider) {
         this(mode, traces, builderProvider, new LlmConcurrencyLimiter(3));
     }
 

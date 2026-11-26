@@ -1,0 +1,1 @@
+org.springframework.boot.EnvironmentPostProcessor=al.hackathon.onboarding.ai.BlankAiKeyGuard
