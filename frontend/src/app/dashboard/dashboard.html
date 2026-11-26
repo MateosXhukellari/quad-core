@@ -1,114 +1,117 @@
-<h1>Onboarding cases</h1>
+<div class="page-head">
+  <div>
+    <h1>Onboarding cases</h1>
+    <p>Who needs your attention, highest risk first. Open a case to see the evidence and decide.</p>
+  </div>
+</div>
 
-<section class="tiles" aria-label="Summary">
-  <a class="tile tile-high" routerLink="/" [queryParams]="{ risk: 'HIGH' }">
-    <span class="tile-num">{{ tiles().high }}</span><span class="tile-label">high risk</span>
-  </a>
-  <a class="tile" routerLink="/" [queryParams]="{ flag: 'blocked' }">
-    <span class="tile-num">{{ tiles().blocked }}</span><span class="tile-label">blocked / access not usable</span>
-  </a>
-  <a class="tile" routerLink="/" [queryParams]="{ flag: 'conflict' }">
-    <span class="tile-num">{{ tiles().conflict }}</span><span class="tile-label">conflicting updates</span>
-  </a>
-  <a class="tile" routerLink="/" [queryParams]="{ flag: 'stale' }">
-    <span class="tile-num">{{ tiles().stale }}</span><span class="tile-label">stale tracker rows</span>
-  </a>
-  <a class="tile" routerLink="/" [queryParams]="{ flag: 'mismatch' }">
-    <span class="tile-num">{{ tiles().mismatch }}</span><span class="tile-label">tracker ≠ AI suggestion</span>
-  </a>
-</section>
-
-<form class="filters" (submit)="$event.preventDefault()">
-  <label>Search
-    <input type="search" placeholder="name, case, project, manager…" [value]="q() ?? ''"
-           (input)="setFilter('q', $any($event.target).value)">
-  </label>
-  <label>Risk
-    <select [value]="risk() ?? ''" (change)="setFilter('risk', $any($event.target).value)">
-      <option value="">All</option>
-      <option value="HIGH">High</option>
-      <option value="MEDIUM">Medium</option>
-      <option value="LOW">Low</option>
-    </select>
-  </label>
-  <label>Show only
-    <select [value]="flag() ?? ''" (change)="setFilter('flag', $any($event.target).value)">
-      <option value="">All cases</option>
-      <option value="blocked">Blocked / access not usable</option>
-      <option value="conflict">Conflicting updates</option>
-      <option value="stale">Stale tracker row</option>
-      <option value="missing">Missing information</option>
-      <option value="mismatch">Tracker ≠ AI suggestion</option>
-    </select>
-  </label>
-  <a class="reset" routerLink="/">Reset</a>
-</form>
-
-@switch (load().state) {
-  @case ('loading') {
-    <p class="status">Analysing cases…</p>
+<nav class="kpis" aria-label="Triage filters">
+  @for (k of kpis; track k.flag) {
+    <a class="kpi" [class.kpi-high]="k.flag === 'high'" routerLink="/"
+       [queryParams]="{ flag: active() === k.flag ? null : k.flag, q: q() || null }"
+       [attr.aria-current]="active() === k.flag ? 'true' : null">
+      <span class="kpi-num">
+        @if (cases.hasValue()) { {{ counts()[k.flag] }} } @else { <span class="skeleton kpi-skel"></span> }
+      </span>
+      <span class="kpi-label">{{ k.label }}</span>
+    </a>
   }
-  @case ('error') {
-    <p class="status error" role="alert">Could not load the cases. Is the server running?</p>
-  }
-  @default {
-    <p class="count"><strong>{{ rows().length }}</strong> of {{ all().length }} cases, highest risk first</p>
+</nav>
+
+<div class="toolbar">
+  <div class="search">
+    <label for="case-search" class="sr-only">Search cases</label>
+    <svg aria-hidden="true" viewBox="0 0 20 20" class="search-icon"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <input #search id="case-search" type="search" name="q" autocomplete="off" spellcheck="false"
+           placeholder="Search name, case, project or manager…" aria-keyshortcuts="/"
+           [value]="q() ?? ''" (input)="setQuery($any($event.target).value)">
+    <kbd class="search-key" aria-hidden="true">/</kbd>
+  </div>
+  <div class="chips" role="group" aria-label="More filters">
+    <a class="chip" routerLink="/" [queryParams]="{ q: q() || null }" [attr.aria-current]="!active() ? 'true' : null">
+      All cases <span class="chip-count">{{ total() }}</span></a>
+    @for (k of chips; track k.flag) {
+      <a class="chip" routerLink="/" [queryParams]="{ flag: active() === k.flag ? null : k.flag, q: q() || null }"
+         [attr.aria-current]="active() === k.flag ? 'true' : null">
+        {{ k.label }} <span class="chip-count">{{ counts()[k.flag] }}</span></a>
+    }
+  </div>
+</div>
+
+@if (cases.error()) {
+  <div class="state state-error" role="alert">
+    <h2>Can't load the cases</h2>
+    <p>Can't reach the server on :8080. Is the backend running? Start it with <code>./mvnw spring-boot:run</code>, then retry.</p>
+    <button type="button" class="btn" (click)="cases.reload()">Retry</button>
+  </div>
+} @else {
+  <p class="result-count" aria-live="polite">
+    @if (cases.hasValue()) {
+      Showing <strong class="tabular">{{ rows().length }}</strong> of {{ total() }} cases@if (activeLabel(); as l) {: {{ l }}}@if (q()) {, matching “{{ q() }}”}.
+    } @else { Analysing cases… }
+  </p>
+  <div class="table-wrap">
     <table class="cases">
+      <caption class="sr-only">Onboarding cases, highest risk first</caption>
       <thead>
         <tr>
           <th scope="col">Risk</th>
           <th scope="col">Employee</th>
-          <th scope="col">Project</th>
-          <th scope="col">Tracker status</th>
-          <th scope="col">AI-suggested readiness</th>
-          <th scope="col">Official (human)</th>
-          <th scope="col" class="num">Gaps</th>
-          <th scope="col" class="num">Conflicts</th>
-          <th scope="col" class="num">Actions</th>
+          <th scope="col">Needs attention because</th>
+          <th scope="col">Tracker says</th>
+          <th scope="col">AI suggests</th>
+          <th scope="col">Your decision</th>
         </tr>
       </thead>
       <tbody>
-        @for (c of rows(); track c.caseId) {
+        @if (!cases.hasValue()) {
+          @for (r of skeletonRows; track r) {
+            <tr aria-hidden="true">
+              <td><span class="skeleton skeleton-line" style="width: 64px"></span></td>
+              <td><span class="skeleton skeleton-line" style="width: 140px"></span><span class="skeleton skeleton-line" style="width: 100px"></span></td>
+              <td><span class="skeleton skeleton-line" style="width: 180px"></span></td>
+              <td><span class="skeleton skeleton-line" style="width: 110px"></span></td>
+              <td><span class="skeleton skeleton-line" style="width: 120px"></span></td>
+              <td><span class="skeleton skeleton-line" style="width: 90px"></span></td>
+            </tr>
+          }
+        }
+        @for (r of rows(); track r.c.caseId) {
+          @let c = r.c;
           <tr class="case-row" [attr.data-case]="c.caseId">
-            <td><span class="badge" [class]="'sev-' + c.risk">{{ c.risk }}</span></td>
-            <td>
-              <a class="case-link" [routerLink]="['/cases', c.caseId]">{{ c.employee }}</a>
-              <div class="sub">
-                {{ c.caseId }} · {{ c.movement }} ·
-                <span class="nowrap">start {{ c.startDate }}</span>
-              </div>
+            <td><span class="badge" [class]="'sev-' + c.risk">{{ c.risk === 'HIGH' ? 'High' : c.risk === 'MEDIUM' ? 'Medium' : 'Low' }}</span></td>
+            <td class="who">
+              <a class="row-link" [routerLink]="['/cases', c.caseId]">{{ c.employee }}</a>
+              <span class="meta"><span class="mono" translate="no">{{ c.caseId }}</span> {{ c.movement }}</span>
+              <span class="meta">@if (c.project) {{{ c.project }}, } @else {<span class="missing">No project</span>, }@if (c.manager) {{{ c.manager }}} @else {<span class="missing">no manager</span>}</span>
             </td>
             <td>
-              @if (c.project) { {{ c.project }} } @else { <span class="missing">missing</span> }
-              <div class="sub">
-                @if (c.manager) { {{ c.manager }} } @else { <span class="missing">manager missing</span> }
-              </div>
+              <span class="reasons">
+                @for (x of r.reasons; track x.text) { <span class="tag" [class]="'tag-' + x.tone">{{ x.text }}</span> }
+                @empty { <span class="meta">Nothing flagged</span> }
+              </span>
             </td>
             <td>
               {{ c.trackerStatus }}
-              <div class="sub">
-                <span class="nowrap">updated {{ c.lastUpdate }}</span>
-                @if (c.stale) { <span class="chip chip-stale">stale</span> }
-              </div>
+              <span class="meta block">Updated <time [attr.datetime]="c.lastUpdate">{{ c.lastUpdate | date: 'd MMM' }}</time></span>
             </td>
             <td>
-              <span class="level" [class.level-mismatch]="c.mismatch">{{ c.suggestedLevelLabel }}</span>
-              <div class="sub">
-                confidence {{ c.confidence }}
-                @if (c.mismatch) { <span class="chip chip-mismatch">differs from tracker</span> }
-              </div>
+              <span class="level">{{ c.suggestedLevelLabel }}</span>
+              <span class="meta block">{{ c.confidence === 'HIGH' ? 'High' : c.confidence === 'MEDIUM' ? 'Medium' : 'Low' }} confidence</span>
             </td>
             <td>
-              @if (c.officialLevel) { <strong>{{ store.level(c.officialLevel) }}</strong> } @else { <span class="sub">not decided</span> }
+              @if (r.official) { <span class="tag tag-ok">{{ r.official }}</span> } @else { <span class="meta">Not decided</span> }
             </td>
-            <td class="num">{{ c.findings }}</td>
-            <td class="num">{{ c.conflicts }}</td>
-            <td class="num">{{ c.actions }}</td>
           </tr>
-        } @empty {
-          <tr><td colspan="9" class="empty">No case matches these filters.</td></tr>
         }
       </tbody>
     </table>
-  }
+    @if (cases.hasValue() && !rows().length) {
+      <div class="state table-empty">
+        <h2>No case matches</h2>
+        <p>Nothing fits @if (activeLabel(); as l) {“{{ l }}”}@if (q()) { with “{{ q() }}”}. Clear the filters to see all {{ total() }} cases.</p>
+        <a class="btn btn-secondary" routerLink="/">Clear filters</a>
+      </div>
+    }
+  </div>
 }
