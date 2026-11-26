@@ -36,7 +36,7 @@
     @if (!cases.hasValue()) {
       @for (k of [1, 2, 3, 4]; track k) { <span class="skeleton row-skel" aria-hidden="true"></span> }
     } @else {
-      <ul class="rows" aria-live="polite">
+      <ul class="rows">
         @for (d of decideRows(); track d.c.caseId) {
           <li class="row-wrap" [class.leaving]="leaving().has(d.c.caseId)" [style.--i]="$index">
             <div class="row" [class.flash]="changedIds().has(d.c.caseId)">
