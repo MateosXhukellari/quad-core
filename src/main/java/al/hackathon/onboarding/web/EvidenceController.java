@@ -1,0 +1,34 @@
+package al.hackathon.onboarding.web;
+
+import al.hackathon.onboarding.domain.EvidenceItem;
+import al.hackathon.onboarding.pipeline.OnboardingPipeline;
+import java.util.NoSuchElementException;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Evidence side panel: {@code GET /api/cases/{id}/evidence/{evidenceId}?quote=} returns one evidence item of the case
+ * with its body split around the cited quote, so the UI highlights it without parsing or injecting HTML.
+ * Only evidence linked to the case is served; anything else is 404 (see {@link ApiExceptionHandler}).
+ */
+@RestController
+public class EvidenceController {
+
+    private final OnboardingPipeline pipeline;
+
+    public EvidenceController(OnboardingPipeline pipeline) {
+        this.pipeline = pipeline;
+    }
+
+    @GetMapping("/api/cases/{id}/evidence/{evidenceId}")
+    public EvidenceView evidence(@PathVariable String id, @PathVariable String evidenceId,
+                                 @RequestParam(required = false) String quote) {
+        EvidenceItem item = pipeline.analysis(id).evidence(evidenceId);
+        if (item == null) {
+            throw new NoSuchElementException("No evidence " + evidenceId + " for case " + id);
+        }
+        return EvidenceView.of(item, quote);
+    }
+}
