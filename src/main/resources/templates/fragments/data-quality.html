@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body>
+<!-- Data-quality banner (#32). Include anywhere: <div th:replace="~{fragments/data-quality :: banner}"></div> -->
+<div th:fragment="banner" class="dq-banner" role="status"
+     th:classappend="${dataQuality.clean()} ? 'dq-ok' : 'dq-warn'"
+     style="padding:.6rem 1rem;border-radius:6px;font-size:1rem;margin:.5rem 0;"
+     th:styleappend="${dataQuality.clean()} ? 'background:#e8f5e9;color:#1b5e20;border:1px solid #a5d6a7;' : 'background:#fff3e0;color:#7a3e00;border:1px solid #ffb74d;'">
+    <strong th:text="${dataQuality.clean()} ? 'Input data: OK' : 'Input data: ' + ${dataQuality.problemCount()} + ' problem(s)'">Input data</strong>
+    <span th:text="' — ' + ${dataQuality.casesLoaded()} + ' tracker rows, ' + ${dataQuality.evidenceLoaded()} + ' evidence items loaded.'"></span>
+    <a th:unless="${dataQuality.clean()}" th:href="@{/data-quality}">See details</a>
+</div>
+</body>
+</html>

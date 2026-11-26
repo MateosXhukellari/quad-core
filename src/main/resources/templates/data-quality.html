@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Data quality · Onboarding Readiness Copilot</title>
+    <style>
+        body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 18px; color: #111; background: #fff; margin: 2rem auto; max-width: 960px; padding: 0 1rem; line-height: 1.5; }
+        h1 { font-size: 1.6rem; margin-bottom: .25rem; }
+        .muted { color: #444; }
+        table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+        th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid #ddd; vertical-align: top; }
+        th { background: #f3f3f3; }
+        a { color: #0b4f9c; }
+    </style>
+</head>
+<body>
+<p><a th:href="@{/}">← Back</a></p>
+<h1>Input data quality</h1>
+<p class="muted">Problems the Ingestion Agent found in the input files: unparseable dates, unknown case references,
+    missing fields. Nothing is silently fixed or dropped. Deliberate business gaps such as a missing project or a stale status
+    are <em>findings</em> on each case page, not listed here.</p>
+
+<div th:replace="~{fragments/data-quality :: banner}"></div>
+
+<table th:unless="${report.clean()}">
+    <thead><tr><th>#</th><th>Problem</th></tr></thead>
+    <tbody>
+    <tr th:each="p, it : ${report.problems()}">
+        <td th:text="${it.count}">1</td>
+        <td th:text="${p}">problem</td>
+    </tr>
+    </tbody>
+</table>
+<p th:if="${report.clean()}">No malformed input: every tracker row and evidence file was parsed and linked to a case.</p>
+<p class="muted">JSON: <a th:href="@{/api/data-quality}">/api/data-quality</a></p>
+</body>
+</html>
