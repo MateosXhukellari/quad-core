@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { LucideCheck, LucideCopy, LucideGavel, LucideMail, LucidePresentation, LucidePrinter, LucideTriangleExclamationPoint } from '@lucide/angular';
@@ -8,7 +8,7 @@ import { Api, CaseSummary, LEVEL_WORD, NextAction, Overview } from '../../api';
 import { CaseStore, MetaStore, ToastStore, initials } from '../../meta.store';
 import { BANDS, ReadinessStepper, band } from '../../dashboard/readiness-stepper';
 import { LiveEvents, changedCases } from '../live';
-import { AgendaItem, Present } from './present';
+import { AgendaItem, AssignedAction, Present } from './present';
 
 type Group = 'blocked' | 'risk' | 'track' | 'ready';
 const GROUPS: { key: Group; label: string; hint: string }[] = [
@@ -55,6 +55,11 @@ export class Meeting {
   readonly since = input<string>();
   readonly group = input<string>();
   readonly feed = input<string>();
+  /** ?start=1 (Today's "Start meeting"): open the meeting flow as soon as the agenda is ready. */
+  readonly start = input<string>();
+
+  /** The meeting minutes (#100 Part 4), kept in this browser until Send to owners (#97) exists. */
+  protected readonly minutes = signal<Minutes>(loadMinutes());
 
   protected readonly loadedAt = signal<number | null>(null);
   /** Activity newer than the previous load gets the live highlight ('' on the first load: nothing is new). */
@@ -150,6 +155,14 @@ export class Meeting {
   });
 
   constructor() {
+    effect(() => localStorage.setItem(MINUTES_KEY, JSON.stringify(this.minutes())));
+    let started = false;
+    effect(() => {
+      if (!started && this.start() && this.agenda().length) {
+        started = true;
+        setTimeout(() => this.openPresent(0));
+      }
+    });
     this.live
       .on('case.updated', 'decision.recorded', 'input.created', 'input.acknowledged', 'open')
       .pipe(takeUntilDestroyed())
@@ -166,7 +179,58 @@ export class Meeting {
   }
 
   protected openPresent(i = 0): void {
+    this.minutes.update((m) => ({ ...m, ended: false, date: m.date || new Date().toISOString() }));
     this.present().open(i);
+  }
+
+  protected onDecided({ item, decision }: { item: AgendaItem; decision: { decidedLevel: string | null; reason: string; decidedBy: string } }): void {
+    const line = { caseId: item.c.caseId, employee: item.c.employee, level: this.store.level(decision.decidedLevel) || 'more info requested', reason: decision.reason, by: decision.decidedBy };
+    this.minutes.update((m) => ({ ...m, decisions: [...m.decisions.filter((d) => d.caseId !== line.caseId), line] }));
+  }
+
+  protected onAssigned(a: AssignedAction): void {
+    this.minutes.update((m) => ({ ...m, actions: [...m.actions, a] }));
+  }
+
+  protected onEnded(): void {
+    this.minutes.update((m) => ({ ...m, ended: true }));
+    setTimeout(() => document.getElementById('minutes')?.focus());
+  }
+
+  protected setMinutes(field: 'attendees' | 'questions', value: string): void {
+    this.minutes.update((m) => ({ ...m, [field]: value }));
+  }
+
+  protected clearMinutes(): void {
+    this.minutes.set(emptyMinutes());
+  }
+
+  protected minutesText(): string {
+    const m = this.minutes();
+    const fmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    return [
+      `Onboarding status meeting, ${m.date ? fmt.format(new Date(m.date)) : ''}`,
+      `Attendees: ${m.attendees.trim() || 'not recorded'}`,
+      '',
+      `Decisions (${m.decisions.length}):`,
+      ...m.decisions.map((d) => `- ${d.employee} (${d.caseId}): ${d.level}${d.reason ? `, because ${d.reason}` : ''} (by ${d.by})`),
+      '',
+      `Actions (${m.actions.length}):`,
+      ...m.actions.map((a) => `- ${a.owner} · ${a.what} (${a.employee}) · due ${a.due ? fmt.format(new Date(a.due)) : 'not set'}`),
+      '',
+      `Open questions: ${m.questions.trim() || 'none'}`,
+    ].join('\n');
+  }
+
+  protected copyMinutes(): void {
+    void this.toasts.copy(this.minutesText());
+  }
+
+  /** Prints only the minutes (meeting.css hides the rest under .print-minutes). */
+  protected printMinutes(): void {
+    document.documentElement.classList.add('print-minutes');
+    window.print();
+    document.documentElement.classList.remove('print-minutes');
   }
 
   protected print(): void {
@@ -198,5 +262,28 @@ export class Meeting {
     if (c.mismatch) parts.push('tracker differs from evidence');
     const head = c.risk === 'HIGH' ? 'High risk' : awaiting ? `Decide: AI suggests ${c.suggestedLevelLabel}` : 'Stale';
     return parts.length ? `${head}, ${parts.join('; ')}.` : `${head}. ${awaiting && c.risk === 'HIGH' ? `AI suggests ${c.suggestedLevelLabel}, no decision yet.` : ''}`.trim();
+  }
+}
+
+const MINUTES_KEY = 'copilot.meeting.minutes';
+
+interface Minutes {
+  date: string;
+  ended: boolean;
+  attendees: string;
+  questions: string;
+  decisions: { caseId: string; employee: string; level: string; reason: string; by: string }[];
+  actions: AssignedAction[];
+}
+
+function emptyMinutes(): Minutes {
+  return { date: '', ended: false, attendees: '', questions: '', decisions: [], actions: [] };
+}
+
+function loadMinutes(): Minutes {
+  try {
+    return { ...emptyMinutes(), ...JSON.parse(localStorage.getItem(MINUTES_KEY) ?? '{}') };
+  } catch {
+    return emptyMinutes();
   }
 }

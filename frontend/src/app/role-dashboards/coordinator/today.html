@@ -13,7 +13,7 @@
       }
     </p>
   </div>
-  <a class="btn btn-secondary" routerLink="/dashboard/coordinator/meeting">Start meeting</a>
+  <a class="btn btn-secondary" routerLink="/dashboard/coordinator/meeting" [queryParams]="{ start: 1 }">Start meeting</a>
 </div>
 
 @if (cases.error()) {

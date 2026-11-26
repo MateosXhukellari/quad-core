@@ -5,10 +5,47 @@
   </div>
   <div class="head-actions">
     <button type="button" class="btn btn-secondary" (click)="print()"><svg lucidePrinter [size]="18" aria-hidden="true"></svg> Print summary</button>
-    <button type="button" class="btn" (click)="openPresent()">
-      <svg lucidePresentation [size]="18" aria-hidden="true"></svg> Present agenda</button>
+    <button type="button" class="btn" (click)="openPresent()" [disabled]="!agenda().length">
+      <svg lucidePresentation [size]="18" aria-hidden="true"></svg> Start meeting</button>
   </div>
 </div>
+
+@if (minutes().ended || minutes().decisions.length || minutes().actions.length) {
+  <section id="minutes" class="card minutes" aria-labelledby="minutes-h" tabindex="-1">
+    <header class="minutes-head">
+      <h2 id="minutes-h">Minutes @if (minutes().date) {<span class="meta">· <time [attr.datetime]="minutes().date">{{ minutes().date | date: 'd MMM y, HH:mm' }}</time></span>}</h2>
+      <div class="head-actions">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="copyMinutes()"><svg lucideCopy [size]="16" aria-hidden="true"></svg> Copy as text</button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="printMinutes()"><svg lucidePrinter [size]="16" aria-hidden="true"></svg> Print / PDF</button>
+        <button type="button" class="btn btn-quiet btn-sm" (click)="clearMinutes()">Clear minutes</button>
+      </div>
+    </header>
+    <label class="minutes-field">Attendees
+      <input name="attendees" autocomplete="off" placeholder="e.g. Coordinator, Technical Lead, HR…" [value]="minutes().attendees" (input)="setMinutes('attendees', $any($event.target).value)"></label>
+    <div class="minutes-cols">
+      <div>
+        <h3>Decisions made <span class="meta">({{ minutes().decisions.length }})</span></h3>
+        <ul class="minutes-list">
+          @for (d of minutes().decisions; track d.caseId) {
+            <li><strong>{{ d.employee }}</strong> <span class="mono meta" translate="no">{{ d.caseId }}</span>: {{ d.level }}
+              @if (d.reason) {<span class="meta">, “{{ d.reason }}”</span>}<span class="meta"> · by {{ d.by }}</span></li>
+          } @empty { <li class="meta">No decisions recorded in this meeting.</li> }
+        </ul>
+      </div>
+      <div>
+        <h3>Actions assigned <span class="meta">({{ minutes().actions.length }})</span></h3>
+        <ul class="minutes-list">
+          @for (a of minutes().actions; track $index) {
+            <li><strong>{{ a.owner }}</strong> · {{ a.what }} <span class="meta">({{ a.employee }}) · due {{ a.due ? (a.due | date: 'd MMM') : 'not set' }}</span></li>
+          } @empty { <li class="meta">No actions assigned in this meeting.</li> }
+        </ul>
+        <p class="meta">Send to owners needs follow-ups (#97); until then, copy the minutes into an email.</p>
+      </div>
+    </div>
+    <label class="minutes-field">Open questions
+      <textarea name="questions" rows="2" [value]="minutes().questions" (input)="setMinutes('questions', $any($event.target).value)"></textarea></label>
+  </section>
+}
 
 <form class="since-bar" (submit)="$event.preventDefault()">
   <label for="since">Changes since</label>
@@ -208,4 +245,4 @@
   </div>
 }
 
-<app-present [items]="agenda()" />
+<app-present [items]="agenda()" (decided)="onDecided($event)" (assigned)="onAssigned($event)" (ended)="onEnded()" />

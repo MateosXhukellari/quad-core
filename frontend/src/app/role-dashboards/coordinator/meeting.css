@@ -71,3 +71,15 @@
   .card { break-inside: avoid; }
   .table-scroll { overflow: visible; }
 }
+
+/* minutes (#100 Part 4) */
+.minutes { margin-bottom: var(--s-5); display: grid; gap: var(--s-3); }
+.minutes:focus { outline: none; }
+.minutes:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.minutes-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.minutes-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--s-4); }
+.minutes h3 { font-size: var(--t-md); margin-bottom: var(--s-1); }
+.minutes-list { margin: 0; padding-left: var(--s-4); display: grid; gap: var(--s-1); font-size: var(--t-sm); }
+.minutes-field { display: grid; gap: var(--s-1); font-size: var(--t-sm); font-weight: 500; }
+.minutes-field input, .minutes-field textarea { min-height: 44px; padding: var(--s-2) var(--s-3); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); font-weight: 400; }
+@media print { :host-context(.print-minutes) > :not(#minutes) { display: none !important; } }
