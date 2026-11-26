@@ -1,5 +1,9 @@
 package al.hackathon.onboarding.web;
 
+import al.hackathon.onboarding.domain.CaseAnalysis;
+import al.hackathon.onboarding.live.LiveEvents;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import al.hackathon.onboarding.security.CurrentUser;
 import org.springframework.security.access.prepost.PreAuthorize;
 import al.hackathon.onboarding.domain.CoordinatorDecision;
@@ -34,11 +38,13 @@ public class DecisionController {
     private final OnboardingPipeline pipeline;
     private final ReviewService review;
     private final CurrentUser current;
+    private final LiveEvents events;
 
-    public DecisionController(OnboardingPipeline pipeline, ReviewService review, CurrentUser current) {
+    public DecisionController(OnboardingPipeline pipeline, ReviewService review, CurrentUser current, LiveEvents events) {
         this.pipeline = pipeline;
         this.review = review;
         this.current = current;
+        this.events = events;
     }
 
     @PostMapping
@@ -48,7 +54,17 @@ public class DecisionController {
         // "decided by" is the authenticated user + role, never a name typed into the request
         DecisionRequest signed = new DecisionRequest(request.type(), request.overrideLevel(), request.reason(),
                 current.require().auditName());
-        return review.decide(pipeline.analysis(id), signed);
+        CaseAnalysis analysis = pipeline.analysis(id);
+        CoordinatorDecision decision = review.decide(analysis, signed);
+        // #61: tell every dashboard that may see this case
+        Map<String, Object> recorded = new LinkedHashMap<>();
+        recorded.put("type", decision.decisionType().name());
+        recorded.put("decidedLevel", decision.decidedLevel() == null ? null : decision.decidedLevel().name());
+        recorded.put("decidedBy", decision.decidedBy());
+        events.publish(LiveEvents.DECISION_RECORDED, analysis.caseId(), recorded);
+        events.publish(LiveEvents.CASE_UPDATED, analysis.caseId(), Map.of("risk", analysis.risk().name(),
+                "suggestedLevel", analysis.readiness().suggestedLevel().name(), "reason", "decision"));
+        return decision;
     }
 
     @GetMapping

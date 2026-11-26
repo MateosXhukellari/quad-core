@@ -18,6 +18,7 @@ import al.hackathon.onboarding.domain.NextAction;
 import al.hackathon.onboarding.domain.ReadinessAssessment;
 import al.hackathon.onboarding.domain.Severity;
 import al.hackathon.onboarding.input.CaseInputService;
+import al.hackathon.onboarding.inputs.RoleInputStore;
 import al.hackathon.onboarding.extraction.EvidenceExtractionAgent;
 import al.hackathon.onboarding.ingestion.IngestionAgent;
 import al.hackathon.onboarding.planning.DraftWriter;
@@ -70,13 +71,14 @@ public class OnboardingPipeline {
     private final AppProperties props;
     private final OnboardingConfig config;
     private final CaseInputService inputs;
+    private final RoleInputStore roleInputs;
     private final Map<String, CaseAnalysis> cache = new ConcurrentHashMap<>();
 
     public OnboardingPipeline(IngestionAgent ingestion, EvidenceExtractionAgent extractor, GapDetector gaps,
                               ChecklistEvaluator checklist, ConflictResolver resolver, ConflictExplainer explainer,
                               ReadinessAgent readiness, NextActionPlanner planner, DraftWriter drafts, TraceRecorder traces,
                               AiModeService ai, ReviewService review, AppProperties props, OnboardingConfig config,
-                              CaseInputService inputs) {
+                              CaseInputService inputs, RoleInputStore roleInputs) {
         this.ingestion = ingestion;
         this.extractor = extractor;
         this.gaps = gaps;
@@ -92,6 +94,7 @@ public class OnboardingPipeline {
         this.props = props;
         this.config = config;
         this.inputs = inputs;
+        this.roleInputs = roleInputs;
     }
 
     /**
@@ -119,6 +122,19 @@ public class OnboardingPipeline {
         traces.clear(caseId);
         cache.remove(caseId);
         CaseAnalysis a = analysis(employee.caseId());
+        review.log(actor, caseId, "REANALYZED", summary(a));
+        return a;
+    }
+
+    /**
+     * #60: re-runs one case after a stakeholder input. Unlike {@link #reanalyze} it keeps the cached LLM extractions of the
+     * unchanged file evidence; the new input carries its own deterministic fact.
+     */
+    public CaseAnalysis refresh(String caseId, String actor) {
+        employee(caseId);
+        traces.clear(caseId);
+        cache.remove(caseId);
+        CaseAnalysis a = analysis(caseId);
         review.log(actor, caseId, "REANALYZED", summary(a));
         return a;
     }
@@ -153,10 +169,13 @@ public class OnboardingPipeline {
         EmployeeCase employee = employee(caseId);
         // 1. Ingestion (files) + what people added in the app (#24: TL validations, Line Manager notes)
         List<EvidenceItem> files = ingestion.evidenceFor(caseId);
-        List<EvidenceItem> evidence = java.util.stream.Stream.concat(files.stream(), inputs.evidenceFor(caseId).stream()).toList();
-        // 2. Evidence Extractor (files only; a TL validation is already a structured claim)
-        List<Fact> facts = java.util.stream.Stream.concat(extractor.extract(employee, files).stream(),
-                inputs.factsFor(caseId).stream()).toList();
+        //    + stakeholder inputs from the role dashboards (#60)
+        RoleInputStore.CaseInputs roleIn = roleInputs.forCase(employee);
+        List<EvidenceItem> evidence = java.util.stream.Stream.of(files, inputs.evidenceFor(caseId), roleIn.evidence())
+                .flatMap(List::stream).toList();
+        // 2. Evidence Extractor (files only; app inputs are already structured claims)
+        List<Fact> facts = java.util.stream.Stream.of(extractor.extract(employee, files), inputs.factsFor(caseId), roleIn.facts())
+                .flatMap(List::stream).toList();
         CaseContext ctx = CaseContext.of(employee, evidence, facts, props, config);
         // 3. Gap Detector (+ checklist coverage)
         List<Finding> findings = gaps.detect(ctx);

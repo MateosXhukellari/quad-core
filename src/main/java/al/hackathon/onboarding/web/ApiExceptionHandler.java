@@ -22,6 +22,12 @@ public class ApiExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
     }
 
+    /** #60: input type not allowed for the role, or invalid payload. */
+    @ExceptionHandler(al.hackathon.onboarding.inputs.InvalidInputException.class)
+    ProblemDetail invalidInput(al.hackathon.onboarding.inputs.InvalidInputException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
     @ExceptionHandler(HumanReview.InvalidDecisionException.class)
     ProblemDetail invalidDecision(HumanReview.InvalidDecisionException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
