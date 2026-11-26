@@ -149,6 +149,11 @@ a, button, input, select, textarea, summary { touch-action: manipulation; }
 }
 .side-nav a:hover { background: var(--nav-hover); color: var(--nav-ink); }
 .side-nav a.active { background: var(--nav-active); color: var(--nav-ink); }
+.nav-count {
+  margin-left: auto; min-width: 22px; padding: 0 6px; border-radius: 999px; background: var(--nav-ink); color: var(--nav-bg);
+  font-family: var(--font-mono); font-size: var(--t-xs); font-weight: 600; line-height: 20px; text-align: center;
+}
+.nav-count + .nav-dot { margin-left: var(--s-2); }
 .nav-dot { margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: transparent; }
 .side-nav a.active .nav-dot { background: var(--nav-ink); }
 .sidebar-foot { margin-top: auto; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-3); padding: var(--s-4) var(--s-1) 0; border-top: 1px solid var(--nav-active); }

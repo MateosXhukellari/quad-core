@@ -1,7 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { catchError, of } from 'rxjs';
-import { Api, CaseSummary, DataQuality, Me, Meta } from './api';
+import { catchError, forkJoin, map, of } from 'rxjs';
+import { Api, AuditEvent, CaseSummary, CoordinatorDecision, DataQuality, Me, Meta } from './api';
+import { LiveEvents } from './session';
 
 /** Loaded once: AI mode, as-of date, data-quality report and the server's display labels for enum values. */
 @Injectable({ providedIn: 'root' })
@@ -106,7 +107,7 @@ export class ToastStore {
 }
 
 /**
- * The case list, shared by the dashboard and the header's attention bell (one request, not two). Reload it after
+ * The case list, shared by the pages and the header's decide count (one request, not two). Reload it after
  * anything that changes a row: a decision or a re-analysis.
  */
 @Injectable({ providedIn: 'root' })
@@ -114,12 +115,6 @@ export class CaseStore {
   private readonly api = inject(Api);
   readonly cases = rxResource({ stream: () => this.api.cases() });
   readonly list = computed<CaseSummary[]>(() => (this.cases.hasValue() ? this.cases.value() : []));
-  /** High-risk cases still waiting for the coordinator's decision: what the bell counts. */
-  readonly attention = computed(() =>
-    this.list()
-      .filter((c) => c.risk === 'HIGH' && !c.officialLevel)
-      .map((c) => ({ ...c, initials: initials(c.employee) })),
-  );
 }
 
 /** "Leo Marin" → "LM": the initials avatar (the demo has no photos). */
@@ -130,4 +125,78 @@ export function initials(name: string): string {
     .slice(0, 2)
     .map((w) => w[0].toUpperCase())
     .join('');
+}
+
+/** Audit events that bring new information to a case: stakeholder inputs, TL validations, line-manager notes. */
+export const isNewInfo = (e: AuditEvent): boolean =>
+  e.eventType === 'TECH_VALIDATION' || e.eventType === 'BLOCKER_NOTE' || (e.eventType.startsWith('INPUT_') && e.eventType !== 'INPUT_ACKNOWLEDGED');
+
+/**
+ * #100 Part 3: does this case need the coordinator's decision, and why (plain words)? null = no.
+ * (a) no decision and (AI ≠ tracker or open conflicts); (b) the AI level moved since the decision;
+ * (c) new inputs, validations or notes arrived after the decision.
+ */
+export function decideWhy(c: CaseSummary, official: CoordinatorDecision | null, audit: AuditEvent[], level: (code: string) => string): string | null {
+  if (!official) {
+    const why = [];
+    if (c.mismatch) {
+      why.push(c.suggestedLevel === 'CANNOT_ASSESS' ? `Tracker says ${c.trackerStatus}, but data is missing to confirm it` : `AI says ${c.suggestedLevelLabel}, tracker says ${c.trackerStatus}`);
+    }
+    if (c.conflicts) why.push(c.conflicts === 1 ? '1 conflicting update to settle' : `${c.conflicts} conflicting updates to settle`);
+    return why.length ? why.join(' · ') : null;
+  }
+  if (official.aiSuggestedLevel !== c.suggestedLevel) {
+    return `AI now says ${c.suggestedLevelLabel}; you decided when it said ${level(official.aiSuggestedLevel)}`;
+  }
+  const after = audit.filter((e) => e.caseId === c.caseId && isNewInfo(e) && Date.parse(e.at) > Date.parse(official.decidedAt));
+  if (!after.length) return null;
+  return after.some((e) => e.eventType === 'TECH_VALIDATION' || e.eventType === 'INPUT_READINESS_VALIDATED')
+    ? 'TL validated after your decision'
+    : `${after.length} new ${after.length === 1 ? 'input' : 'inputs'} after your decision`;
+}
+
+/**
+ * The cases where a decision matters (#100 Part 3), for the Today page, the bell and the sidebar badge.
+ * shortcut: computed client-side from /api/cases, /api/audit and each decided case's /decisions; switch to
+ * /api/today.decide (#99) when it lands (same rules).
+ */
+@Injectable({ providedIn: 'root' })
+export class DecideStore {
+  private readonly api = inject(Api);
+  private readonly meta = inject(MetaStore);
+  private readonly cases = inject(CaseStore);
+  readonly enabled = computed(() => this.meta.can('decisions:write') && this.meta.can('audit:read'));
+  readonly audit = rxResource({ params: () => this.enabled() || undefined, stream: () => this.api.audit() });
+  /** Re-fetched only when a decided case or its level changes. */
+  private readonly decidedKey = computed(() =>
+    this.enabled() ? this.cases.list().filter((c) => c.officialLevel).map((c) => `${c.caseId}:${c.officialLevel}`).join(',') : undefined,
+  );
+  readonly officials = rxResource({
+    params: () => this.decidedKey(),
+    stream: ({ params }) => {
+      const ids = params ? params.split(',').map((k) => k.split(':')[0]) : [];
+      return ids.length
+        ? forkJoin(Object.fromEntries(ids.map((id) => [id, this.api.decisions(id).pipe(map((d) => d.official))])))
+        : of({} as Record<string, CoordinatorDecision | null>);
+    },
+  });
+  readonly list = computed(() => {
+    const officials = this.officials.value() ?? {};
+    const audit = this.audit.value() ?? [];
+    return this.cases.list().flatMap((c) => {
+      const why = decideWhy(c, officials[c.caseId] ?? null, audit, (l) => this.meta.level(l));
+      return why ? [{ c, why, official: officials[c.caseId] ?? null }] : [];
+    });
+  });
+
+  constructor() {
+    // the case list itself is refreshed by the page that shows it (Today, Cases); only the audit trail is ours
+    inject(LiveEvents).on('case.updated', 'decision.recorded', 'input.created').subscribe(() => this.enabled() && this.audit.reload());
+  }
+
+  reload(): void {
+    if (!this.enabled()) return;
+    this.cases.cases.reload();
+    this.audit.reload();
+  }
 }
