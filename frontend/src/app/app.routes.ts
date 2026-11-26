@@ -22,7 +22,6 @@ export const routes: Routes = [
     title: 'Status meeting · Onboarding Readiness Copilot',
   },
   ...([
-    ['tech-lead', 'TECH_LEAD', 'Technical Lead dashboard'],
     ['line-manager', 'LINE_MANAGER', 'Line Manager dashboard'],
     ['hr', 'HR', 'HR dashboard'],
     ['employee', 'EMPLOYEE', 'My onboarding'],
@@ -33,6 +32,12 @@ export const routes: Routes = [
     loadComponent: () => import('./role-dashboards/role-dashboard').then((m) => m.RoleDashboard),
     title: `${title} · Onboarding Readiness Copilot`,
   })),
+  {
+    path: 'dashboard/tech-lead',
+    canActivate: [roleGuard('TECH_LEAD')],
+    loadComponent: () => import('./role-dashboards/tech-lead/tech-lead').then((m) => m.TechLead),
+    title: 'Technical validation · Onboarding Readiness Copilot',
+  },
   {
     path: 'dashboard/management',
     canActivate: [roleGuard('MANAGEMENT')],

@@ -1,0 +1,123 @@
+<div class="page-head">
+  <div>
+    <h1>Technical validation</h1>
+    <p>Validate technical readiness from the evidence. Your validation outranks other claims on technical readiness; the coordinator still makes the official decision.</p>
+  </div>
+  <app-live-badge />
+</div>
+
+@if (analyses.error() || listError()) {
+  <div class="state state-error" role="alert">
+    <h2>Can't load the cases to validate</h2>
+    <p>Can't reach the server on :8080. Is the backend running? Start it, then retry.</p>
+    <button type="button" class="btn" (click)="retry()">Retry</button>
+  </div>
+} @else if (!analyses.hasValue()) {
+  <div class="tl-layout" aria-hidden="true">
+    <div><span class="skeleton skeleton-block"></span><span class="skeleton skeleton-block"></span></div>
+    <span class="skeleton skeleton-block tall"></span>
+  </div>
+  <p class="sr-only" role="status">Loading the cases to validate…</p>
+} @else {
+  <div class="tl-layout">
+    <section class="queue" aria-labelledby="q-h">
+      <h2 id="q-h">Needs you now <span class="count">{{ queue().length }}</span></h2>
+      <p class="meta">Waiting on your validation (checklist C09) or with conflicting claims on technical readiness. Oldest start first.</p>
+      <ul class="q-list">
+        @for (r of queue(); track r.id) {
+          <li [class.flash]="changed().has(r.id)">
+            <a class="q-item" [routerLink]="[]" [queryParams]="{ case: r.id }" [attr.aria-current]="selected()?.id === r.id ? 'true' : null">
+              <span class="q-name">{{ r.a.employee.name }}</span>
+              <span class="meta">{{ r.a.employee.project ?? 'No project' }}, started {{ r.a.employee.startDate | date: 'd MMM' }}</span>
+              <span class="q-tags">
+                <span class="tag tag-accent">AI suggests {{ store.level(r.a.readiness.suggestedLevel) }}</span>
+                @if (r.conflict) { <span class="tag tag-warn">Conflicting claims</span> }
+              </span>
+            </a>
+          </li>
+        } @empty {
+          <li class="meta empty">Nothing waits for you: every case at Supported Execution or above is validated and no technical claims conflict.</li>
+        }
+      </ul>
+
+      @if (mine().length) {
+        <h2 class="sub-h">My recent validations</h2>
+        <ul class="q-list">
+          @for (r of mine(); track r.id) {
+            <li class="mine"><a [routerLink]="[]" [queryParams]="{ case: r.id }">{{ r.a.employee.name }}</a>
+              @if (r.lastValidation; as v) { <span class="meta block">{{ v.title }}, {{ v.date | date: 'd MMM' }}</span> }
+              <span class="meta block">@if (r.official) {Coordinator decided: <strong>{{ store.level(r.official) }}</strong>} @else {Awaiting the coordinator's decision}</span></li>
+          }
+        </ul>
+      }
+
+      @if (later().length) {
+        <h2 class="sub-h">Not ready for validation yet</h2>
+        <ul class="later">
+          @for (r of later(); track r.id) {
+            <li><a [routerLink]="[]" [queryParams]="{ case: r.id }">{{ r.a.employee.name }}</a> <span class="meta">{{ store.level(r.a.readiness.suggestedLevel) }}</span></li>
+          }
+        </ul>
+      }
+    </section>
+
+    @if (selected(); as s) {
+      <section class="card detail" aria-labelledby="d-h" [class.flash]="changed().has(s.id)">
+        <div class="d-head">
+          <div>
+            <h2 id="d-h">{{ s.a.employee.name }}</h2>
+            <p class="meta"><span class="mono" translate="no">{{ s.id }}</span>, {{ s.a.employee.project ?? 'no project' }}, {{ store.movement(s.a.employee.movement) }}</p>
+          </div>
+          <a class="btn btn-secondary btn-sm" [routerLink]="['/cases', s.id]">Open the full case</a>
+        </div>
+
+        <div class="level">
+          <app-readiness-stepper [level]="s.a.readiness.suggestedLevel" [official]="s.official" [cap]="s.caps[0] ?? null" />
+          <p class="basis">{{ s.a.readiness.basis }}</p>
+          @if (!s.validated) {
+            <p class="cap"><strong>Capped until you validate:</strong> no technical-owner validation yet (checklist C09), so the case can reach at most Ready with Support.</p>
+          } @else {
+            <p class="ok">Technical-owner validation recorded (checklist C09 confirmed).</p>
+          }
+          @for (c of s.caps; track c) { <p class="meta">Rule: {{ c }}</p> }
+        </div>
+
+        @if (s.conflict; as k) {
+          <h3>Claims on technical readiness</h3>
+          <ul class="claims">
+            @for (x of s.claims; track x.claim.evidenceId + x.verdict) {
+              <li class="claim" [class.wins]="x.verdict === 'Wins'">
+                <p class="claim-top"><strong>{{ store.role(x.claim.source) }}</strong>
+                  <span class="tag" [class.tag-ok]="x.verdict === 'Wins'" [class.tag-info]="x.verdict === 'Agrees'" [class.tag-warn]="x.verdict === 'Overruled'">{{ x.verdict }}</span></p>
+                <p class="claim-level">{{ store.level(x.claim.level) }}</p>
+                <blockquote>“{{ x.claim.quote }}”</blockquote>
+                <p class="meta"><a class="ev-chip" [routerLink]="['/cases', s.id]" [queryParams]="{ ev: x.claim.evidenceId, quote: x.claim.quote }"
+                  [attr.aria-label]="'Open evidence ' + x.claim.evidenceId">{{ x.claim.evidenceId }}</a>
+                  {{ x.claim.date | date: 'd MMM' }}, authority {{ x.claim.weight }}</p>
+              </li>
+            }
+          </ul>
+          <p class="meta">Rule applied: {{ k.ruleApplied }}</p>
+          @if (k.note) { <p class="note" role="note"><strong>Before you validate:</strong> {{ k.note }}</p> }
+        }
+
+        <h3>KT and execution evidence</h3>
+        <ul class="kt">
+          @for (k of s.kt; track k.itemId) {
+            <li><span class="tag" [class.tag-ok]="k.status === 'CONFIRMED'" [class.tag-bad]="k.status === 'MISSING'">{{ k.status === 'CONFIRMED' ? 'Confirmed' : k.status === 'MISSING' ? 'Missing' : 'Unknown' }}</span>
+              <span>{{ k.label }}
+                @for (e of k.evidenceIds; track e) { <a class="ev-chip" [routerLink]="['/cases', s.id]" [queryParams]="{ ev: e }" [attr.aria-label]="'Open evidence ' + e">{{ e }}</a> }
+                @if (k.note) { <span class="meta block">{{ k.note }}</span> }</span></li>
+          } @empty { <li class="meta">No KT or execution items on the checklist.</li> }
+        </ul>
+
+        <app-role-input [caseId]="s.id" [employee]="s.a.employee.name" (changed)="validated($event)" />
+      </section>
+    } @else {
+      <div class="state">
+        <h2>Pick a case</h2>
+        <p>Choose a case on the left to see the claims and evidence, then record your validation.</p>
+      </div>
+    }
+  </div>
+}
