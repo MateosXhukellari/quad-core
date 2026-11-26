@@ -191,6 +191,7 @@ export class DecideStore {
     const officials = this.officials.value() ?? {};
     const audit = this.audit.value() ?? [];
     return this.cases.list().flatMap((c) => {
+      if (c.officialLevel && !(c.caseId in officials)) return []; // decided; its record is still loading
       const why = decideWhy(c, officials[c.caseId] ?? null, audit, (l) => this.meta.level(l));
       return why ? [{ c, why, official: officials[c.caseId] ?? null }] : [];
     });
