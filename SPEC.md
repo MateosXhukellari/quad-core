@@ -81,7 +81,7 @@ flowchart LR
         A3 --> A6[6 Next-Action Planner]
         A4 --> A6
         R[7 Human Review<br/>ReviewService]
-        DB[(H2<br/>decisions · audit)]
+        DB[(H2 / PostgreSQL<br/>decisions · audit)]
         CFG[[data/config/*.json<br/>authority · owners · checklist · levels]]
     end
     LLM((Claude<br/>LIVE mode only))
@@ -97,7 +97,7 @@ flowchart LR
     A3 & A4 & A5 & A6 --- CFG
 ```
 
-Java 25, Spring Boot 4.2, Spring AI 2.1 (Anthropic), H2 + JPA, Angular 22. Maven builds the Angular app into the jar
+Java 25, Spring Boot 4.2, Spring AI 2.1 (Anthropic), JPA with Flyway migrations on H2 (default) or PostgreSQL (profile `postgres`), Angular 22. Maven builds the Angular app into the jar
 (`frontend-maven-plugin`), so `./mvnw spring-boot:run` serves the UI and the API on one port and needs only JDK 25.
 
 ### 3.2 Orchestration (agent 8)
@@ -249,7 +249,7 @@ classDiagram
 | `Severity` · `Confidence` | `LOW`, `MEDIUM`, `HIGH` |
 | `DecisionType` | `ACCEPT`, `OVERRIDE`, `REQUEST_INFO` |
 
-Only `CoordinatorDecision` and `AuditEvent` are persisted (H2). Everything else is recomputed from the input files and
+Only `CoordinatorDecision` and `AuditEvent` are persisted: embedded H2 by default, PostgreSQL with the `postgres` profile (`docker-compose.yml`). The schema is owned by Flyway (`db/migration/V1__decisions_and_audit.sql`, portable SQL for both databases) and Hibernate only validates it, so every schema change is a reviewed, versioned migration. Everything else is recomputed from the input files and
 cached in memory.
 
 ---
