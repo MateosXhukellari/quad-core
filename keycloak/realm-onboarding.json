@@ -1,0 +1,302 @@
+{
+  "realm": "onboarding",
+  "enabled": true,
+  "displayName": "Onboarding Readiness Copilot",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": false,
+  "duplicateEmailsAllowed": false,
+  "verifyEmail": false,
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 3600,
+  "ssoSessionMaxLifespan": 36000,
+  "roles": {
+    "realm": [
+      {
+        "name": "EMPLOYEE",
+        "description": "Employee: sees only their own case (case_id)"
+      },
+      {
+        "name": "HR",
+        "description": "HR: case header, start / movement information, checklist items 1-3"
+      },
+      {
+        "name": "PMO_COORDINATOR",
+        "description": "PMO / KT Coordinator: all cases; the final human decision (Accept / Override / Request info)"
+      },
+      {
+        "name": "TECH_LEAD",
+        "description": "Technical Lead: all cases; records the technical validation of readiness"
+      },
+      {
+        "name": "LINE_MANAGER",
+        "description": "Line Manager: all cases read-only; adds notes on practical blockers"
+      },
+      {
+        "name": "MANAGEMENT",
+        "description": "Management: dashboard and risk overview, read-only"
+      }
+    ]
+  },
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"Username\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"Email\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"firstName\",\"displayName\":\"First name\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"lastName\",\"displayName\":\"Last name\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"case_id\",\"displayName\":\"Onboarding case id (employees only)\",\"validations\":{\"pattern\":{\"pattern\":\"^ONB-[0-9]{3}$\",\"error-message\":\"Use a case id such as ONB-002\"}},\"permissions\":{\"view\":[\"admin\"],\"edit\":[\"admin\"]},\"multivalued\":false}],\"groups\":[{\"name\":\"user-metadata\",\"displayHeader\":\"User metadata\",\"displayDescription\":\"Attributes, which refer to user metadata\"}]}"
+          ]
+        }
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "onboarding-copilot",
+      "name": "Onboarding Readiness Copilot",
+      "description": "The Spring Boot app (OIDC login, confidential).",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:8080/login/oauth2/code/keycloak"
+      ],
+      "webOrigins": [
+        "http://localhost:8080"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:8080/",
+        "pkce.code.challenge.method": "S256"
+      },
+      "fullScopeAllowed": true,
+      "protocolMappers": [
+        {
+          "name": "realm roles → roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "case_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "user.attribute": "case_id",
+            "claim.name": "case_id",
+            "jsonType.label": "String",
+            "multivalued": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "onboarding-ci",
+      "name": "CI smoke test only",
+      "description": "Public client with direct access grants, used ONLY by the CI smoke test to fetch tokens. Would not exist in production.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [],
+      "webOrigins": [],
+      "fullScopeAllowed": true,
+      "protocolMappers": [
+        {
+          "name": "realm roles → roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "multivalued": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "case_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "user.attribute": "case_id",
+            "claim.name": "case_id",
+            "jsonType.label": "String",
+            "multivalued": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "coordinator",
+      "enabled": true,
+      "firstName": "PMO",
+      "lastName": "Coordinator",
+      "email": "coordinator@onboarding.example",
+      "emailVerified": true,
+      "realmRoles": [
+        "PMO_COORDINATOR"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "techlead",
+      "enabled": true,
+      "firstName": "Technical",
+      "lastName": "Lead",
+      "email": "techlead@onboarding.example",
+      "emailVerified": true,
+      "realmRoles": [
+        "TECH_LEAD"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "linemanager",
+      "enabled": true,
+      "firstName": "Line",
+      "lastName": "Manager",
+      "email": "linemanager@onboarding.example",
+      "emailVerified": true,
+      "realmRoles": [
+        "LINE_MANAGER"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "hr",
+      "enabled": true,
+      "firstName": "HR",
+      "lastName": "Partner",
+      "email": "hr@onboarding.example",
+      "emailVerified": true,
+      "realmRoles": [
+        "HR"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "management",
+      "enabled": true,
+      "firstName": "Management",
+      "lastName": "Viewer",
+      "email": "management@onboarding.example",
+      "emailVerified": true,
+      "realmRoles": [
+        "MANAGEMENT"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "leo.marin",
+      "enabled": true,
+      "firstName": "Leo",
+      "lastName": "Marin",
+      "email": "leo.marin@onboarding.example",
+      "emailVerified": true,
+      "realmRoles": [
+        "EMPLOYEE"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "attributes": {
+        "case_id": [
+          "ONB-002"
+        ]
+      }
+    },
+    {
+      "username": "eva.stone",
+      "enabled": true,
+      "firstName": "Eva",
+      "lastName": "Stone",
+      "email": "eva.stone@onboarding.example",
+      "emailVerified": true,
+      "realmRoles": [
+        "EMPLOYEE"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "attributes": {
+        "case_id": [
+          "ONB-005"
+        ]
+      }
+    }
+  ]
+}

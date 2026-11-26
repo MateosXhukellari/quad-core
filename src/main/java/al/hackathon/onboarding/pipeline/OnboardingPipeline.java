@@ -17,6 +17,7 @@ import al.hackathon.onboarding.domain.FindingType;
 import al.hackathon.onboarding.domain.NextAction;
 import al.hackathon.onboarding.domain.ReadinessAssessment;
 import al.hackathon.onboarding.domain.Severity;
+import al.hackathon.onboarding.input.CaseInputService;
 import al.hackathon.onboarding.extraction.EvidenceExtractionAgent;
 import al.hackathon.onboarding.ingestion.IngestionAgent;
 import al.hackathon.onboarding.planning.DraftWriter;
@@ -68,12 +69,14 @@ public class OnboardingPipeline {
     private final ReviewService review;
     private final AppProperties props;
     private final OnboardingConfig config;
+    private final CaseInputService inputs;
     private final Map<String, CaseAnalysis> cache = new ConcurrentHashMap<>();
 
     public OnboardingPipeline(IngestionAgent ingestion, EvidenceExtractionAgent extractor, GapDetector gaps,
                               ChecklistEvaluator checklist, ConflictResolver resolver, ConflictExplainer explainer,
                               ReadinessAgent readiness, NextActionPlanner planner, DraftWriter drafts, TraceRecorder traces,
-                              AiModeService ai, ReviewService review, AppProperties props, OnboardingConfig config) {
+                              AiModeService ai, ReviewService review, AppProperties props, OnboardingConfig config,
+                              CaseInputService inputs) {
         this.ingestion = ingestion;
         this.extractor = extractor;
         this.gaps = gaps;
@@ -88,6 +91,7 @@ public class OnboardingPipeline {
         this.review = review;
         this.props = props;
         this.config = config;
+        this.inputs = inputs;
     }
 
     /**
@@ -147,10 +151,12 @@ public class OnboardingPipeline {
     private CaseAnalysis run(String caseId) {
         long start = System.currentTimeMillis();
         EmployeeCase employee = employee(caseId);
-        // 1. Ingestion
-        List<EvidenceItem> evidence = ingestion.evidenceFor(caseId);
-        // 2. Evidence Extractor
-        List<Fact> facts = extractor.extract(employee, evidence);
+        // 1. Ingestion (files) + what people added in the app (#24: TL validations, Line Manager notes)
+        List<EvidenceItem> files = ingestion.evidenceFor(caseId);
+        List<EvidenceItem> evidence = java.util.stream.Stream.concat(files.stream(), inputs.evidenceFor(caseId).stream()).toList();
+        // 2. Evidence Extractor (files only; a TL validation is already a structured claim)
+        List<Fact> facts = java.util.stream.Stream.concat(extractor.extract(employee, files).stream(),
+                inputs.factsFor(caseId).stream()).toList();
         CaseContext ctx = CaseContext.of(employee, evidence, facts, props, config);
         // 3. Gap Detector (+ checklist coverage)
         List<Finding> findings = gaps.detect(ctx);

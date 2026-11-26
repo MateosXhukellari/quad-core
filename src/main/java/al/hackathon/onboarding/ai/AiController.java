@@ -1,5 +1,6 @@
 package al.hackathon.onboarding.ai;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import al.hackathon.onboarding.domain.LlmTrace;
 import java.util.List;
 import java.util.Map;
@@ -31,16 +32,19 @@ public class AiController {
 
     /** Per-agent pass / retry / fallback / rate-limit counts, latency and tokens (#31). */
     @GetMapping("/evaluation")
+    @PreAuthorize("hasAnyRole('PMO_COORDINATOR','TECH_LEAD')")
     public AiEvaluation.Summary evaluation() {
         return evaluation.summary();
     }
 
     @GetMapping(value = "/evaluation.md", produces = "text/markdown")
+    @PreAuthorize("hasAnyRole('PMO_COORDINATOR','TECH_LEAD')")
     public String evaluationMarkdown() {
         return evaluation.markdown();
     }
 
     @GetMapping("/traces/{caseId}")
+    @PreAuthorize("hasAnyRole('PMO_COORDINATOR','TECH_LEAD')")
     public List<LlmTrace> traces(@PathVariable String caseId) {
         return traces.tracesFor(caseId);
     }

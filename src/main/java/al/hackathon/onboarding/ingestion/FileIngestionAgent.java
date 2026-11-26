@@ -18,13 +18,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Component;
 
-/** Loads {@code data/employees.json} and {@code data/evidence/*.md} from the classpath once at start-up. */
+/**
+ * Loads {@code data/employees.json} and {@code data/evidence/*.md} from the classpath once at start-up.
+ * With {@code app.data.include-mock=true} it also loads the fictional test cases in {@code data/mock/} (#54); the
+ * starter-pack data is never changed by that.
+ */
 @Component
 public class FileIngestionAgent implements IngestionAgent {
 
@@ -42,11 +49,43 @@ public class FileIngestionAgent implements IngestionAgent {
     private final List<EvidenceItem> evidence = new ArrayList<>();
     private final List<String> problems = new ArrayList<>();
 
+    public static final String MOCK_TRACKER = "data/mock/employees.json";
+    public static final String MOCK_EVIDENCE = "classpath:data/mock/evidence/*.md";
+
+    private final Set<String> mockCaseIds = new TreeSet<>();
+
     public FileIngestionAgent() {
-        this("data/employees.json", "classpath:data/evidence/*.md");
+        this(false);
+    }
+
+    /** @param includeMock also load the fictional test cases from {@code data/mock/} (#54) */
+    @Autowired
+    public FileIngestionAgent(@Value("${app.data.include-mock:false}") boolean includeMock) {
+        this("data/employees.json", "classpath:data/evidence/*.md", includeMock ? MOCK_TRACKER : null,
+                includeMock ? MOCK_EVIDENCE : null);
     }
 
     public FileIngestionAgent(String trackerPath, String evidencePattern) {
+        this(trackerPath, evidencePattern, null, null);
+    }
+
+    FileIngestionAgent(String trackerPath, String evidencePattern, String mockTrackerPath, String mockEvidencePattern) {
+        loadTracker(trackerPath, false);
+        if (mockTrackerPath != null) {
+            loadTracker(mockTrackerPath, true);
+        }
+        loadEvidence(evidencePattern);
+        if (mockEvidencePattern != null) {
+            loadEvidence(mockEvidencePattern);
+        }
+        evidence.sort(Comparator.comparing(EvidenceItem::date, Comparator.nullsFirst(Comparator.naturalOrder()))
+                .thenComparing(EvidenceItem::id));
+        problems.forEach(p -> log.warn("Ingestion problem: {}", p));
+        log.info("Ingested {} cases ({} mock) and {} evidence items (incl. tracker rows), {} problem(s)", cases.size(),
+                mockCaseIds.size(), evidence.size(), problems.size());
+    }
+
+    private void loadTracker(String trackerPath, boolean mock) {
         int n = 0;
         for (TrackerRow row : Json.readClasspath(trackerPath, TrackerFile.class).cases()) {
             n++;
@@ -61,12 +100,10 @@ public class FileIngestionAgent implements IngestionAgent {
             }
             cases.put(c.caseId(), c);
             evidence.add(trackerEvidence(c));
+            if (mock) {
+                mockCaseIds.add(c.caseId());
+            }
         }
-        loadEvidence(evidencePattern);
-        evidence.sort(Comparator.comparing(EvidenceItem::date, Comparator.nullsFirst(Comparator.naturalOrder()))
-                .thenComparing(EvidenceItem::id));
-        problems.forEach(p -> log.warn("Ingestion problem: {}", p));
-        log.info("Ingested {} cases and {} evidence items (incl. tracker rows), {} problem(s)", cases.size(), evidence.size(), problems.size());
     }
 
     static EmployeeCase normalise(TrackerRow row, List<String> problems) {
@@ -188,6 +225,11 @@ public class FileIngestionAgent implements IngestionAgent {
     @Override
     public List<EvidenceItem> allEvidence() {
         return List.copyOf(evidence);
+    }
+
+    @Override
+    public Set<String> mockCaseIds() {
+        return Set.copyOf(mockCaseIds);
     }
 
     @Override

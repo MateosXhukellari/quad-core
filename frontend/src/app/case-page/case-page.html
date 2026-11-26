@@ -169,7 +169,11 @@
         }
       </section>
 
-      <app-review-panel [caseId]="e.caseId" [employee]="e.name" [suggestedLevel]="d.readiness.suggestedLevel" [state]="reviewState()" (decided)="review.reload()" />
+      <!-- #24: the final decision is the PMO Coordinator's; the Technical Lead validates, the Line Manager notes blockers -->
+      @if (store.can('decisions:write')) {
+        <app-review-panel [caseId]="e.caseId" [employee]="e.name" [suggestedLevel]="d.readiness.suggestedLevel" [state]="reviewState()" (decided)="review.reload()" />
+      }
+      <app-role-input [caseId]="e.caseId" [employee]="e.name" (changed)="analysis.reload(); review.reload()" />
 
       <!-- ===== access ===== -->
       <section id="access" class="section" aria-labelledby="access-h">
