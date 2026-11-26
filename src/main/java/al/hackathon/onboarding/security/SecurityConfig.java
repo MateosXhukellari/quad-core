@@ -1,5 +1,6 @@
 package al.hackathon.onboarding.security;
 
+import jakarta.servlet.DispatcherType;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -61,6 +62,8 @@ public class SecurityConfig {
     private static void common(HttpSecurity http, String loginPage) throws Exception {
         http
                 .authorizeHttpRequests(a -> a
+                        // #61: the SSE stream's async/error dispatches belong to a request already authorised
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/error", "/login", "/favicon.ico")
                         .permitAll()
                         .requestMatchers("/actuator/**").denyAll()
