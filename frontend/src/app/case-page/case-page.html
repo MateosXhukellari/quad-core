@@ -35,17 +35,23 @@
             <span class="sub">confidence {{ d.readiness.confidence }}
               @if (s.mismatch) { <span class="chip chip-mismatch">differs from tracker</span> }</span>
           </div>
+          <div class="compare-box compare-official">
+            <span class="compare-label">Official (human)</span>
+            <span class="compare-value">{{ s.officialLevel ? store.level(s.officialLevel) : 'Not decided' }}</span>
+            <a class="sub" [routerLink]="[]" fragment="decision">decide below</a>
+          </div>
         </div>
       </section>
 
       <nav class="jump" aria-label="Sections">
-        <a href="#wrong">What's wrong ({{ d.findings.length }})</a>
-        <a href="#conflicts">Conflicts ({{ d.conflicts.length }})</a>
-        <a href="#readiness">Readiness</a>
-        <a href="#access">Access ({{ d.access.length }})</a>
-        <a href="#actions">Next actions ({{ d.actions.length }})</a>
-        <a href="#checklist">Checklist ({{ s.checklistConfirmed }}/{{ s.checklistTotal }})</a>
-        <a href="#evidence">Evidence ({{ d.evidence.length }})</a>
+        <a [routerLink]="[]" fragment="wrong">What's wrong ({{ d.findings.length }})</a>
+        <a [routerLink]="[]" fragment="conflicts">Conflicts ({{ d.conflicts.length }})</a>
+        <a [routerLink]="[]" fragment="readiness">Readiness</a>
+        <a [routerLink]="[]" fragment="decision">Decision</a>
+        <a [routerLink]="[]" fragment="access">Access ({{ d.access.length }})</a>
+        <a [routerLink]="[]" fragment="actions">Next actions ({{ d.actions.length }})</a>
+        <a [routerLink]="[]" fragment="checklist">Checklist ({{ s.checklistConfirmed }}/{{ s.checklistTotal }})</a>
+        <a [routerLink]="[]" fragment="evidence">Evidence ({{ d.evidence.length }})</a>
       </nav>
 
       <!-- ===== what's wrong or missing ===== -->
@@ -168,6 +174,8 @@
           </div>
         </div>
       </section>
+
+      <app-review-panel [caseId]="s.caseId" [suggestedLevel]="d.readiness.suggestedLevel" (decided)="refresh()" />
 
       <!-- ===== access ===== -->
       <section id="access">
