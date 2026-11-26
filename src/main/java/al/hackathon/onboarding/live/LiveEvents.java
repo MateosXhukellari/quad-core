@@ -98,7 +98,11 @@ public class LiveEvents {
         } catch (IOException | IllegalStateException e) {
             // Client went away: drop it. The emitter callbacks also remove it; this covers silent disconnects.
             subscribers.remove(s);
-            s.emitter().completeWithError(e);
+            try {
+                s.emitter().completeWithError(e);
+            } catch (RuntimeException alreadyClosed) {
+                // the container already closed the async request; never let a dead tab fail the caller's write (#82)
+            }
             log.debug("SSE subscriber dropped: {}", e.toString());
         }
     }
