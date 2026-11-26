@@ -83,7 +83,7 @@ a:hover { color: var(--accent-700); }
 input, select, textarea, button { font: inherit; color: inherit; }
 a, button, input, select, textarea, summary { touch-action: manipulation; }
 
-.sr-only, .sr {
+.sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
@@ -91,7 +91,6 @@ a, button, input, select, textarea, summary { touch-action: manipulation; }
 .mono { font-family: var(--font-mono); font-size: .92em; }
 .num, .tabular { font-variant-numeric: tabular-nums; }
 .nowrap { white-space: nowrap; }
-.muted { color: var(--ink-600); }
 .meta { color: var(--ink-500); font-size: var(--t-sm); }
 
 /* ---------- app shell ---------- */
@@ -374,11 +373,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .kpi-num { font-size: var(--t-2xl); }
 }
 
-.sub { color: var(--ink-600); font-size: var(--t-sm); }
 .missing { color: var(--risk-high); font-weight: 500; }
-.empty { text-align: center; color: var(--ink-600); padding: var(--s-6); }
-.status { color: var(--ink-600); padding: var(--s-4) 0; }
-.error { color: var(--risk-high); font-weight: 500; }
 
 /* ---- case page ---- */
 .back-link { display: inline-flex; align-items: center; gap: var(--s-1); min-height: 44px; margin-bottom: var(--s-2); font-weight: 500; }
@@ -441,7 +436,16 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .rung.above-cap .rung-bar {
   background: repeating-linear-gradient(135deg, var(--neutral-bg) 0 5px, var(--surface) 5px 10px); border-style: dashed; border-color: var(--line-strong);
 }
-.rung-label { font-size: var(--t-xs); line-height: 1.3; color: var(--ink-600); overflow-wrap: anywhere; min-height: 2.6em; }
+.rung-label { font-size: var(--t-xs); line-height: 1.3; color: var(--ink-600); overflow-wrap: break-word; hyphens: auto; min-height: 2.6em; }
+/* The ladder follows its own width (narrow column when the rail is open, or a phone): rungs become rows. */
+#readiness { container-type: inline-size; }
+@container (max-width: 640px) {
+  .ladder { grid-template-columns: 1fr; gap: var(--s-1); }
+  .rung { flex-direction: row; align-items: center; gap: var(--s-2); }
+  .rung-track { height: auto; width: 40%; flex: none; }
+  .rung-track .rung-bar { flex: none; height: 14px; width: calc(20% + var(--i) * 13%); border-radius: 2px var(--radius-sm) var(--radius-sm) 2px; }
+  .rung-label { min-height: 0; }
+}
 .rung.current .rung-label { color: var(--ink-900); font-weight: 600; }
 .rung-tag { align-self: flex-start; }
 .ladder-none .rung-bar { opacity: .6; }
@@ -545,17 +549,11 @@ q { quotes: "“" "”"; }
 .trace { margin-top: var(--s-4); }
 .trace summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
 .trace summary:hover { color: var(--accent-700); }
-.trace table { font-size: var(--t-sm); }
 .checklist td { font-size: var(--t-sm); }
 
 @media (max-width: 768px) {
   .verdicts { grid-template-columns: 1fr; }
   .verdict + .verdict { border-left: 0; border-top: 1px solid var(--line); }
-  .ladder { grid-template-columns: 1fr; gap: var(--s-1); }
-  .rung { flex-direction: row; align-items: center; gap: var(--s-2); }
-  .rung-track { height: auto; width: 40%; flex: none; }
-  .rung-track .rung-bar { flex: none; height: 14px; width: calc(20% + var(--i) * 13%); border-radius: 2px var(--radius-sm) var(--radius-sm) 2px; }
-  .rung-label { min-height: 0; }
   .finding, .action-head { grid-template-columns: 1fr; gap: var(--s-2); }
   .card, .conflict { padding: var(--s-4); }
   .finding { padding: var(--s-4); }

@@ -1,54 +1,70 @@
-import { Component, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { DatePipe } from '@angular/common';
+import { Component, computed, inject } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { catchError, map, of, startWith } from 'rxjs';
-import { Api, AuditEvent } from '../api';
+import { Api } from '../api';
 
-type Load = { state: 'loading' } | { state: 'error' } | { state: 'ok'; events: AuditEvent[] };
+const EVENT: Record<string, { label: string; tone: string }> = {
+  DECISION_ACCEPT: { label: 'Accepted suggestion', tone: 'tag-ok' },
+  DECISION_OVERRIDE: { label: 'Overrode suggestion', tone: 'tag-warn' },
+  DECISION_REQUEST_INFO: { label: 'Requested information', tone: 'tag-info' },
+  REANALYZED: { label: 'Re-analysed', tone: '' },
+};
 
 /** Append-only audit log: decisions (with the AI suggestion they were made against) and re-analyses. */
 @Component({
   selector: 'app-audit-log',
-  imports: [RouterLink],
+  imports: [RouterLink, DatePipe],
   template: `
-    <h1>Audit log</h1>
-    <p class="sub">Newest first, last 200 entries. Entries are never edited or deleted.</p>
-    @switch (load().state) {
-      @case ('loading') { <p class="status">Loading…</p> }
-      @case ('error') { <p class="status error" role="alert">Could not load the audit log.</p> }
-      @default {
+    <div class="page-head">
+      <div>
+        <h1>Audit log</h1>
+        <p>Every decision and re-analysis, newest first (last 200). Entries are never edited or deleted.</p>
+      </div>
+    </div>
+
+    @if (events.error()) {
+      <div class="state state-error" role="alert">
+        <h2>Can't load the audit log</h2>
+        <p>Can't reach the server on :8080. Is the backend running? Start it with <code>./mvnw spring-boot:run</code>, then retry.</p>
+        <button type="button" class="btn" (click)="events.reload()">Retry</button>
+      </div>
+    } @else if (!events.hasValue()) {
+      <div aria-busy="true" aria-label="Loading the audit log">
+        <span class="skeleton skeleton-line" style="width: 60%"></span>
+        <span class="skeleton skeleton-block"></span>
+      </div>
+    } @else if (!rows().length) {
+      <div class="state">
+        <h2>No entries yet</h2>
+        <p>Decisions you record on a case page appear here, with the AI suggestion they were made against.</p>
+        <a class="btn btn-secondary" routerLink="/">Open a case from the dashboard</a>
+      </div>
+    } @else {
+      <div class="table-wrap">
         <table class="audit-table">
-          <thead><tr><th>When (UTC)</th><th>Who</th><th>Case</th><th>Event</th><th>Details</th></tr></thead>
+          <caption class="sr-only">Audit entries, newest first</caption>
+          <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Case</th><th scope="col">Event</th><th scope="col">Details</th></tr></thead>
           <tbody>
-            @for (e of events(); track e.id) {
+            @for (e of rows(); track e.id) {
               <tr>
-                <td class="nowrap">{{ e.at.slice(0, 19).replace('T', ' ') }}</td>
+                <td class="nowrap"><time [attr.datetime]="e.at">{{ e.at | date: 'd MMM y, HH:mm' }}</time></td>
                 <td>{{ e.actor }}</td>
-                <td>@if (e.caseId) { <a [routerLink]="['/cases', e.caseId]" fragment="decision">{{ e.caseId }}</a> }</td>
-                <td><strong>{{ e.eventType }}</strong></td>
+                <td class="nowrap">@if (e.caseId) { <a class="mono" [routerLink]="['/cases', e.caseId]" fragment="decision" translate="no">{{ e.caseId }}</a> }</td>
+                <td class="nowrap"><span class="tag" [class]="e.tone">{{ e.label }}</span></td>
                 <td>{{ e.details }}</td>
               </tr>
-            } @empty {
-              <tr><td colspan="5" class="empty">No entries yet. Decisions you record on a case page appear here.</td></tr>
             }
           </tbody>
         </table>
-      }
+      </div>
     }
   `,
 })
 export class AuditLog {
-  protected readonly load = toSignal(
-    inject(Api).audit().pipe(
-      map((events): Load => ({ state: 'ok', events })),
-      catchError(() => of<Load>({ state: 'error' })),
-      startWith<Load>({ state: 'loading' }),
-    ),
-    { requireSync: true },
+  private readonly api = inject(Api);
+  protected readonly events = rxResource({ stream: () => this.api.audit() });
+  protected readonly rows = computed(() =>
+    (this.events.hasValue() ? this.events.value() : []).map((e) => ({ ...e, ...(EVENT[e.eventType] ?? { label: e.eventType, tone: '' }) })),
   );
-
-  protected events(): AuditEvent[] {
-    const l = this.load();
-    return l.state === 'ok' ? l.events : [];
-  }
 }
