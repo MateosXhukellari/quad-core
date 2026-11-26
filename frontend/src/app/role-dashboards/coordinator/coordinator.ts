@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 import { CaseStore } from '../../meta.store';
 import { Dashboard } from '../../dashboard/dashboard';
-import { LiveBadge } from '../live-badge';
 import { Inbox } from './inbox';
 import { InboxStore } from './inbox-store';
 
@@ -13,7 +12,7 @@ import { InboxStore } from './inbox-store';
 @Component({
   selector: 'app-coordinator',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Dashboard, Inbox, LiveBadge],
+  imports: [RouterLink, Dashboard, Inbox],
   template: `
     <div class="page-head">
       <div>
@@ -21,7 +20,6 @@ import { InboxStore } from './inbox-store';
         <p>Every case and every stakeholder input, as it happens. Acknowledge what came in, then decide.</p>
       </div>
       <div class="head-side">
-        <app-live-badge />
         <a class="btn btn-secondary" routerLink="/dashboard/coordinator/meeting">Open meeting view</a>
       </div>
     </div>

@@ -8,7 +8,6 @@ import { Api, CaseSummary, LEVEL_WORD, Severity } from '../../api';
 import { CaseStore, MetaStore } from '../../meta.store';
 import { BANDS, ReadinessStepper, band } from '../../dashboard/readiness-stepper';
 import { LiveEvents, changedCases } from '../live';
-import { LiveBadge } from '../live-badge';
 
 /** Shades of the one accent for the ordinal readiness bands (never a rainbow); band 0 is neutral. */
 const BAND_FILL = ['var(--neutral-bg)', 'color-mix(in srgb, var(--accent) 25%, var(--surface))', 'color-mix(in srgb, var(--accent) 50%, var(--surface))', 'color-mix(in srgb, var(--accent) 75%, var(--surface))', 'var(--accent)'];
@@ -22,7 +21,7 @@ const LOW_WORD: Record<Severity, string> = { HIGH: 'high', MEDIUM: 'medium', LOW
 @Component({
   selector: 'app-management',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, ReadinessStepper, LiveBadge, LucideCheck, LucideClock, LucideFileQuestionMark, LucideTriangleExclamationPoint],
+  imports: [RouterLink, DatePipe, ReadinessStepper, LucideCheck, LucideClock, LucideFileQuestionMark, LucideTriangleExclamationPoint],
   templateUrl: './management.html',
   styleUrl: './management.css',
 })

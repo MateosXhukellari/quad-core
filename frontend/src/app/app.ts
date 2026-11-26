@@ -6,6 +6,7 @@ import { LucideBell, LucideCircleQuestionMark, LucideHistory, LucideLayoutDashbo
 import { filter } from 'rxjs';
 import { CaseStore, MetaStore, ToastStore } from './meta.store';
 import { InboxStore } from './role-dashboards/coordinator/inbox-store';
+import { LiveBadge } from './role-dashboards/live-badge';
 
 const THEME_KEY = 'copilot.theme';
 
@@ -16,7 +17,7 @@ const THEME_KEY = 'copilot.theme';
  */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, LucideBell, LucideCircleQuestionMark, LucideHistory, LucideLayoutDashboard, LucideListTodo, LucideMenu, LucideMoon, LucidePresentation, LucideSearch, LucideSun, LucideX],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, LiveBadge, LucideBell, LucideCircleQuestionMark, LucideHistory, LucideLayoutDashboard, LucideListTodo, LucideMenu, LucideMoon, LucidePresentation, LucideSearch, LucideSun, LucideX],
   host: { '(document:keydown)': 'onKey($event)' },
   template: `
     <a class="skip-link" href="#main" (click)="skip($event)">Skip to main content</a>
@@ -42,7 +43,7 @@ const THEME_KEY = 'copilot.theme';
       </div>
       <nav class="side-nav" aria-label="Main">
         <a routerLink="/my-dashboard" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="navOpen.set(false)" data-testid="my-dashboard">
-          <svg lucideLayoutDashboard [size]="20"></svg><span>My dashboard</span><span class="nav-dot" aria-hidden="true"></span></a>
+          <svg lucideLayoutDashboard [size]="20"></svg><span>{{ homeLabel() }}</span><span class="nav-dot" aria-hidden="true"></span></a>
         @if (store.me()?.roles?.includes('PMO_COORDINATOR')) {
         <a routerLink="/dashboard/coordinator/meeting" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="navOpen.set(false)" data-testid="meeting-view">
           <svg lucidePresentation [size]="20"></svg><span>Meeting view</span><span class="nav-dot" aria-hidden="true"></span></a>
@@ -98,6 +99,7 @@ const THEME_KEY = 'copilot.theme';
             <time [attr.datetime]="m.referenceDate">{{ m.referenceDate | date: 'd MMM y' }}</time></p>
         }
         <div class="top-tools">
+          @if (store.me()) { <app-live-badge /> }
           <button type="button" class="icon-btn" popovertarget="attention" data-tip="Needs you"
                   [attr.aria-label]="'Needs you: ' + cases.attention().length + ' cases to decide, ' + inbox.list().length + ' inputs to acknowledge'">
             <svg lucideBell [size]="20"></svg>
@@ -188,6 +190,11 @@ export class App {
   protected readonly cases = inject(CaseStore);
   /** The coordinator's inbox of stakeholder inputs (#65); empty and never loaded for other roles. */
   protected readonly inbox = inject(InboxStore);
+  /** The sidebar names the role's own start page (#63). */
+  protected readonly homeLabel = computed(() => {
+    const role = this.store.me()?.role;
+    return role === 'PMO_COORDINATOR' ? 'Coordinator desk' : role === 'TECH_LEAD' ? 'Technical validation' : role === 'MANAGEMENT' ? 'Readiness overview' : 'My dashboard';
+  });
   protected readonly bellCount = computed(() => this.cases.attention().length + this.inbox.list().length);
 
   /** Initials of the logged-in person for the avatar. */

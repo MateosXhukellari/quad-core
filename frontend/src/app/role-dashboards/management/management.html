@@ -4,7 +4,6 @@
     <p>Readiness, risks, delays and where to intervene, across every onboarding case. Read-only: every number opens the cases behind it.</p>
   </div>
   <div class="head-side">
-    <app-live-badge [at]="loadedAt()" />
     @if (ov(); as o) { <span class="meta">As of <time [attr.datetime]="o.asOf">{{ o.asOf | date: 'd MMM y' }}</time></span> }
   </div>
 </div>

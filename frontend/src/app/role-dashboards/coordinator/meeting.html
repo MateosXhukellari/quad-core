@@ -4,7 +4,6 @@
     <p>Onboarding progress at a glance: what is ready, what is blocked and who owns it, what changed, and what to decide today.</p>
   </div>
   <div class="head-actions">
-    <app-live-badge [at]="loadedAt()" />
     <button type="button" class="btn btn-secondary" (click)="print()"><svg lucidePrinter [size]="18" aria-hidden="true"></svg> Print summary</button>
     <button type="button" class="btn" (click)="openPresent()">
       <svg lucidePresentation [size]="18" aria-hidden="true"></svg> Present agenda</button>

@@ -8,7 +8,6 @@ import { CaseStore, MetaStore } from '../../meta.store';
 import { ReadinessStepper, band } from '../../dashboard/readiness-stepper';
 import { RoleInput } from '../../case-page/role-input';
 import { LiveEvents, changedCases } from '../live';
-import { LiveBadge } from '../live-badge';
 
 /** Human validation evidence: main's technical validations (TV-n) and role inputs from #60 (EV-IN-n). */
 const VALIDATION = /^(TV-|EV-IN-)/;
@@ -21,7 +20,7 @@ const VALIDATION = /^(TV-|EV-IN-)/;
 @Component({
   selector: 'app-tech-lead',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, ReadinessStepper, RoleInput, LiveBadge],
+  imports: [RouterLink, DatePipe, ReadinessStepper, RoleInput],
   templateUrl: './tech-lead.html',
   styleUrl: './tech-lead.css',
 })

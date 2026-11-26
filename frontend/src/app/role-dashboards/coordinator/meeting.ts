@@ -8,7 +8,6 @@ import { Api, CaseSummary, LEVEL_WORD, NextAction, Overview } from '../../api';
 import { CaseStore, MetaStore, ToastStore, initials } from '../../meta.store';
 import { BANDS, ReadinessStepper, band } from '../../dashboard/readiness-stepper';
 import { LiveEvents, changedCases } from '../live';
-import { LiveBadge } from '../live-badge';
 import { AgendaItem, Present } from './present';
 
 type Group = 'blocked' | 'risk' | 'track' | 'ready';
@@ -40,7 +39,7 @@ export function followUpText(ov: Overview, role: (code: string) => string, date:
 @Component({
   selector: 'app-meeting',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, ReadinessStepper, LiveBadge, Present, LucideCheck, LucideCopy, LucideGavel, LucideMail, LucidePresentation, LucidePrinter, LucideTriangleExclamationPoint],
+  imports: [RouterLink, DatePipe, ReadinessStepper, Present, LucideCheck, LucideCopy, LucideGavel, LucideMail, LucidePresentation, LucidePrinter, LucideTriangleExclamationPoint],
   templateUrl: './meeting.html',
   styleUrl: './meeting.css',
 })
