@@ -1,6 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { MetaStore, ToastStore } from './meta.store';
 
 const THEME_KEY = 'copilot.theme';
@@ -90,6 +92,21 @@ export class App {
   protected readonly store = inject(MetaStore);
   protected readonly toasts = inject(ToastStore);
   private readonly shortcuts = viewChild.required<ElementRef<HTMLDialogElement>>('shortcuts');
+  constructor() {
+    // A new page (not a filter or #fragment change): move focus to <main> so keyboard and screen-reader users start
+    // at the content instead of on <body> where the clicked link used to be.
+    let lastPath: string | null = null;
+    inject(Router)
+      .events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd), takeUntilDestroyed())
+      .subscribe((e) => {
+        const path = e.urlAfterRedirects.split(/[?#]/)[0];
+        if (lastPath !== null && path !== lastPath) {
+          document.getElementById('main')?.focus({ preventScroll: true });
+        }
+        lastPath = path;
+      });
+  }
+
   /** Opt-in dark theme; index.html applies the saved choice before first paint. */
   protected readonly dark = signal(document.documentElement.dataset['theme'] === 'dark');
 
