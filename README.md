@@ -16,6 +16,12 @@
 
 *Engineering Albania Student Hackathon 2026 · Employee Onboarding & Knowledge Transfer Challenge · Team H "QuadCore"*
 
+**[📽️ Presentation (PDF)](docs/demo/Readiness-Copilot.pdf)** · **[🎬 Demo script](DEMO.md)** · **[📐 Specification](SPEC.md)** · **[🤖 AI agents](docs/spec/ai-agents.md)**
+
+<img src="docs/screenshots/pmo-today.png" alt="The PMO coordinator's Today screen: decisions waiting, pipeline, owners to chase, changes since the last look" width="100%">
+
+[The problem](#the-problem-in-one-picture) · [What it does](#-what-it-does) · [A real journey](#-a-real-journey-leo-marin-onb-002) · [Screens](#️-screens) · [How it works](#️-how-it-works) · [Responsible AI](#-responsible-ai-by-design) · [Quick start](#-quick-start) · [Team](#-team-quadcore)
+
 </div>
 
 ---
@@ -94,18 +100,62 @@ Each action comes with a draft email that quotes the evidence. The coordinator r
 
 ---
 
-## 🖥️ The coordinator's screens
+## 🖥️ Screens
 
-An Angular 22 UI, served by the same Spring Boot app on http://localhost:8080. It is built for a projector: large type,
-high contrast, and colour is never the only signal.
+An Angular 22 UI, served by the same Spring Boot app on http://localhost:8080. Each role signs in and lands on its own
+dashboard. Large type and high contrast make it readable on a projector, and colour is never the only signal.
 
-| | |
-|---|---|
-| ![Dashboard](docs/screenshots/01-dashboard.png) **Dashboard** `/`: all cases, highest risk first. Tracker status next to the AI suggestion and the official (human) level, with stale, mismatch and blocked flags, filters, and the data-quality banner. | ![Evidence trail](docs/screenshots/02-leo-evidence.png) **Evidence trail**: every citation opens the source email with the quote highlighted. |
-| ![Access and next actions](docs/screenshots/03-leo-access-actions.png) **Access matrix and next actions**: requested ≠ approved ≠ provisioned ≠ usable, per system. Each action has an owner, a due date and a copyable draft. | ![Conflict](docs/screenshots/04-eva-conflict.png) **Conflicts side by side**: the winning source, the rejected claim, the rule applied and the explanation. |
-| ![Decision](docs/screenshots/05-decision-validation.png) **Coordinator decision**: Accept / Override (reason required) / Request more info, with the decision history and the audit log. | ![Actions board](docs/screenshots/06-actions-board.png) **Next actions by owner** `/actions`: the chase list across all cases. The audit log is at `/audit`. |
+### The PMO coordinator's day
 
-The 9-minute demo script is in [`DEMO.md`](DEMO.md), with slides in [`docs/demo/`](docs/demo/).
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/pmo-today.png" alt="Today screen" width="100%"><br><b>Today</b> <code>/dashboard/coordinator</code><br>Decisions waiting, the readiness pipeline, owners to chase and what changed since you last looked.</td>
+<td width="50%" valign="top"><img src="docs/screenshots/pmo-cases.png" alt="Cases list" width="100%"><br><b>Cases</b> <code>/</code><br>Every case, highest risk first. The tracker status sits next to what the evidence says, with stale, mismatch and blocked flags.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/pmo-next-actions.png" alt="Next actions board" width="100%"><br><b>Next actions</b> <code>/actions</code><br>The chase list across all cases, grouped by owner role. Every action has a due date and a draft to copy. Nothing is sent automatically.</td>
+<td width="50%" valign="top"><img src="docs/screenshots/pmo-meeting-mode.png" alt="Meeting mode" width="100%"><br><b>Meeting mode</b> <code>/dashboard/coordinator/meeting</code><br>Runs the PMO meeting case by case: decide, assign or skip with one key. Assignments go into the minutes.</td>
+</tr>
+</table>
+
+### Inside a case
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/case-brief.png" alt="Copilot brief" width="100%"><br><b>Copilot brief</b><br>What it found, what it suggests, the next step and how sure it is. Every claim carries its source id (<code>EV-05</code>, <code>TRK-ONB-009</code>).</td>
+<td width="50%" valign="top"><img src="docs/screenshots/case-readiness.png" alt="Readiness ladder" width="100%"><br><b>Readiness</b><br>The suggested level on the readiness ladder, its confidence and the evidence that would raise it.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/case-conflict.png" alt="Conflicting updates" width="100%"><br><b>Conflicting updates</b><br>The winning source, the overruled claim, the authority rule that decided it and an AI-drafted explanation.</td>
+<td width="50%" valign="top"><img src="docs/screenshots/case-access.png" alt="Access matrix" width="100%"><br><b>Access</b><br>Requested ≠ approved ≠ provisioned ≠ usable, per system, each with the latest quote and its source.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/case-timeline.png" alt="Evidence timeline and checklist" width="100%"><br><b>Evidence timeline and checklist</b><br>Every source the analysis used, oldest first, and the 11-item onboarding & KT checklist.</td>
+<td width="50%" valign="top"><img src="docs/screenshots/case-decision.png" alt="Coordinator decision" width="100%"><br><b>Your decision</b><br>Accept, Override (reason required) or Request info. The AI suggestion is never official until the coordinator decides.</td>
+</tr>
+<tr>
+<td colspan="2" valign="top"><img src="docs/screenshots/pmo-audit-log.png" alt="Audit log" width="100%"><br><b>Audit log</b> <code>/audit</code><br>Every decision and re-analysis, newest first, stored with a snapshot of the AI suggestion. Entries are never edited or deleted.</td>
+</tr>
+</table>
+
+### A view for every role
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/employee-home.png" alt="Employee dashboard" width="100%"><br><b>Employee</b><br>Where I stand, who helps me and what is still missing. Employees see only their own case.</td>
+<td width="50%" valign="top"><img src="docs/screenshots/employee-access.png" alt="Employee access steps" width="100%"><br><b>Employee: my access</b><br>Each system step by step. "I can use this system" sends a self-report to the PMO.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/hr-start-movement.png" alt="HR dashboard" width="100%"><br><b>HR</b><br>Who started correctly: dates, movement, project and role confirmed (checklist C01–C03).</td>
+<td width="50%" valign="top"><img src="docs/screenshots/line-manager-team.png" alt="Line manager dashboard" width="100%"><br><b>Line Manager</b><br>The blockers you can remove for your team. What you send becomes evidence on the case.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/screenshots/management-overview.png" alt="Management overview" width="100%"><br><b>Management</b> <code>/dashboard/management</code><br>Readiness, risk and delays across all cases. Read-only, and every number opens the cases behind it.</td>
+<td width="50%" valign="top"><img src="docs/screenshots/management-intervene.png" alt="Where to intervene" width="100%"><br><b>Management: where to intervene</b><br>Risk by readiness level, risk by project and the areas that need intervention.</td>
+</tr>
+</table>
+
+The 9-minute demo script is in [`DEMO.md`](DEMO.md), and the presentation is in [`docs/demo/Readiness-Copilot.pdf`](docs/demo/Readiness-Copilot.pdf).
 
 ---
 
@@ -218,7 +268,10 @@ After logging in: The app starts in **offline mode**, using hand-written fixture
 results every time and needs no API key. Good first stops: the dashboard, then **Leo Marin** (`/cases/ONB-002`, access
 blocker) and **Eva Stone** (`/cases/ONB-005`, conflicting updates).
 
-**Turn on a live LLM (optional, any provider):** pick a provider and give it its key. One provider is active at a time.
+<details>
+<summary><b>Turn on a live LLM (optional, any provider)</b></summary>
+
+Pick a provider and give it its key. One provider is active at a time.
 
 ```bash
 # Claude (default provider)
@@ -247,6 +300,11 @@ export APP_AI_PROVIDER=ollama
 
 `APP_AI_API_KEY` works as a provider-independent key for any of them. Prompts, guardrails, fallbacks and traces are the
 same for every provider; only the `ChatModel` behind Spring AI's `ChatClient` changes.
+
+</details>
+
+<details>
+<summary><b>Other ways to run: Docker, PostgreSQL, extra cases, tests, UI live reload</b></summary>
 
 **Or with Docker (no JDK needed):**
 
@@ -288,7 +346,10 @@ APP_DATA_INCLUDE_MOCK=true ./mvnw spring-boot:run   # adds ONB-011..ONB-020, eac
 cd frontend && npm install && npm start             # UI on http://localhost:4200, /api proxied to :8080
 ```
 
-### Configuration
+</details>
+
+<details>
+<summary><b>Configuration</b></summary>
 
 | Property / env var | Default | Meaning |
 |---|---|---|
@@ -306,9 +367,14 @@ cd frontend && npm install && npm start             # UI on http://localhost:420
 | `app.stale-days` | `7` | A tracker row older than this is stale |
 | `app.unanswered-business-days` | `3` | A request with no reply after this many business days is unanswered |
 
+</details>
+
 ---
 
 ## 🔌 API
+
+<details>
+<summary><b>REST endpoints</b> (the Angular UI uses only these)</summary>
 
 | Method | Endpoint | Returns |
 |---|---|---|
@@ -330,9 +396,14 @@ cd frontend && npm install && npm start             # UI on http://localhost:420
 curl -s localhost:8080/api/cases/ONB-002 | jq '.findings[].title, .actions[].action'
 ```
 
+</details>
+
 ---
 
 ## 🗂️ Project structure
+
+<details>
+<summary><b>Folder layout</b></summary>
 
 ```
 src/main/java/al/hackathon/onboarding/
@@ -353,11 +424,17 @@ src/main/resources/
 ├── prompts/       # versioned prompt templates (*.st)
 └── schemas/       # fact.schema.json, the Evidence Extractor's output contract
 frontend/          # Angular 22 UI (built into target/classes/static by Maven)
-└── src/app/       # dashboard/, case-page/ (evidence panel, decision panel), actions/, audit/, api.ts
+└── src/app/       # dashboard/, case-page/, actions/, audit/, role-dashboards/ (coordinator, tech lead,
+                   # management), employee/, hr/, team/ (line manager), welcome/, ui/ (shared), api.ts
+keycloak/          # realm with the demo users and roles
 docs/
 ├── brief/         # the hackathon starter pack
-└── spec/          # agent specifications
+├── demo/          # the presentation (Readiness-Copilot.pdf)
+├── screenshots/   # the screenshots in this README
+└── spec/          # agent, AI and identity specifications
 ```
+
+</details>
 
 ---
 
@@ -389,7 +466,7 @@ docs/
   miss a fact it does not mention.
 - The authority weights and owner mapping are our assumptions from the brief. They are configurable in
   `data/config/*.json` and are meant to be validated with the business owner.
-- No authentication or roles: it is a single-coordinator prototype. "Decided by" is a free-text name.
+- Sign-in uses demo users only (Keycloak, or a local login fallback); there is no connection to a real company directory.
 - The UI has no component tests of its own. It is covered through the API it uses (`WebLayerTest`) and a scripted
   browser walkthrough.
 - Our working assumptions (e.g. "VPN active" is not "usable", the tracker's "Manager" is the Line Manager) are listed in
@@ -398,20 +475,20 @@ docs/
 ## 🛣️ Next steps
 
 - Connectors for real sources (mailbox, tracker spreadsheet, ITSM) in place of files.
-- An employee-facing view: "what's still missing for me, and who owns it".
-- Role-based access and SSO.
+- Send the approved drafts through the real mailbox, instead of copying them.
+- Measure extraction recall on real evidence, not only precision.
 - Learning from coordinator overrides, so the authority weights can be tuned on real decisions.
 
 ---
 
 ## 👥 Team QuadCore
 
-| Role | Member | Focus |
+| Member | Role | Focus |
 |---|---|---|
-| Backend core & rules | [@MateosXhukellari](https://github.com/MateosXhukellari) | Scaffold, domain contract, dataset, ingestion, gap rules, golden test |
-| Decision logic & persistence | [@Orest-Z](https://github.com/Orest-Z) | Conflict resolver, readiness, planner, pipeline, human review |
-| AI integration | [@orgito1015](https://github.com/orgito1015) | Spring AI, LLM extractor, guardrails, explanations, traces, evaluation |
-| UI, docs & demo | [@Lediokll](https://github.com/Lediokll) | Angular UI (dashboard, case page, decision panel, actions board), web tests, SPEC, demo |
+| **Mateos Xhukellari** · [@MateosXhukellari](https://github.com/MateosXhukellari) | Backend core & rules | Scaffold, domain contract, dataset, ingestion, gap rules, golden test |
+| **Orest Zogju** · [@Orest-Z](https://github.com/Orest-Z) | Decision logic & UI lead | Conflict resolver, readiness, planner, pipeline, human review; the PMO workspace and role dashboards |
+| **Orgito Leka** · [@orgito1015](https://github.com/orgito1015) | AI integration | Spring AI, LLM extractor, guardrails, explanations, traces, evaluation |
+| **Ledio Kllomollari** · [@Lediokll](https://github.com/Lediokll) | UI, docs & demo | Angular UI (dashboard, case page, decision panel, actions board), web tests, SPEC, demo |
 
 Mentor: Sonela Lici · Business owner: Erjon Rrumbullaku · Technical judge: Federico Memetaj
 
