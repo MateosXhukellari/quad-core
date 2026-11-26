@@ -5,7 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { LucideCheck, LucideCopy, LucideGavel, LucideMail, LucidePresentation, LucidePrinter, LucideTriangleExclamationPoint } from '@lucide/angular';
 import { tap } from 'rxjs';
 import { Api, CaseSummary, LEVEL_WORD, NextAction, Overview } from '../../api';
-import { CaseStore, MetaStore, ToastStore, initials } from '../../meta.store';
+import { CaseStore, DecideStore, MetaStore, ToastStore, initials } from '../../meta.store';
 import { ReadinessStepper, band } from '../../dashboard/readiness-stepper';
 import { LiveEvents, changedCases } from '../live';
 import { AgendaItem, AssignedAction, Present } from './present';
@@ -52,6 +52,8 @@ export class Meeting {
   private readonly toasts = inject(ToastStore);
   protected readonly store = inject(MetaStore);
   private readonly caseStore = inject(CaseStore);
+  /** #100 Part 3: "awaiting your decision" means a decision matters here, not every undecided case. */
+  private readonly decide = inject(DecideStore);
   private readonly live = inject(LiveEvents);
 
   /** Query string (withComponentInputBinding): ?since=YYYY-MM-DD, ?group= board filter, ?feed= activity filter. */
@@ -120,22 +122,22 @@ export class Meeting {
   });
   protected readonly count = computed(() => Object.fromEntries(GROUPS.map((g) => [g.key, this.rows().filter((r) => r.g === g.key).length])) as Record<Group, number>);
 
-  /** Auto-ordered: high risk, then awaiting decision, then stale; each case once. */
+  /** Auto-ordered: a decision that matters first (#100), then high risk, then stale; each case once. */
   protected readonly agenda = computed<AgendaItem[]>(() => {
     const ov = this.ov();
     if (!ov) return [];
-    const awaiting = new Set(ov.awaitingDecision);
+    const awaiting = new Map(this.decide.list().map((d) => [d.c.caseId, d.why]));
     const stale = new Set(ov.stale);
-    const rank = (c: CaseSummary): 0 | 1 | 2 | 3 => (c.risk === 'HIGH' ? 0 : awaiting.has(c.caseId) ? 1 : stale.has(c.caseId) ? 2 : 3);
-    const kinds = ['high', 'decide', 'stale'] as const;
+    const rank = (c: CaseSummary): 0 | 1 | 2 | 3 => (awaiting.has(c.caseId) ? 0 : c.risk === 'HIGH' ? 1 : stale.has(c.caseId) ? 2 : 3);
+    const kinds = ['decide', 'high', 'stale'] as const;
     return this.rows()
       .filter((r) => rank(r.c) < 3)
       .sort((a, b) => rank(a.c) - rank(b.c) || +b.c.blocked - +a.c.blocked)
-      .map((r) => ({ ...r, kind: kinds[rank(r.c) as 0 | 1 | 2], why: this.why(r.c, awaiting.has(r.c.caseId), stale.has(r.c.caseId)) }));
+      .map((r) => ({ ...r, kind: kinds[rank(r.c) as 0 | 1 | 2], why: this.why(r.c, awaiting.get(r.c.caseId) ?? null, stale.has(r.c.caseId)) }));
   });
 
   protected readonly ready = computed(() => this.rows().filter((r) => r.g === 'ready').length);
-  protected readonly decideToday = computed(() => this.agenda().filter((a) => !a.c.officialLevel).length);
+  protected readonly decideToday = computed(() => this.decide.list().length);
   protected readonly upcoming = computed(() => (this.ov()?.upcomingActions ?? []).slice(0, 8));
   protected readonly topChase = computed(() => this.ov()?.blockersByOwnerRole[0] ?? null);
 
@@ -249,15 +251,16 @@ export class Meeting {
     }
   }
 
-  private why(c: CaseSummary, awaiting: boolean, stale: boolean): string {
+  private why(c: CaseSummary, decideWhy: string | null, stale: boolean): string {
+    if (decideWhy) return `Decide: ${decideWhy}.`;
     const parts: string[] = [];
     if (c.blocked) parts.push('blocked: access not usable or status blocked');
     if (c.missingInfo) parts.push('project, role or manager missing');
     if (c.conflicts) parts.push(`${c.conflicts} conflicting update${c.conflicts > 1 ? 's' : ''}`);
     if (stale) parts.push(`tracker not updated for ${-(this.store.daysFromAsOf(c.lastUpdate) ?? 0)} days`);
     if (c.mismatch) parts.push('tracker differs from evidence');
-    const head = c.risk === 'HIGH' ? 'High risk' : awaiting ? `Decide: AI suggests ${c.suggestedLevelLabel}` : 'Stale';
-    return parts.length ? `${head}, ${parts.join('; ')}.` : `${head}. ${awaiting && c.risk === 'HIGH' ? `AI suggests ${c.suggestedLevelLabel}, no decision yet.` : ''}`.trim();
+    const head = c.risk === 'HIGH' ? 'High risk' : 'Stale';
+    return parts.length ? `${head}, ${parts.join('; ')}.` : `${head}.`;
   }
 }
 
