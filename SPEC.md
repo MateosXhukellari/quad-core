@@ -678,6 +678,27 @@ same rule decisions because the LLM only supplies cited facts and text. See
 
 Unknown case ids return 404 (RFC 9457 problem JSON).
 
+## 10a. Identity & Access
+
+Full section: [docs/spec/identity-access.md](docs/spec/identity-access.md). In short:
+
+- **Identity provider.** Keycloak 26.8.2 runs locally from Docker Compose. Its configuration is **realm as code**
+  (`keycloak/realm-onboarding.json`): six realm roles from the brief §2, the confidential client
+  `onboarding-copilot`, the `roles` and `case_id` claims, and seven fictional demo users. It contains only
+  `${ENV}` placeholders, never secrets.
+- **Role matrix.**
+  - PMO_COORDINATOR: all cases plus **the final human decision**.
+  - TECH_LEAD: records the **technical validation**, which becomes the highest-authority evidence for the Conflict
+    Resolver. No decision.
+  - LINE_MANAGER: read-only plus blocker notes.
+  - HR: header, movement and checklist items 1–3.
+  - MANAGEMENT: read-only overview.
+  - EMPLOYEE: only their own case (`case_id`).
+- **Enforcement.** `@PreAuthorize` on every endpoint plus case ownership. The UI hides what would be refused.
+  Every audited action is signed with the authenticated username and role.
+- **Fallback.** `APP_AUTH_MODE=local` (profile `local-users`) gives form login with the same users and roles, so the
+  demo works without Keycloak. The badge shows "Auth: Local fallback".
+
 ## 11. Limitations and next steps
 
 **Limitations.**

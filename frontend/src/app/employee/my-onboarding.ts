@@ -1,12 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, isDevMode } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
 import { AccessRecord, Api, CaseAnalysis, ChecklistResult } from '../api';
 import { EvidencePanel } from '../case-page/evidence-panel';
 import { EvidenceRail } from '../case-page/evidence-rail';
 import { MetaStore } from '../meta.store';
-import { LiveEvents, MeStore } from '../session';
+import { LiveEvents } from '../session';
 import { AccessStepper, LiveBadge, NeedItem, NeedsYouNow, RoleInputContext, RoleInputDialog } from '../ui';
 
 /** Checklist items about knowledge transfer and learning (checklist.json). */
@@ -14,8 +14,8 @@ const KT_ITEMS = ['C06', 'C07', 'C08', 'C09', 'C10'];
 const CHECK_WORD: Record<ChecklistResult['status'], string> = { CONFIRMED: 'Done', MISSING: 'Missing', UNKNOWN: 'Not known yet' };
 
 /**
- * /me (#69): the employee's own onboarding. Role, contacts, access per system (with "I can use this system"), KT and
- * learning, what is pending, and a way to ask the PMO. Only their own case: the server enforces it (#59).
+ * dashboard/employee (#69): the employee's own onboarding. Role, contacts, access per system (with "I can use this system"), KT and
+ * learning, what is pending, and a way to ask the PMO. Only their own case: the server enforces it (#24).
  */
 @Component({
   selector: 'app-my-onboarding',
@@ -26,17 +26,16 @@ const CHECK_WORD: Record<ChecklistResult['status'], string> = { CONFIRMED: 'Done
 export class MyOnboarding {
   private readonly api = inject(Api);
   protected readonly store = inject(MetaStore);
-  protected readonly session = inject(MeStore);
   protected readonly live = inject(LiveEvents);
   protected readonly rail = inject(EvidenceRail);
 
-  protected readonly caseId = computed(() => this.session.me()?.caseId ?? null);
+  protected readonly caseId = computed(() => this.store.me()?.caseId ?? null);
   protected readonly analysis = rxResource({
     params: () => this.caseId(),
     stream: ({ params: id }) => (id ? this.api.case(id) : of(null as CaseAnalysis | null)),
   });
   protected readonly a = computed(() => (this.analysis.hasValue() ? this.analysis.value() : null));
-  protected readonly firstName = computed(() => (this.session.me()?.name ?? '').split(' ')[0]);
+  protected readonly firstName = computed(() => (this.store.me()?.displayName ?? '').split(' ')[0]);
 
   protected readonly ctx = computed<RoleInputContext>(() => {
     const a = this.a();
@@ -70,7 +69,6 @@ export class MyOnboarding {
   protected readonly readinessDate = computed(() => (this.a()?.checklist ?? []).find((c) => c.itemId === 'C08') ?? null);
   protected readonly validated = computed(() => (this.a()?.checklist ?? []).find((c) => c.itemId === 'C09')?.status === 'CONFIRMED');
   protected readonly checkWord = CHECK_WORD;
-  protected readonly isDev = isDevMode();
 
   constructor() {
     // Re-analysed elsewhere (an input, a decision): reload our case.

@@ -98,6 +98,7 @@
                 <span class="avatar" aria-hidden="true">{{ r.initials }}</span>
                 <div>
                   <a class="row-link" [routerLink]="['/cases', c.caseId]">{{ c.employee }}</a>
+                  @if (c.mock) { <span class="tag tag-info" title="Fictional test case (data/mock), not starter-pack data">mock</span> }
                   <span class="meta block">{{ c.movement }}</span>
                   <span class="meta block folded">
                     @if (c.project) {{{ c.project }}, } @else {<span class="tag tag-warn">No project</span> }@if (c.manager) {{{ c.manager }}} @else {<span class="tag tag-warn">No manager</span>}

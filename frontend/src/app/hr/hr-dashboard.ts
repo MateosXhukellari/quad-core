@@ -27,7 +27,7 @@ interface Row {
 }
 
 /**
- * /hr (#70): start and movement information for every case, and whether onboarding started correctly
+ * dashboard/hr (#70): start and movement information for every case, and whether onboarding started correctly
  * (checklist C01-C03). HR can confirm start details (START_CONFIRMED) or flag missing information (INFO_MISSING).
  */
 @Component({

@@ -1,72 +1,15 @@
-import { Injectable, computed, inject, isDevMode, signal } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { Observable, Subject, filter } from 'rxjs';
-import { Api, Me, UserRole } from './api';
 
 /*
- * Who is signed in (#59) and the live-events stream (#61), as the role dashboards need them.
- * Interim versions until the UI foundation (#63) lands: the pages only use `MeStore.me()/role()` and
- * `LiveEvents.status()/lastEventAt()/on(type)`, so #63 can replace the insides without touching them.
+ * The live-events stream (#61) the role dashboards need. Who is signed in comes from MetaStore.me() (#24).
+ * Pages only use `status()`, `lastEventAt()` and `on(type)`, so the insides can change without touching them.
  */
-
-const MOCK_KEY = 'onb.mockMe';
-const MOCK_NAMES: Record<UserRole, string> = {
-  EMPLOYEE: 'Leo Marin',
-  LINE_MANAGER: 'Sara Neri',
-  TECHNICAL_LEAD: 'Technical Lead (mock)',
-  HR: 'HR (mock)',
-  PMO_COORDINATOR: 'PMO Coordinator (mock)',
-  MANAGEMENT: 'Management (mock)',
-};
-
-/**
- * GET /api/me. In development only, `?as=EMPLOYEE&case=ONB-002` or `?as=LINE_MANAGER&manager=Sara%20Neri` fakes the
- * signed-in user (kept for the browser tab), so pages can be built before Keycloak (#58) and /api/me (#59) exist.
- * Production builds never read `?as`.
- */
-@Injectable({ providedIn: 'root' })
-export class MeStore {
-  private readonly api = inject(Api);
-  /** undefined while loading, null when nobody is signed in or /api/me is not there yet. */
-  readonly me = signal<Me | null | undefined>(undefined);
-  readonly role = computed<UserRole | null>(() => this.me()?.roles?.[0] ?? null);
-  readonly mocked = signal(false);
-
-  constructor() {
-    const mock = isDevMode() ? readMock() : null;
-    if (mock) {
-      this.mocked.set(true);
-      this.me.set(mock);
-      return;
-    }
-    this.api.me().subscribe({ next: (m) => this.me.set(m), error: () => this.me.set(null) });
-  }
-
-  has(role: UserRole): boolean {
-    return this.me()?.roles?.includes(role) ?? false;
-  }
-}
-
-function readMock(): Me | null {
-  const q = new URLSearchParams(location.search);
-  const as = q.get('as')?.toUpperCase() as UserRole | undefined;
-  if (as && as in MOCK_NAMES) {
-    const me: Me = {
-      name: q.get('name') ?? MOCK_NAMES[as],
-      roles: [as],
-      caseId: as === 'EMPLOYEE' ? (q.get('case') ?? 'ONB-002') : null,
-      managerName: as === 'LINE_MANAGER' ? (q.get('manager') ?? 'Sara Neri') : null,
-    };
-    sessionStorage.setItem(MOCK_KEY, JSON.stringify(me));
-    return me;
-  }
-  const saved = sessionStorage.getItem(MOCK_KEY);
-  return saved ? (JSON.parse(saved) as Me) : null;
-}
 
 /** Event names and payloads from #61. */
 export interface LiveEventMap {
   'case.updated': { caseId: string; risk: string; suggestedLevel: string };
-  'input.created': { inputId: number; caseId: string; role: UserRole; type: string; authorName: string };
+  'input.created': { inputId: number; caseId: string; role: string; type: string; authorName: string };
   'input.acknowledged': { inputId: number };
   'decision.recorded': { caseId: string; type: string; decidedBy: string };
 }
@@ -79,7 +22,8 @@ export interface LiveEvent<T extends LiveEventType = LiveEventType> {
 
 /**
  * GET /api/events (SSE, #61), read with fetch because EventSource cannot send a bearer header. Reconnects with
- * backoff (1s → 30s). `status` is connected / reconnecting / offline (after 3 failed tries in a row; it keeps trying).
+ * backoff (1s → 30s). The login session cookie authenticates it; a bearer token is sent only if `token` supplies one.
+ * `status` is connected / reconnecting / offline (after 3 failed tries in a row; it keeps trying).
  */
 @Injectable({ providedIn: 'root' })
 export class LiveEvents {

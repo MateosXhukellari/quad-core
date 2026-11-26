@@ -1,5 +1,6 @@
 package al.hackathon.onboarding.web;
 
+import org.springframework.security.test.context.support.WithMockUser;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
@@ -31,6 +32,7 @@ import org.springframework.web.context.WebApplicationContext;
  * The H2 database is shared by the cached test context and other tests decide on ONB-001/002/005/010, so the decision
  * tests here only write to ONB-004 and ONB-006.
  */
+@WithMockUser(username = "coordinator", roles = "PMO_COORDINATOR") // #24: these scenarios are the coordinator's
 @SpringBootTest
 @ActiveProfiles("test")
 class WebLayerTest {
@@ -175,10 +177,10 @@ class WebLayerTest {
 
             mvc.perform(get("/api/cases/ONB-004/decisions"))
                     .andExpect(jsonPath("$.official.decisionType").value("ACCEPT"))
-                    .andExpect(jsonPath("$.official.decidedBy").value("Demo Coordinator"));
+                    .andExpect(jsonPath("$.official.decidedBy").value("coordinator (PMO_COORDINATOR)"));
             mvc.perform(get("/api/cases/ONB-004/audit"))
                     .andExpect(jsonPath("$[0].eventType").value("DECISION_ACCEPT"))
-                    .andExpect(jsonPath("$[0].actor").value("Demo Coordinator"));
+                    .andExpect(jsonPath("$[0].actor").value("coordinator (PMO_COORDINATOR)"));
             mvc.perform(get("/api/audit"))
                     .andExpect(jsonPath("$[?(@.caseId == 'ONB-004')].eventType", hasItem("DECISION_ACCEPT")));
             mvc.perform(get("/api/cases"))
@@ -229,7 +231,7 @@ class WebLayerTest {
 
         @Test
         void appRoutesForwardToTheAngularApp() throws Exception {
-            for (String path : new String[] {"/cases/ONB-002", "/cases", "/actions", "/audit", "/me", "/hr"}) {
+            for (String path : new String[] {"/cases/ONB-002", "/cases", "/actions", "/audit", "/my-dashboard", "/dashboard/employee", "/dashboard/hr"}) {
                 mvc.perform(get(path)).andExpect(status().isOk()).andExpect(forwardedUrl("/index.html"));
             }
         }
