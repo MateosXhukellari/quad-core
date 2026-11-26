@@ -245,7 +245,7 @@
     </div>
 
     @if (rail.selected(); as sel) {
-      <app-evidence-panel [caseId]="e.caseId" [request]="sel" (closed)="rail.close()" />
+      <app-evidence-panel [caseId]="e.caseId" [request]="sel" />
     }
   </div>
   }

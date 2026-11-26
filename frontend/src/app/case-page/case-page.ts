@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, input } from '@angular/core';
+import { Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
@@ -94,8 +94,9 @@ export class CasePage {
   constructor() {
     effect(() => {
       const ev = this.ev();
+      const quote = this.quote();
       if (ev) {
-        this.rail.open(ev, this.quote());
+        untracked(() => this.rail.open(ev, quote)); // open() reads the rail state; don't loop on it
       }
     });
     effect(() => {

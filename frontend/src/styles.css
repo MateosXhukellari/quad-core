@@ -528,21 +528,53 @@ q { quotes: "“" "”"; }
   .finding { padding: var(--s-4); }
 }
 
-/* ---- evidence side panel (legacy until the rail rework) ---- */
-.evidence-panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(36rem, 42vw); overflow-y: auto; z-index: 30;
-                  background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow-panel); padding: var(--s-4) var(--s-5); }
-.case-layout.rail-open .case-main { margin-right: min(36rem, 42vw); }
-.panel-head { display: flex; justify-content: space-between; align-items: center; }
-.ev-title { font-weight: 600; font-size: var(--t-lg); }
-.ev-meta { display: grid; grid-template-columns: auto 1fr; gap: var(--s-1) var(--s-3); font-size: var(--t-sm); }
-.ev-meta dt { font-weight: 600; color: var(--ink-600); }
-.ev-meta dd { margin: 0; }
-.ev-body { white-space: pre-wrap; margin: var(--s-4) 0; padding: var(--s-4); background: var(--canvas); border-left: 3px solid var(--line-strong); line-height: 1.6; }
-mark { background: var(--highlight); color: var(--ink-900); padding: 0 2px; border-radius: 3px; box-shadow: 0 0 0 2px var(--risk-medium); }
-@media (max-width: 900px) {
-  .case-layout.rail-open .case-main { margin-right: 0; }
-  .case-layout.rail-open { padding-bottom: 60vh; }
-  .evidence-panel { width: 100%; top: auto; height: 60vh; }
+/* ---- evidence rail ---- */
+.rail {
+  position: fixed; z-index: 40; top: var(--header-h); right: 0; bottom: 0; width: var(--rail-w);
+  display: flex; flex-direction: column; background: var(--surface);
+  border-left: 1px solid var(--line); box-shadow: var(--shadow-panel);
+  animation: rail-in-x var(--dur-slow) var(--ease);
+}
+.rail-head { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-3) var(--s-3) var(--s-5); border-bottom: 1px solid var(--line); }
+.rail-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--radius-sm); background: var(--accent-50); color: var(--accent-700); }
+.rail-icon svg { width: 20px; height: 20px; }
+#rail-title { display: flex; flex-direction: column; font-family: var(--font-ui); font-size: var(--t-lg); font-weight: 600; line-height: 1.25; }
+#rail-title:focus { outline: none; }
+#rail-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rail-kind { font-size: var(--t-xs); font-weight: 500; color: var(--ink-500); }
+.rail-close { margin-left: auto; min-width: 44px; padding: 0; }
+.rail-close svg { width: 16px; height: 16px; }
+.rail-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-5); }
+.rail-title { font-weight: 600; font-size: var(--t-lg); line-height: 1.35; }
+.rail-meta { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); margin: var(--s-3) 0 0; font-size: var(--t-sm); }
+.rail-meta > div { display: flex; flex-direction: column; }
+.rail-meta dt { font-size: var(--t-xs); color: var(--ink-500); }
+.rail-meta dd { margin: 0; font-weight: 500; }
+.rail-status { margin: var(--s-4) 0 var(--s-2); font-size: var(--t-sm); color: var(--ink-600); }
+.rail-status-miss { color: var(--risk-medium); }
+.rail-source {
+  margin: 0 0 var(--s-3); padding: var(--s-4); border-radius: var(--radius-sm); background: var(--canvas); border: 1px solid var(--line);
+  font-family: var(--font-mono); font-size: var(--t-sm); line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+mark { background: var(--highlight); color: var(--ink-900); padding: 1px 2px; border-radius: 3px; box-shadow: 0 0 0 2px var(--risk-medium); scroll-margin: var(--s-6); }
+@keyframes rail-in-x { from { transform: translateX(100%); } }
+@keyframes rail-in-y { from { transform: translateY(100%); } }
+
+/* Wide screens: the case column shrinks so nothing hides under the rail. */
+@media (min-width: 1024px) {
+  .case-layout.rail-open .case-main {
+    max-width: min(920px, calc(100vw - var(--rail-w) - max(var(--s-5), (100vw - 1280px) / 2 + var(--s-5)) - var(--s-6)));
+  }
+}
+/* Narrow screens: a bottom sheet, and matching bottom padding so the end of the page stays reachable. */
+@media (max-width: 1023px) {
+  .rail {
+    top: auto; left: 0; width: 100%; height: min(60vh, 520px);
+    border-left: 0; border-top: 1px solid var(--line); border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    animation-name: rail-in-y;
+  }
+  .rail-body { padding: var(--s-4); }
+  .case-layout.rail-open { padding-bottom: min(60vh, 520px); }
 }
 
 /* ---- decision panel (legacy until the decision rework) ---- */
