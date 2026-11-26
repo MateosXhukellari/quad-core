@@ -6,10 +6,11 @@ import { LucideCheck, LucideCopy, LucideGavel, LucideMail, LucidePresentation, L
 import { tap } from 'rxjs';
 import { Api, CaseSummary, LEVEL_WORD, NextAction, Overview } from '../../api';
 import { CaseStore, MetaStore, ToastStore, initials } from '../../meta.store';
-import { BANDS, ReadinessStepper, band } from '../../dashboard/readiness-stepper';
+import { ReadinessStepper, band } from '../../dashboard/readiness-stepper';
 import { LiveEvents, changedCases } from '../live';
 import { AgendaItem, AssignedAction, Present } from './present';
 import { HeadlinePipe } from '../../ui';
+import { RiskMatrix } from '../risk-matrix';
 
 type Group = 'blocked' | 'risk' | 'track' | 'ready';
 const GROUPS: { key: Group; label: string; hint: string }[] = [
@@ -40,7 +41,7 @@ export function followUpText(ov: Overview, role: (code: string) => string, date:
 @Component({
   selector: 'app-meeting',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, DatePipe, HeadlinePipe, ReadinessStepper, Present, LucideCheck, LucideCopy, LucideGavel, LucideMail, LucidePresentation, LucidePrinter, LucideTriangleExclamationPoint],
+  imports: [RouterLink, DatePipe, HeadlinePipe, RiskMatrix, ReadinessStepper, Present, LucideCheck, LucideCopy, LucideGavel, LucideMail, LucidePresentation, LucidePrinter, LucideTriangleExclamationPoint],
   templateUrl: './meeting.html',
   styleUrl: './meeting.css',
 })
@@ -137,13 +138,6 @@ export class Meeting {
   protected readonly upcoming = computed(() => (this.ov()?.upcomingActions ?? []).slice(0, 8));
   protected readonly topChase = computed(() => this.ov()?.blockersByOwnerRole[0] ?? null);
 
-  protected readonly levelBars = computed(() => {
-    const ov = this.ov();
-    if (!ov) return [];
-    const n = BANDS.map((b) => b.levels.reduce((s, l) => s + (ov.byLevel[l] ?? 0), 0));
-    const max = Math.max(1, ...n);
-    return BANDS.map((b, i) => ({ i, name: b.name, n: n[i], w: (n[i] / max) * 100 }));
-  });
   protected readonly projectBars = computed(() => {
     const p = this.ov()?.byProject ?? [];
     const max = Math.max(1, ...p.map((x) => x.cases));

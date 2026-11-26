@@ -204,13 +204,9 @@
       </section>
 
       <section class="card" aria-labelledby="lvl-h">
-        <h2 id="lvl-h">Readiness by level</h2>
-        <svg class="hbars" [attr.viewBox]="'0 0 100 ' + levelBars().length * 10" preserveAspectRatio="none" aria-hidden="true">
-          @for (b of levelBars(); track b.i) { <rect x="0" [attr.y]="b.i * 10 + 2" [attr.width]="b.w" height="6" rx="1" [attr.class]="'lv lv' + b.i" /> }
-        </svg>
-        <ul class="bar-legend">
-          @for (b of levelBars(); track b.i) { <li><span class="tabular">{{ b.n }}</span> {{ b.name }}</li> }
-        </ul>
+        <h2 id="lvl-h">Where to intervene</h2>
+        <p class="meta">Risk by AI-suggested readiness; high risk and not ready is where to act. Select a person to open the case.</p>
+        <app-risk-matrix [cases]="cases()" />
         <h3 class="sub">By project</h3>
         <ul class="proj">
           @for (p of projectBars(); track p.name) {

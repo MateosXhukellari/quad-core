@@ -29,7 +29,7 @@ export interface AssignedAction { caseId: string; employee: string; owner: strin
   imports: [DatePipe, ReadinessStepper, LucideArrowLeft, LucideArrowRight, LucideX],
   host: { '(document:fullscreenchange)': 'onFullscreen()' },
   template: `
-    <dialog #dlg class="present" tabindex="-1" aria-labelledby="present-h" (keydown)="onKey($event)" (cancel)="onCancel($event)" (close)="closed()">
+    <dialog #dlg class="present" tabindex="-1" [attr.aria-labelledby]="item() ? 'present-h' : null" [attr.aria-label]="item() ? null : 'Status meeting'" (keydown)="onKey($event)" (cancel)="onCancel($event)" (close)="closed()">
       @if (item(); as a) {
         <div class="p-top">
           <span class="p-count" aria-live="polite">Agenda item {{ i() + 1 }} of {{ items().length }}</span>

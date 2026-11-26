@@ -111,6 +111,14 @@
     </ul>
   </section>
 
+  <section class="card" aria-labelledby="matrix-h">
+    <div class="section-head">
+      <h2 id="matrix-h">Where to intervene</h2>
+      <span class="meta">Risk by AI-suggested readiness; high risk and not ready is where to act</span>
+    </div>
+    <app-risk-matrix [cases]="cases()" />
+  </section>
+
   <div class="grid">
     <section class="card" aria-labelledby="proj-h">
       <h2 id="proj-h">Risk by project</h2>
