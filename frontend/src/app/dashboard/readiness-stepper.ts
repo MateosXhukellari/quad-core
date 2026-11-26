@@ -10,6 +10,14 @@ const BANDS = [
   { short: 'With support', levels: ['READY_WITH_SUPPORT'] },
   { short: 'Final', levels: ['FINAL_READY'] },
 ];
+/** Why a readiness rule caps the level (rule ids from RuleBasedReadinessAssessor). */
+export const CAP_TEXT = {
+  R1: 'Capped: project or role missing, so readiness cannot be assessed (rule R1)',
+  R2: 'Capped: tracker says Blocked with no stated reason or KT evidence (rule R2)',
+  R5: 'Capped: access not usable, so at most Supported Execution until access is confirmed (rule R5)',
+  R6: 'Capped: no technical-owner validation, so at most Ready with Support (rule R6)',
+} as const;
+
 const band = (level: string | null | undefined) => (level ? BANDS.findIndex((b) => b.levels.includes(level)) : -1);
 
 /**

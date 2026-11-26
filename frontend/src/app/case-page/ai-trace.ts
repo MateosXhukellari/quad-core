@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, ElementRef, computed, inject, input, viewChild } from '@angular/core';
+import { LucideSparkles, LucideX } from '@lucide/angular';
 import { CaseAnalysis, ORIGIN_BADGE, Origin } from '../api';
 import { MetaStore } from '../meta.store';
 import { EVIDENCE_TYPE } from './evidence-rail';
@@ -7,8 +8,9 @@ import { EVIDENCE_TYPE } from './evidence-rail';
 /** "AI-drafted", "Rule-based", …: who produced the text next to it. */
 @Component({
   selector: 'app-origin',
+  imports: [LucideSparkles],
   template: `@if (badge(); as b) {<span class="origin" [class]="'origin-' + b.tone" [title]="b.title">
-    @if (b.tone === 'ai') {<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4Z" fill="currentColor"/></svg>}
+    @if (b.tone === 'ai') {<svg lucideSparkles [size]="10" [strokeWidth]="2.5"></svg>}
     {{ b.label }}</span>}`,
 })
 export class OriginBadge {
@@ -33,17 +35,17 @@ const OUTCOME: Record<string, string> = {
  */
 @Component({
   selector: 'app-ai-trace',
-  imports: [DatePipe, OriginBadge],
+  imports: [DatePipe, OriginBadge, LucideSparkles, LucideX],
   template: `
     <button type="button" class="btn btn-secondary btn-sm" (click)="open()" aria-haspopup="dialog">
-      <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 1.5 9.6 6.4 14.5 8 9.6 9.6 8 14.5 6.4 9.6 1.5 8 6.4 6.4Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      <svg lucideSparkles [size]="16"></svg>
       How the AI was used
     </button>
     <dialog #drawer class="drawer" aria-labelledby="trace-h" (click)="backdrop($event)">
       <div class="drawer-head">
         <h2 id="trace-h">AI trace for {{ analysis().employee.name }}</h2>
         <button type="button" class="btn btn-quiet rail-close" (click)="close()" aria-label="Close AI trace (Esc)">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <svg lucideX [size]="18"></svg>
         </button>
       </div>
       <div class="drawer-body">

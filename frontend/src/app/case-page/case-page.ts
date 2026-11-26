@@ -3,10 +3,12 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
+import { LucideArrowLeft, LucideCopy, LucidePrinter } from '@lucide/angular';
 import { Router, RouterLink } from '@angular/router';
 import { Observable, catchError, of, switchMap, throwError } from 'rxjs';
 import { AccessRecord, AccessState, Api, CaseAnalysis, CaseSummary, ChecklistResult, LEVEL_WORD, NextAction } from '../api';
 import { MetaStore, ToastStore } from '../meta.store';
+import { CAP_TEXT, ReadinessStepper } from '../dashboard/readiness-stepper';
 import { AiTrace, OriginBadge } from './ai-trace';
 import { firstQuote } from './cite.pipe';
 import { ConflictCard } from './conflict-card';
@@ -38,7 +40,7 @@ const CHECKLIST_WORD: Record<ChecklistResult['status'], string> = { CONFIRMED: '
  */
 @Component({
   selector: 'app-case-page',
-  imports: [RouterLink, DatePipe, AiTrace, OriginBadge, EvidencePanel, EvidenceTimeline, ReviewPanel, ReadinessLadder, ConflictCard, CitedText, EvChip],
+  imports: [RouterLink, DatePipe, LucideArrowLeft, LucideCopy, LucidePrinter, ReadinessStepper, AiTrace, OriginBadge, EvidencePanel, EvidenceTimeline, ReviewPanel, ReadinessLadder, ConflictCard, CitedText, EvChip],
   providers: [EvidenceRail],
   templateUrl: './case-page.html',
 })
@@ -83,6 +85,12 @@ export class CasePage {
   protected readonly reviewState = computed(() => (this.review.hasValue() ? this.review.value() : undefined));
   protected readonly official = computed(() => this.reviewState()?.official ?? null);
   protected readonly firstName = computed(() => this.detail()?.employee?.name.split(' ')[0] ?? '');
+
+  /** The first rule that caps the suggestion, for the lock on the workflow stepper. */
+  protected readonly cap = computed(() => {
+    const rule = this.detail()?.readiness.rulesApplied.map((r) => r.split(' ')[0]).find((id) => id in CAP_TEXT);
+    return rule ? CAP_TEXT[rule as keyof typeof CAP_TEXT] : null;
+  });
 
   /** "Today", "1 day ago", "14 days ago", counted from the dataset's as-of date (not the wall clock). */
   protected readonly lastUpdateText = computed(() => {

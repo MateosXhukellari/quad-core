@@ -8,7 +8,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { Api, CaseSummary, LEVEL_WORD } from '../api';
 import { CaseStore, MetaStore, ToastStore, initials } from '../meta.store';
-import { ReadinessStepper } from './readiness-stepper';
+import { CAP_TEXT, ReadinessStepper } from './readiness-stepper';
 
 type Flag = 'high' | 'blocked' | 'stale' | 'missing' | 'undecided' | 'conflict' | 'mismatch';
 type SortKey = 'caseId' | 'employee' | 'project' | 'manager' | 'tracker' | 'lastUpdate' | 'risk' | 'readiness';
@@ -44,12 +44,9 @@ const RISK_RANK = { HIGH: 0, MEDIUM: 1, LOW: 2 };
  * R1 no project, R2 blocked without a reason, R5 access not usable.
  */
 function capOf(c: CaseSummary): string | null {
-  if (!c.project) return 'Capped: project or role missing, so readiness cannot be assessed (rule R1)';
-  if (c.trackerStatus.toLowerCase() === 'blocked' && c.suggestedLevel === 'CANNOT_ASSESS') {
-    return 'Capped: tracker says Blocked with no stated reason or KT evidence (rule R2)';
-  }
-  if (c.blocked) return 'Capped: access not usable, so at most Supported Execution until access is confirmed (rule R5)';
-  return null;
+  if (!c.project) return CAP_TEXT.R1;
+  if (c.trackerStatus.toLowerCase() === 'blocked' && c.suggestedLevel === 'CANNOT_ASSESS') return CAP_TEXT.R2;
+  return c.blocked ? CAP_TEXT.R5 : null;
 }
 
 /**

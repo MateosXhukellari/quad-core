@@ -1,4 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
+import { LucideCheck, LucideMinus, LucideTriangleExclamationPoint, LucideX } from '@lucide/angular';
 import { Claim, Conflict, LEVEL_WORD } from '../api';
 import { MetaStore } from '../meta.store';
 import { CitedText, EvChip } from './evidence-rail';
@@ -9,7 +10,7 @@ import { CitedText, EvChip } from './evidence-rail';
  */
 @Component({
   selector: 'app-conflict-card',
-  imports: [CitedText, EvChip],
+  imports: [CitedText, EvChip, LucideCheck, LucideMinus, LucideX, LucideTriangleExclamationPoint],
   template: `
     @let c = conflict();
     <article class="conflict" [attr.data-conflict]="c.id" [attr.aria-labelledby]="c.id + '-h'">
@@ -25,13 +26,13 @@ import { CitedText, EvChip } from './evidence-rail';
                    [attr.aria-label]="verdict[x.kind] + ': ' + store.role(x.claim.source)">
             <p class="claim-verdict">
               @if (x.kind === 'win') {
-                <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg lucideCheck [size]="16" [strokeWidth]="2.5"></svg>
                 Wins
               } @else if (x.kind === 'agree') {
-                <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M3 8h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <svg lucideMinus [size]="16" [strokeWidth]="2.5"></svg>
                 Agrees with the winner
               } @else {
-                <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <svg lucideX [size]="16" [strokeWidth]="2.5"></svg>
                 Overruled
               }
             </p>
@@ -46,7 +47,7 @@ import { CitedText, EvChip } from './evidence-rail';
       <p class="rule-applied"><span class="rule-code mono">Rule</span> {{ c.ruleApplied }}</p>
       @if (c.note) {
         <p class="conflict-note" role="note">
-          <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 1.5 15 14H1L8 1.5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6v3.5M8 11.5v.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <svg lucideTriangleExclamationPoint [size]="18"></svg>
           <span><app-cited [text]="c.note" /></span>
         </p>
       }

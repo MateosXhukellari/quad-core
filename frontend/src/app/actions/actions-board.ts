@@ -2,13 +2,14 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { LucideCopy, LucideUsers } from '@lucide/angular';
 import { Api, LEVEL_WORD, NextAction } from '../api';
 import { MetaStore, ToastStore } from '../meta.store';
 
 /** Every proposed follow-up across all cases, grouped by the role that owns it: the coordinator's chase list. */
 @Component({
   selector: 'app-actions-board',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, LucideCopy, LucideUsers],
   template: `
     <div class="page-head">
       <div>
@@ -44,15 +45,19 @@ import { MetaStore, ToastStore } from '../meta.store';
       @for (g of groups(); track g.ownerRole) {
         <section class="section owner-group" [id]="'owner-' + g.ownerRole" [attr.data-owner]="g.ownerRole" [attr.aria-labelledby]="'h-' + g.ownerRole">
           <div class="section-head">
-            <h2 [id]="'h-' + g.ownerRole">{{ g.ownerLabel }}</h2>
+            <div class="owner-head">
+              <span class="owner-icon" aria-hidden="true"><svg lucideUsers [size]="20"></svg></span>
+              <h2 [id]="'h-' + g.ownerRole">{{ g.ownerLabel }}</h2>
+            </div>
             <p class="meta">{{ g.actions.length }} {{ g.actions.length === 1 ? 'action' : 'actions' }}@if (g.high) {, {{ g.high }} high priority}</p>
           </div>
-          <div class="table-wrap">
-            <table class="actions-table">
+          <div class="data-wrap">
+            <table class="data-table actions-table">
               <thead>
                 <tr><th scope="col">Priority</th><th scope="col">Due</th><th scope="col">Employee</th><th scope="col">Action</th><th scope="col"><span class="sr-only">Draft</span></th></tr>
               </thead>
               <tbody>
+                <tr class="spacer" aria-hidden="true"><td colspan="5"></td></tr>
                 @for (i of g.actions; track i.action.id) {
                   <tr>
                     <td><span class="badge" [class]="'sev-' + i.action.priority">{{ word[i.action.priority] }}</span></td>
@@ -65,7 +70,7 @@ import { MetaStore, ToastStore } from '../meta.store';
                     <td>{{ i.action.action }}
                       @if (i.action.ownerName) { <span class="meta block">Owner: {{ i.action.ownerName }}</span> }</td>
                     <td><button type="button" class="btn btn-secondary btn-sm" (click)="copy(i.action)"
-                                [attr.aria-label]="'Copy draft to ' + g.ownerLabel + ' about ' + i.action.employeeName">Copy draft</button></td>
+                                [attr.aria-label]="'Copy draft to ' + g.ownerLabel + ' about ' + i.action.employeeName"><svg lucideCopy [size]="16"></svg> Copy draft</button></td>
                   </tr>
                 }
               </tbody>

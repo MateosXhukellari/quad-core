@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, ElementRef, afterRenderEffect, computed, inject, input } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { LucideMail, LucideTable2, LucideX } from '@lucide/angular';
 import { Api } from '../api';
 import { MetaStore } from '../meta.store';
 import { EVIDENCE_TYPE, EvChip, EvidenceRail } from './evidence-rail';
@@ -11,7 +12,7 @@ import { EVIDENCE_TYPE, EvChip, EvidenceRail } from './evidence-rail';
  */
 @Component({
   selector: 'app-evidence-panel',
-  imports: [DatePipe, EvChip],
+  imports: [DatePipe, EvChip, LucideMail, LucideTable2, LucideX],
   host: { '(document:keydown.escape)': 'onEscape()' },
   template: `
     <aside id="evidence-rail" class="rail" aria-labelledby="rail-title">
@@ -19,10 +20,10 @@ import { EVIDENCE_TYPE, EvChip, EvidenceRail } from './evidence-rail';
         <span class="rail-icon" aria-hidden="true">
           @switch (type()) {
             @case ('EMAIL') {
-              <svg viewBox="0 0 20 20"><rect x="2.5" y="4.5" width="15" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m3 5.5 7 5.5 7-5.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+              <svg lucideMail [size]="20"></svg>
             }
             @default {
-              <svg viewBox="0 0 20 20"><rect x="2.5" y="3.5" width="15" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 8h15M8 8v8.5" stroke="currentColor" stroke-width="1.6"/></svg>
+              <svg lucideTable2 [size]="20"></svg>
             }
           }
         </span>
@@ -31,7 +32,7 @@ import { EVIDENCE_TYPE, EvChip, EvidenceRail } from './evidence-rail';
           <span class="mono" translate="no">{{ request().evidenceId }}</span>
         </h2>
         <button type="button" class="btn btn-quiet rail-close" (click)="rail.close()" aria-label="Close evidence (Esc)">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <svg lucideX [size]="18"></svg>
         </button>
       </header>
 
