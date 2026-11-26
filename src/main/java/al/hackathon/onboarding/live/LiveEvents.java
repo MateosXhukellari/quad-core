@@ -34,6 +34,8 @@ public class LiveEvents {
     public static final String INPUT_CREATED = "input.created";
     public static final String INPUT_ACKNOWLEDGED = "input.acknowledged";
     public static final String DECISION_RECORDED = "decision.recorded";
+    public static final String FOLLOW_UP_CREATED = "follow-up.created";
+    public static final String FOLLOW_UP_UPDATED = "follow-up.updated";
 
     record Subscriber(SseEmitter emitter, CurrentUser.AppUser user) {
     }
@@ -52,7 +54,7 @@ public class LiveEvents {
         return subscribe(user, new SseEmitter(0L));
     }
 
-    SseEmitter subscribe(CurrentUser.AppUser user, SseEmitter emitter) {
+    public SseEmitter subscribe(CurrentUser.AppUser user, SseEmitter emitter) {
         Subscriber s = new Subscriber(emitter, user);
         subscribers.add(s);
         emitter.onCompletion(() -> subscribers.remove(s));
@@ -71,12 +73,17 @@ public class LiveEvents {
      * {@code caseId}.
      */
     public void publish(String type, String caseId, Map<String, ?> data) {
+        publish(type, caseId, data, u -> true);
+    }
+
+    /** As {@link #publish(String, String, Map)}, to the subscribers that may see the case <em>and</em> pass {@code also}. */
+    public void publish(String type, String caseId, Map<String, ?> data, java.util.function.Predicate<CurrentUser.AppUser> also) {
         Map<String, Object> payload = new LinkedHashMap<>(data);
         payload.putIfAbsent("caseId", caseId);
         payload.put("at", Instant.now().toString());
         String id = String.valueOf(ids.incrementAndGet());
         for (Subscriber s : subscribers) {
-            if (s.user().canSee(caseId)) {
+            if (s.user().canSee(caseId) && also.test(s.user())) {
                 send(s, SseEmitter.event().id(id).name(type).data(payload, MediaType.APPLICATION_JSON));
             }
         }
