@@ -17,7 +17,7 @@ the order to do them in, and the Git workflow to follow for each one.
 | 34 | Optional Dockerfile | M4 21:00 | ✅ done | PR #36; verified by the CI `docker` job (no Docker on this laptop); README note goes through #21 |
 | 6 | Golden test, all 10 cases offline | M2 15:30 | ✅ done | `GoldenCasesTest`, 15 tests green on `main` |
 | 7–11 | Conflict resolver, readiness, planner, pipeline + REST, human review (Orest-Z's) | M2/M3 | ✅ done | Ported from `ref/claude-full-pipeline` onto orgito's #37, at Mateos's request |
-| 23 | Final integration PR + handover | M4 21:00 | 🟡 in progress | Fresh-clone verify ✅. To do: invite `federico-memetaj-eng` + `lici-eng`, final PR, request reviews, email the organisers |
+| 23 | Final integration PR + handover | M4 21:00 | 🟡 in review | Fresh-clone verify ✅ (177 tests). Reviewers `federico-memetaj-eng` + `lici-eng` invited, final PR open. To do: email the organisers |
 | 24 | Team Git workflow | – | ✅ done | CONTRIBUTING.md updated to the main-only workflow (`develop` removed) |
 
 Other people's issues (don't implement them unless Mateos asks): #33 Orest-Z ·
